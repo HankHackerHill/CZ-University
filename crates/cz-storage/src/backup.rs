@@ -437,6 +437,7 @@ pub fn create_snapshot(
     dest_path: &Path,
     request: &SnapshotRequest,
 ) -> StorageResult<BackupManifest> {
+    crate::deletion::ensure_no_pending_erasure_cleanup(src)?;
     let mut manifest = BackupManifest::requested(request);
     if let Some(live) = src.path().filter(|p| !p.is_empty()) {
         if same_file(Path::new(live), dest_path) {
@@ -849,6 +850,7 @@ fn discard_scratch_copy(copy: &Path) {
 
 /// `VACUUM INTO dest` — a compact, consistent export of the database.
 pub fn vacuum_into(conn: &Connection, dest: &Path) -> StorageResult<PathBuf> {
+    crate::deletion::ensure_no_pending_erasure_cleanup(conn)?;
     if dest.exists() {
         return Err(StorageError::Conflict(
             "vacuum destination already exists".to_string(),

@@ -8,11 +8,14 @@
 //!    columns of the subject (and its personal children) are redacted in place,
 //!    one `deletion_tombstones` row per redacted row keeps the pre-erasure
 //!    content hash, derived rows that referenced the content receive an
-//!    invalidation marker, and the request moves to `EXECUTED` with a report.
-//!    Rows are never deleted: evidentiary references stay resolvable to a
-//!    tombstone.
+//!    invalidation marker, and the report is persisted. This durable
+//!    `ERASURE_CLEANUP_PENDING` phase makes the redaction retryable after a
+//!    crash. Rows are never deleted: evidentiary references stay resolvable to
+//!    a tombstone.
 //! 3. After commit the WAL is checkpointed with TRUNCATE so that redacted
-//!    content does not linger in the log (SEC-09; `secure_delete` handles free pages).
+//!    content does not linger in the log (SEC-09; `secure_delete` handles free
+//!    pages). Only a non-busy checkpoint with no uncheckpointed frames moves
+//!    the request to terminal `EXECUTED`.
 //!
 //! Subjects implemented: `NOTE` (note + versions + attachments of the note),
 //! `ATTACHMENT`, `OPT_IN_REFLECTION`. `STUDY_SESSION` erasure is PROPOSED and
@@ -49,6 +52,8 @@ pub enum DeletionSubjectKind {
 pub enum DeletionState {
     /// Created, awaiting execution or rejection.
     Requested,
+    /// Redaction committed, but WAL truncation has not yet completed.
+    ErasureCleanupPending,
     /// Erasure completed (terminal, immutable).
     Executed,
     /// Refused by the operator (terminal, immutable).
@@ -97,7 +102,7 @@ pub struct DeletionRequestRow {
     pub executed_by: Option<ActorId>,
     /// When executed or rejected.
     pub executed_at: Option<UtcMillis>,
-    /// Erasure report once executed.
+    /// Erasure report once redaction has committed.
     pub report: Option<ErasureReport>,
     /// Optimistic concurrency revision.
     pub revision: Revision,
@@ -247,6 +252,15 @@ pub fn get_request(conn: &Connection, id: &str) -> StorageResult<Option<Deletion
         ),
         None => None,
     };
+    // The schema's original CHECK cannot be widened in place without rebuilding a table
+    // referenced by immutable tombstones. A REQUESTED row gains its durable cleanup phase when
+    // the redaction report is committed; expose that unambiguous representation as a lifecycle
+    // state to every caller.
+    let state = if state == "REQUESTED" && report.is_some() {
+        DeletionState::ErasureCleanupPending
+    } else {
+        enum_from_text(&state)?
+    };
     Ok(Some(DeletionRequestRow {
         id,
         subject_kind: enum_from_text(&subject_kind)?,
@@ -255,7 +269,7 @@ pub fn get_request(conn: &Connection, id: &str) -> StorageResult<Option<Deletion
         requested_at: UtcMillis::from_millis(requested_at),
         reason,
         approval_id: approval_id.as_deref().map(parse_id).transpose()?,
-        state: enum_from_text(&state)?,
+        state,
         executed_by: executed_by.as_deref().map(parse_id).transpose()?,
         executed_at: opt_millis(executed_at),
         report,
@@ -263,14 +277,13 @@ pub fn get_request(conn: &Connection, id: &str) -> StorageResult<Option<Deletion
     }))
 }
 
-/// `REQUESTED` requests whose approval was consumed and whose subject is still stored (not
-/// erased), oldest first.
+/// Unfinished requests whose approval was consumed, oldest first.
 ///
 /// The approval of a deletion request is consumed in the transaction that records the request;
 /// the erasure commits in a transaction of its own. A request listed here is one whose erasure
-/// never ran (the process stopped between the two commits) or failed: the operator approved it,
-/// the approval is spent and the content is intact. A request whose subject was erased since
-/// (by a later request) is not listed.
+/// never ran (the process stopped between the two commits), failed before redaction, or whose
+/// redaction committed but whose WAL cleanup is still pending. A superseded REQUESTED request
+/// whose subject was erased by a later request is not listed.
 pub fn list_approved_unexecuted(conn: &Connection) -> StorageResult<Vec<DeletionRequestRow>> {
     let ids: Vec<String> = {
         let mut stmt = conn.prepare(
@@ -291,8 +304,14 @@ pub fn list_approved_unexecuted(conn: &Connection) -> StorageResult<Vec<Deletion
         let Some(request) = get_request(conn, &id)? else {
             continue;
         };
-        if !subject_erased(conn, request.subject_kind, &request.subject_id)? {
-            pending.push(request);
+        match request.state {
+            DeletionState::ErasureCleanupPending => pending.push(request),
+            DeletionState::Requested
+                if !subject_erased(conn, request.subject_kind, &request.subject_id)? =>
+            {
+                pending.push(request);
+            }
+            _ => {}
         }
     }
     Ok(pending)
@@ -323,7 +342,7 @@ pub fn reject_request(
     let changed = conn.execute(
         "UPDATE deletion_requests SET state = 'REJECTED', executed_by = ?2, executed_at = ?3, revision = revision + 1,
             updated_at = ?3
-         WHERE id = ?1 AND state = 'REQUESTED'",
+         WHERE id = ?1 AND state = 'REQUESTED' AND report_json IS NULL",
         params![id, by.as_str(), now.as_millis()],
     )?;
     if changed == 0 {
@@ -632,10 +651,23 @@ pub fn execute_erasure_in_store(
 ) -> StorageResult<ErasureReport> {
     let request =
         get_request(conn, request_id)?.ok_or(StorageError::NotFound("deletion request"))?;
-    if request.state != DeletionState::Requested {
-        return Err(StorageError::Precondition(
-            "deletion request is not in REQUESTED state".to_string(),
-        ));
+    match request.state {
+        DeletionState::ErasureCleanupPending => {
+            let report = request.report.ok_or_else(|| {
+                StorageError::RowDecode("cleanup-pending request has no report".to_string())
+            })?;
+            let completed = complete_pending_erasure_cleanup(conn)?;
+            if !completed.iter().any(|id| id == request_id) {
+                return Err(StorageError::Internal("erasure cleanup state"));
+            }
+            return Ok(report);
+        }
+        DeletionState::Requested => {}
+        DeletionState::Executed | DeletionState::Rejected => {
+            return Err(StorageError::Precondition(
+                "deletion request is not awaiting erasure".to_string(),
+            ));
+        }
     }
     if request.subject_kind == DeletionSubjectKind::StudySession {
         return Err(StorageError::NotImplemented("deletion.study_session"));
@@ -674,9 +706,9 @@ pub fn execute_erasure_in_store(
     let report_json = serde_json::to_string(&report)
         .map_err(|_| StorageError::Internal("erasure report json"))?;
     let changed = tx.execute(
-        "UPDATE deletion_requests SET state = 'EXECUTED', executed_by = ?2, executed_at = ?3, report_json = ?4,
+        "UPDATE deletion_requests SET executed_by = ?2, executed_at = ?3, report_json = ?4,
             revision = revision + 1, updated_at = ?3
-         WHERE id = ?1 AND state = 'REQUESTED' AND revision = ?5",
+         WHERE id = ?1 AND state = 'REQUESTED' AND report_json IS NULL AND revision = ?5",
         params![
             request_id,
             executed_by.as_str(),
@@ -692,7 +724,100 @@ pub fn execute_erasure_in_store(
         });
     }
     tx.commit()?;
-    // Redacted content must not linger in the WAL (SEC-09). Ignored for non-WAL/in-memory databases.
-    let _ = checkpoint_truncate(conn);
+    // The report above is the durable ERASURE_CLEANUP_PENDING marker. Do not expose success or
+    // make the request terminal until TRUNCATE proves that pre-erasure WAL frames are gone.
+    let completed = complete_pending_erasure_cleanup(conn)?;
+    if !completed.iter().any(|id| id == request_id) {
+        return Err(StorageError::Internal("erasure cleanup state"));
+    }
     Ok(report)
+}
+
+/// Checkpoint the WAL when any redaction is waiting for raw-byte cleanup.
+///
+/// This does not change request state, so recovery can call it before taking a migration backup
+/// and defer the terminal state transition until the audit chain has been verified.
+pub fn checkpoint_pending_erasure_cleanup(conn: &Connection) -> StorageResult<Vec<String>> {
+    let pending = pending_erasure_cleanup_ids(conn)?;
+    if pending.is_empty() {
+        return Ok(pending);
+    }
+    require_truncated_checkpoint(conn)?;
+    Ok(pending)
+}
+
+/// Retry WAL cleanup and move every durably redacted request to terminal `EXECUTED`.
+///
+/// A single successful TRUNCATE covers all pending redactions on this database. The state update
+/// happens afterwards, so a crash at any point leaves either a retryable cleanup marker or a
+/// terminal request whose pre-erasure WAL frames were already removed.
+pub fn complete_pending_erasure_cleanup(conn: &mut Connection) -> StorageResult<Vec<String>> {
+    let pending = checkpoint_pending_erasure_cleanup(conn)?;
+    if pending.is_empty() {
+        return Ok(pending);
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let changed = tx.execute(
+        "UPDATE deletion_requests SET state = 'EXECUTED', revision = revision + 1
+         WHERE state = 'REQUESTED' AND report_json IS NOT NULL",
+        [],
+    )?;
+    if changed != pending.len() {
+        return Err(StorageError::Internal("erasure cleanup state"));
+    }
+    tx.commit()?;
+    Ok(pending)
+}
+
+/// Refuse a copy/export sink while raw-byte erasure cleanup is pending.
+///
+/// Callers that own a mutable live connection should first use
+/// [`complete_pending_erasure_cleanup`]. This guard keeps lower-level snapshot and export APIs
+/// fail-closed if a caller omits that retry.
+pub fn ensure_no_pending_erasure_cleanup(conn: &Connection) -> StorageResult<()> {
+    if pending_erasure_cleanup_ids(conn)?.is_empty() {
+        return Ok(());
+    }
+    Err(StorageError::Busy(
+        "erasure WAL cleanup is incomplete".to_string(),
+    ))
+}
+
+fn pending_erasure_cleanup_ids(conn: &Connection) -> StorageResult<Vec<String>> {
+    let ids: Vec<String> = {
+        let mut stmt = conn.prepare(
+            "SELECT id FROM deletion_requests
+             WHERE state = 'REQUESTED' AND report_json IS NOT NULL
+             ORDER BY requested_at, id",
+        )?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut ids = Vec::new();
+        for row in rows {
+            ids.push(row?);
+        }
+        ids
+    };
+    // Parse each report before checkpointing or finalizing. Malformed state remains visible and
+    // blocks copies instead of being relabelled as a completed erasure.
+    for id in &ids {
+        let request = get_request(conn, id)?.ok_or(StorageError::NotFound("deletion request"))?;
+        if request.state != DeletionState::ErasureCleanupPending {
+            return Err(StorageError::RowDecode(
+                "pending erasure cleanup state".to_string(),
+            ));
+        }
+    }
+    Ok(ids)
+}
+
+fn require_truncated_checkpoint(conn: &Connection) -> StorageResult<()> {
+    let checkpoint = checkpoint_truncate(conn)?;
+    let uncheckpointed = checkpoint.log_frames >= 0
+        && checkpoint.checkpointed_frames < checkpoint.log_frames;
+    if checkpoint.busy != 0 || uncheckpointed {
+        return Err(StorageError::Busy(
+            "erasure WAL cleanup is incomplete".to_string(),
+        ));
+    }
+    Ok(())
 }

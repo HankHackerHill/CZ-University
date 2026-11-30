@@ -9,10 +9,11 @@
 //! of that content, writes one tombstone per redacted row (its digest identifies
 //! the tombstone and is never derived from the content: ADR-0017), invalidates
 //! derived rows and removes the files of the erased attachments from the
-//! attachment folder before it commits. If the erasure fails, the request stays
-//! `REQUESTED` with its approval spent (fail closed: nothing is erased without a
-//! fresh approval; a file already removed stays removed and the next erasure of
-//! the record completes). Evidentiary records are never deleted (policy
+//! attachment folder before it commits. A failure before redaction leaves the
+//! request `REQUESTED` with its approval spent. Once redaction and its report
+//! commit, the request is durably `ERASURE_CLEANUP_PENDING` until WAL TRUNCATE
+//! completes; a busy or failed checkpoint is retryable and cannot return
+//! `APPLIED`. Evidentiary records are never deleted (policy
 //! `evidentiary.delete.deny`, storage `ON DELETE RESTRICT`).
 //!
 //! Export: the approved request writes `<exports>/<export_id>/` in the command
@@ -83,6 +84,11 @@ pub fn export_request(
     payload: &Value,
 ) -> Result<CommandOutcome<Value>, CZError> {
     let req: ExportRequest = decode(payload)?;
+    // An export must not race ahead of a redaction whose plaintext may still be in the WAL.
+    // This is a no-op unless a previous erasure persisted its cleanup-pending marker.
+    if ctx.svc.recovery.write_block_reason().is_none() {
+        deletion::complete_pending_erasure_cleanup(ctx.db.conn_mut())?;
+    }
     let domains: BTreeSet<DataDomain> = req.domains.iter().copied().collect();
     let label: Vec<String> = domains
         .iter()
@@ -340,6 +346,12 @@ pub fn deletion_request(
                     .ok_or_else(|| CZError::internal_redacted("deletion.reload"))?;
                 let state = match stored.state {
                     DeletionState::Requested => "REQUESTED",
+                    DeletionState::ErasureCleanupPending => {
+                        return Err(cz_storage::StorageError::Busy(
+                            "erasure WAL cleanup is incomplete".to_string(),
+                        )
+                        .into());
+                    }
                     DeletionState::Executed => "APPLIED",
                     DeletionState::Rejected => "REFUSED",
                 };

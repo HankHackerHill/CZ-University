@@ -15,13 +15,12 @@
 //! `system.status.last_backup_unreadable` with the storage error code, so an
 //! unreadable ledger is never reported as "no backup".
 //!
-//! An approved deletion whose erasure did not complete (the process stopped
-//! between `deletion.request`'s two commits, or the erasure failed) is reported
-//! with the warning `deletion.erasure_incomplete` and the request ids while the
-//! content is still stored (`crate::recovery` step 5); it disappears once the
-//! content is erased by a fresh approved request. It is read live, except over
-//! an unmigrated or drifted schema, where the tables may not be the ones the
-//! query reads; a failed read is the warning
+//! An approved deletion whose redaction or WAL cleanup did not complete is
+//! reported with the warning `deletion.erasure_incomplete` and the request ids
+//! (`crate::recovery` step 7). Unredacted requests require a fresh approval;
+//! cleanup-pending requests retry at startup and before live backup/export. It
+//! is read live, except over an unmigrated or drifted schema, where the tables
+//! may not be the ones the query reads; a failed read is the warning
 //! `deletion.erasure_incomplete_unreadable`, never "nothing pending".
 
 use crate::commands::{rc, to_value};
@@ -138,10 +137,17 @@ fn deletion_warning(conn: &rusqlite::Connection, svc: &crate::context::Services)
     match deletion::list_approved_unexecuted(conn) {
         Ok(pending) if pending.is_empty() => None,
         Ok(pending) => {
+            let cleanup = pending
+                .iter()
+                .filter(|r| r.state == deletion::DeletionState::ErasureCleanupPending)
+                .count();
+            let unredacted = pending.len() - cleanup;
             let ids: Vec<String> = pending.into_iter().map(|r| r.id).collect();
             Some(format!(
-                "deletion.erasure_incomplete: {} approved deletion request(s) were recorded but their erasure did not complete, so the content is still stored ({}); request the deletion again to erase it (a new approval is needed)",
+                "deletion.erasure_incomplete: {} approved deletion request(s) remain unfinished ({} unredacted, {} awaiting raw-byte WAL cleanup) ({}); unredacted requests need a fresh approval, while WAL cleanup retries at startup and before backup or export",
                 ids.len(),
+                unredacted,
+                cleanup,
                 ids.join(", ")
             ))
         }

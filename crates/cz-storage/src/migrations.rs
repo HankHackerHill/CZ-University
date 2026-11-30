@@ -485,6 +485,7 @@ impl Migrator {
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
         let rehearsal = (|| {
+            crate::deletion::ensure_no_pending_erasure_cleanup(&src)?;
             src.execute("VACUUM INTO ?1", params![copy_str])?;
             drop(src);
             let mut copy = Connection::open_with_flags(

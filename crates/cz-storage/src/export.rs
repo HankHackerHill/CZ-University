@@ -521,6 +521,7 @@ fn to_json(value: ValueRef<'_>) -> StorageResult<Value> {
 /// Read every row the selection covers, in one consistent read (call inside
 /// the command transaction).
 pub fn collect(conn: &Connection, sel: &ExportSelection) -> StorageResult<ExportData> {
+    crate::deletion::ensure_no_pending_erasure_cleanup(conn)?;
     let mut tables = Vec::new();
     for (name, _) in TABLES {
         let Some(clause) = filter(name, sel, 0)? else {
