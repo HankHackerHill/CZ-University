@@ -315,6 +315,7 @@ export interface GradeView {
   total: number;
   pass: boolean;
   gate_failures: string[];
+  gate_review_recorded?: boolean;
   criteria: CriterionResult[];
   reliability_class: ReliabilityClass;
   final: boolean;

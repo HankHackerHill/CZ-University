@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { isCZError, type IpcClient } from '../../ipc/client';
 import type { RequestOf } from '../../ipc/operations';
 import { ANCHORED_LEVELS, BASELINE_RUBRIC } from '../../lib/rubric';
-import { createInterceptHarness } from '../../test/intercept';
+import { createInterceptHarness, outcome } from '../../test/intercept';
 import { createHarness, renderWithIpc } from '../../test/render';
 import { Assessments, LEVEL_ANCHORS } from './Assessments';
 
@@ -70,6 +70,29 @@ async function choosePassingGates(user: ReturnType<typeof userEvent.setup>): Pro
 }
 
 describe('Assessments reviewer grading', () => {
+  it('keeps the recorded legacy verdict visible and explains missing evidence', async () => {
+    const user = userEvent.setup();
+    const list = await createHarness().client.invoke('assessment.list', {});
+    if (isCZError(list)) throw new Error(list.code);
+    const attempt = list.result.attempts.find((a) => a.grade !== null);
+    if (attempt?.grade == null) throw new Error('fixture has no grade');
+    const historical = {
+      ...attempt,
+      state: 'APPROVED_FINAL' as const,
+      grade: { ...attempt.grade, final: true, pass: true, gate_review_recorded: false, gate_failures: [], criteria: [] },
+    };
+    const harness = createInterceptHarness((op, _payload, next) =>
+      op === 'assessment.list' ? Promise.resolve(outcome({ ...list.result, attempts: [historical] })) : next(),
+    );
+    renderWithIpc(<Assessments />, harness);
+    await user.click(await waitFor(() => selectAttempt(historical.attempt_id)));
+    const grade = screen.getByRole('region', { name: 'Grade' });
+    expect(within(grade).getByLabelText('Result: pass')).toBeInTheDocument();
+    expect(within(grade).getByText('This final grade has no recorded mandatory gate review.')).toBeInTheDocument();
+    expect(within(grade).getByText('The original criterion breakdown is unavailable.')).toBeInTheDocument();
+    expect(within(grade).queryByTestId('gate-failures')).toBeNull();
+  });
+
   it('sends the backend rubric criterion codes and reaches GRADED_PROVISIONAL (level 3 everywhere = 80 PASS)', async () => {
     const user = userEvent.setup();
     const harness = createInterceptHarness((_op, _payload, next) => next());

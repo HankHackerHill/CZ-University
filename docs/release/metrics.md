@@ -7,8 +7,8 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 | Metric | Value | Counted from |
 |---|---|---|
 | Workspace members (crates) | 15 (13 under `crates/`; 14 default members) | `Cargo.toml` |
-| Rust lines | 138,796 (src 98,093, tests 39,979, other 724) | the members' `.rs` files and `[[test]]` paths |
-| `#[test]` attributes | 1,258 | the same files |
+| Rust lines | 138,921 (src 98,143, tests 40,054, other 724) | the members' `.rs` files and `[[test]]` paths |
+| `#[test]` attributes | 1,259 | the same files |
 | Routed IPC operations | 53 | `OPERATIONS` in `crates/cz-app/src/ops.rs` |
 | PROPOSED IPC operations | 15 (analytics 3, executive 4, research 4, teaching 4) | `PROPOSED_OPERATIONS` of the modules `crates/cz-app/src/dispatch.rs` names |
 | Migrations | 18 (0001 to 0018) | `crates/cz-storage/src/migrations/` |
@@ -18,7 +18,7 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 | JSON schemas | 117 (109 in `schemas/ipc/`, 8 elsewhere) | `schemas/` |
 | Skill packages | 37 | `.agents/skills/` |
 | Competency packs | 8 | `data/competency-packs/` |
-| Frontend TS/TSX | 127 files, 27,369 lines; 41 test files | `apps/desktop/` |
+| Frontend TS/TSX | 127 files, 27,407 lines; 41 test files | `apps/desktop/` |
 | CSS | 16 files, 4,229 lines | `apps/desktop/` |
 | Scripts | 25 in `scripts/`, 3 in `scripts/e2e/`, 16 test modules in `scripts/tests/` | `scripts/` |
 
@@ -28,7 +28,7 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 |---|---|---|---|---|---|---|---|
 | cz-domain | `crates/cz-domain` | yes | 19 | 3,589 | 225 | 0 | 46 |
 | cz-policy | `crates/cz-policy` | yes | 11 | 4,897 | 3,210 | 0 | 87 |
-| cz-storage | `crates/cz-storage` | yes | 36 | 29,976 | 4,071 | 0 | 224 |
+| cz-storage | `crates/cz-storage` | yes | 36 | 30,009 | 4,071 | 0 | 224 |
 | cz-curriculum | `crates/cz-curriculum` | yes | 12 | 2,911 | 2,401 | 0 | 47 |
 | cz-calendar | `crates/cz-calendar` | yes | 10 | 3,951 | 916 | 0 | 56 |
 | cz-evidence | `crates/cz-evidence` | yes | 9 | 3,756 | 369 | 0 | 40 |
@@ -37,11 +37,11 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 | cz-retention | `crates/cz-retention` | yes | 7 | 952 | 0 | 0 | 11 |
 | cz-ai-adapter | `crates/cz-ai-adapter` | yes | 11 | 2,613 | 614 | 0 | 40 |
 | cz-skills | `crates/cz-skills` | yes | 15 | 4,499 | 1,423 | 0 | 63 |
-| cz-app | `crates/cz-app` | yes | 84 | 15,537 | 18,619 | 46 | 343 |
+| cz-app | `crates/cz-app` | yes | 84 | 15,554 | 18,694 | 46 | 344 |
 | cz-evaluation | `crates/cz-evaluation` | yes | 18 | 6,764 | 1,910 | 0 | 61 |
 | cz-cli | `apps/cli` | yes | 39 | 9,348 | 4,170 | 660 | 124 |
 | cz-mentor-desktop | `apps/desktop/src-tauri` | no | 4 | 1,639 | 0 | 18 | 24 |
-| Total | | | 298 | 98,093 | 39,979 | 724 | 1,258 |
+| Total | | | 298 | 98,143 | 40,054 | 724 | 1,259 |
 
 Local dependency patch excluded from workspace-member counts: `apps/desktop/vendor/wry/`.
 
@@ -92,8 +92,8 @@ Cross-checks passed: operations.parse, operations.unique, operations.disjoint, o
 
 | Group | Files | Lines |
 |---|---|---|
-| Application source (`apps/desktop/src/`, .ts/.tsx) | 80 | 19,133 |
-| Test files (`*.test.ts`, `*.test.tsx`) | 41 | 7,918 |
+| Application source (`apps/desktop/src/`, .ts/.tsx) | 80 | 19,138 |
+| Test files (`*.test.ts`, `*.test.tsx`) | 41 | 7,951 |
 | Test support (`apps/desktop/src/test/`) | 5 | 292 |
 | Build configuration (.ts outside `apps/desktop/src/`) | 1 | 26 |
 | CSS | 16 | 4,229 |

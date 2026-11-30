@@ -248,23 +248,42 @@ fn decide_final(
     Ok((decision, results, gate_review))
 }
 
+fn criterion_results_digest(results: &[CriterionResult]) -> Result<String, CZError> {
+    Ok(sha256_json(&serde_json::to_value(results).map_err(
+        |_| CZError::internal_redacted("assessment.results"),
+    )?))
+}
+
 fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<Value, CZError> {
-    let stored = repo::effective_criterion_results(conn, &loaded.attempt.id)?;
-    if stored.is_empty() {
+    let decision = repo::effective_final_decision(conn, &loaded.attempt.id)?;
+    let mut stored = repo::effective_criterion_results(conn, &loaded.attempt.id)?;
+    if stored.is_empty() && decision.is_none() {
         return Ok(Value::Null);
     }
     let rubric = rubric(&loaded.criteria)?;
-    let domain: Vec<CriterionResult> = stored
+    let mut domain: Vec<CriterionResult> = stored
         .iter()
         .map(|r| r.to_domain().map_err(CZError::from))
         .collect::<Result<_, _>>()?;
-    let gate_review = repo::effective_gate_review(conn, &loaded.attempt.id)?;
+    let gate_review = if let Some(final_grade) = &decision {
+        // Criterion-level gates also derive from evidence. When the current rows
+        // differ from the signed-off set, withhold that breakdown and keep the
+        // original verdict and the independently bound mandatory review.
+        if final_grade.criterion_results_sha256.as_deref()
+            != Some(&criterion_results_digest(&domain)?)
+        {
+            stored.clear();
+            domain.clear();
+        }
+        repo::gate_review_for_decision(conn, final_grade)?
+    } else {
+        repo::effective_gate_review(conn, &loaded.attempt.id)?
+    };
     let recorded_gate_failures = gate_review
         .as_ref()
         .map(AttemptGateReviewRow::gate_failures)
         .unwrap_or_default();
     let breakdown = score_breakdown_with_gates(&rubric, &domain, &recorded_gate_failures);
-    let decision = repo::effective_final_decision(conn, &loaded.attempt.id)?;
     let criteria: Vec<Value> = stored
         .iter()
         .map(|r| {
@@ -285,7 +304,7 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
     let mut gate_failures: Vec<String> = breakdown
         .per_criterion
         .iter()
-        .filter(|c| c.critical_gate && c.gate_passed == Some(false))
+        .filter(|c| !domain.is_empty() && c.critical_gate && c.gate_passed == Some(false))
         .map(|c| c.code.clone())
         .collect();
     gate_failures.extend(
@@ -318,6 +337,7 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
         "total": total,
         "pass": pass,
         "gate_failures": gate_failures,
+        "gate_review_recorded": gate_review.is_some(),
         "criteria": criteria,
         "reliability_class": class,
         "final": is_final,
@@ -1484,10 +1504,7 @@ fn finalize_attempt(
     let (decision, results, gate_review) =
         decide_final(conn, loaded, &domain.attempt, reviewer, now)?;
     domain.attempt.approve_final(reviewer, now)?;
-    let results_sha = sha256_json(
-        &serde_json::to_value(&results)
-            .map_err(|_| CZError::internal_redacted("assessment.results"))?,
-    );
+    let results_sha = criterion_results_digest(&results)?;
     let row = GradeDecisionRow::from_domain(&decision, approval_id, Some(results_sha.clone()))?
         .with_reliability_class(stored_class(decision.reliability_class()))
         .with_gate_review(&gate_review);

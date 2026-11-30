@@ -1492,6 +1492,12 @@ struct GateReviewDigest<'a> {
 }
 
 impl AttemptGateReviewRow {
+    fn matches_decision(&self, decision: &GradeDecisionRow) -> bool {
+        self.attempt_id == decision.attempt_id
+            && self.reviewed_by == decision.decided_by
+            && decision.gate_review_sha256.as_deref() == Some(self.record_sha256.as_str())
+    }
+
     /// Build and hash a complete gate review. The time result is derived here, never accepted from
     /// reviewer or IPC input.
     #[allow(clippy::too_many_arguments)]
@@ -1688,6 +1694,28 @@ fn gate_review_by_id(conn: &Connection, id: &str) -> RepoResult<Option<AttemptGa
     )
 }
 
+/// Review recorded by this particular decision. Legacy decisions have no binding.
+/// A later review of the attempt cannot supply or replace this evidence.
+pub fn gate_review_for_decision(
+    conn: &Connection,
+    decision: &GradeDecisionRow,
+) -> RepoResult<Option<AttemptGateReviewRow>> {
+    if decision.gate_review_id.is_none() && decision.gate_review_sha256.is_none() {
+        return Ok(None);
+    }
+    let review = match &decision.gate_review_id {
+        Some(id) => gate_review_by_id(conn, id)?,
+        None => None,
+    };
+    review
+        .filter(|r| r.matches_decision(decision))
+        .map(Some)
+        .ok_or_else(|| {
+            StorageError::RowDecode("final grade's gate review binding is invalid".to_string())
+                .into()
+        })
+}
+
 /// Reliability class of a grade decision (`grade_decisions.reliability_class`,
 /// migration `0010`; ADR-0012, LRN-11). `SelfAdjudicated` decisions never
 /// satisfy validation evidence (ADR-0005). `cz-assessment` does not model this
@@ -1849,19 +1877,13 @@ pub fn append_grade_decision(conn: &Connection, row: &GradeDecisionRow) -> RepoR
             "final grade decision requires a gate review".to_string(),
         )));
     }
-    if let (Some(id), Some(expected_sha256)) = (
-        row.gate_review_id.as_deref(),
-        row.gate_review_sha256.as_deref(),
-    ) {
+    if let Some(id) = row.gate_review_id.as_deref() {
         let review = gate_review_by_id(conn, id)?.ok_or_else(|| {
             RepoError::Storage(StorageError::InvalidInput(
                 "grade decision gate review does not exist".to_string(),
             ))
         })?;
-        if review.attempt_id != row.attempt_id
-            || review.reviewed_by != row.decided_by
-            || review.record_sha256 != expected_sha256
-        {
+        if !review.matches_decision(row) {
             return Err(RepoError::Storage(StorageError::InvalidInput(
                 "grade decision gate review does not match attempt, reviewer, and hash".to_string(),
             )));
@@ -2690,6 +2712,17 @@ mod tests {
             "UPDATE grade_decisions SET reliability_class = 'EXTERNAL_REVIEW' WHERE id = 'gd-1'",
         );
         assert_immutable(conn, "DELETE FROM grade_decisions WHERE id = 'gd-1'");
+
+        let mut damaged = row.clone();
+        damaged.gate_review_sha256 = Some("0".repeat(64));
+        assert!(matches!(
+            gate_review_for_decision(conn, &damaged),
+            Err(RepoError::Storage(StorageError::RowDecode(_)))
+        ));
+        damaged.gate_review_sha256 = None;
+        assert!(gate_review_for_decision(conn, &damaged).is_err());
+        damaged.gate_review_id = None;
+        assert!(gate_review_for_decision(conn, &damaged).unwrap().is_none());
 
         // A later gate review makes the earlier review stale for any new decision.
         let review2 = AttemptGateReviewRow::new(

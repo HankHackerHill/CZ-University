@@ -1071,6 +1071,9 @@ export function Assessments() {
                         <dd title={selected.grade.reliability_class}>{stateLabel(selected.grade.reliability_class)}</dd>
                       </div>
                     </dl>
+                    {selected.grade.final && selected.grade.gate_review_recorded === false ? (
+                      <p className="muted small">This final grade has no recorded mandatory gate review.</p>
+                    ) : null}
                     {selected.grade.gate_failures.length > 0 ? (
                       <p className="row-sub" data-standing="owed" data-testid="gate-failures">
                         Gate failed:{' '}
@@ -1088,6 +1091,7 @@ export function Assessments() {
                     </p>
                     <Table
                       caption="Criterion results"
+                      emptyText="The original criterion breakdown is unavailable."
                       headers={['Criterion', 'Weight', 'Level', 'Graded by', 'Evidence']}
                       numeric={[1, 2]}
                       widths={[undefined, '4.5rem', '4rem', '6.5rem', '6.5rem']}

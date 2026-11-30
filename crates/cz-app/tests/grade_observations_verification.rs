@@ -391,6 +391,18 @@ fn migration_0013_applies_to_a_version_12_database_that_holds_assessment_data() 
         .unwrap()
         .unwrap();
     assert_eq!(version.difficulty, None);
+    let listed = h.call("assessment.list", json!({})).unwrap();
+    let old = listed["result"]["attempts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["attempt_id"] == "attempt-v12-final")
+        .unwrap();
+    assert_eq!(old["grade"]["pass"], true);
+    assert_eq!(old["grade"]["total"], json!(100.0));
+    assert_eq!(old["grade"]["gate_review_recorded"], false);
+    assert_eq!(old["grade"]["gate_failures"], json!([]));
+    assert_eq!(old["grade"]["criteria"], json!([]));
     assert_eq!(count(&h, "grade_decisions"), 1);
     assert_eq!(count(&h, "competency_observations"), 0);
     assert_eq!(count(&h, "competency_observation_evidence"), 0);
