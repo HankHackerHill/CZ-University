@@ -40,6 +40,8 @@ use std::path::{Path, PathBuf};
 
 /// Every prior schema version that exercises at least one forward migration. Fresh/current schema
 /// creation is covered by the storage schema tests and needs no committed upgrade fixture.
+/// Every earlier schema version a database can have been written at. The current schema has no
+/// older-build fixture yet and needs no upgrade path; it becomes part of this range next time.
 fn versions() -> std::ops::Range<u32> {
     1..CURRENT_SCHEMA_VERSION
 }

@@ -13,8 +13,8 @@
 //! # Selection
 //!
 //! Every table of the schema is assigned exactly once in [`TABLES`] (a test
-//! fails when a migration adds a table that is not): a table with a
-//! `data_domain` column is filtered by domain, never exports a `SECRET` row
+//! fails when a migration adds a table that is not): a table with row-level
+//! domain and classification columns is filtered by domain, never exports a `SECRET` row
 //! and, without `include_private`, keeps only `PUBLIC` and `INTERNAL` rows; a child table follows its owning
 //! row (a session's intervals, a note's versions, an attempt's grades); a
 //! table without row-level domain belongs to one fixed domain (the governance
@@ -71,8 +71,12 @@ pub enum ExportFormat {
 /// How a table is selected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scope {
-    /// Own `data_domain` and `classification` columns (and `erased` when set).
-    Own { erased: bool },
+    /// Own row-level domain and classification columns (and `erased` when set).
+    Own {
+        domain_column: &'static str,
+        classification_column: &'static str,
+        erased: bool,
+    },
     /// Rows whose `column` references an exported row of `parent` (by `key`).
     Child {
         column: &'static str,
@@ -87,7 +91,23 @@ enum Scope {
 }
 
 const fn own() -> Scope {
-    Scope::Own { erased: false }
+    row_scoped("data_domain", "classification", false)
+}
+
+const fn own_erased() -> Scope {
+    row_scoped("data_domain", "classification", true)
+}
+
+const fn row_scoped(
+    domain_column: &'static str,
+    classification_column: &'static str,
+    erased: bool,
+) -> Scope {
+    Scope::Own {
+        domain_column,
+        classification_column,
+        erased,
+    }
 }
 
 const fn child(column: &'static str, parent: &'static str) -> Scope {
@@ -181,7 +201,7 @@ const TABLES: &[(&str, Scope)] = &[
         child("session_id", "study_sessions"),
     ),
     // Evidence (0005).
-    ("notes", Scope::Own { erased: true }),
+    ("notes", own_erased()),
     (
         "note_versions",
         Scope::Child {
@@ -191,7 +211,7 @@ const TABLES: &[(&str, Scope)] = &[
             erased: true,
         },
     ),
-    ("attachments", Scope::Own { erased: true }),
+    ("attachments", own_erased()),
     ("evidence_items", own()),
     (
         "artifact_links",
@@ -264,7 +284,10 @@ const TABLES: &[(&str, Scope)] = &[
     ),
     ("skill_registry", SYSTEM),
     ("skill_versions", SYSTEM),
-    ("skill_invocations", SYSTEM),
+    (
+        "skill_invocations",
+        row_scoped("scope_domain", "data_classification", false),
+    ),
     ("skill_evals", SYSTEM),
     // Business (0009).
     ("goals", own()),
@@ -278,7 +301,7 @@ const TABLES: &[(&str, Scope)] = &[
     ("execution_observations", own()),
     ("decisions", own()),
     ("decision_outcomes", child("decision_id", "decisions")),
-    ("opt_in_reflections", Scope::Own { erased: true }),
+    ("opt_in_reflections", own_erased()),
     // Grade observations (0013).
     (
         "competency_observation_evidence",
@@ -379,6 +402,11 @@ const WITHHELD: &[(&str, &str, &str)] = &[
         "the descriptor repeats the parameters hash; its other fields are columns of the table",
     ),
     (
+        "approval_requests",
+        "context_json",
+        "staged request content is used only for native confirmation and the approved mutation",
+    ),
+    (
         "approval_decisions",
         "parameters_sha256",
         "the hash of a whole request confirms a guessed payload, secret content included",
@@ -438,20 +466,24 @@ fn filter(table: &str, sel: &ExportSelection, depth: usize) -> StorageResult<Opt
     let base = match scope_of(table)? {
         Scope::Excluded(_) => None,
         Scope::Fixed(domain) => sel.domains.contains(&domain).then(|| "1 = 1".to_string()),
-        Scope::Own { erased } => {
+        Scope::Own {
+            domain_column,
+            classification_column,
+            erased,
+        } => {
             if sel.domains.is_empty() {
                 return Ok(None);
             }
             let domains: Vec<&str> = sel.domains.iter().map(|d| domain_sql(*d)).collect();
             // SECRET never leaves (docs/privacy/data-lifecycle.md "Exports"):
             // PRIVATE only with `include_private`.
-            let private = if sel.include_private {
-                " AND classification IN ('PUBLIC', 'INTERNAL', 'PRIVATE')"
+            let classifications = if sel.include_private {
+                "('PUBLIC', 'INTERNAL', 'PRIVATE')"
             } else {
-                " AND classification IN ('PUBLIC', 'INTERNAL')"
+                "('PUBLIC', 'INTERNAL')"
             };
             Some(format!(
-                "data_domain IN ({}){private}{}",
+                "{domain_column} IN ({}) AND {classification_column} IN {classifications}{}",
                 domains.join(", "),
                 erased_clause(erased)
             ))
@@ -541,6 +573,7 @@ fn to_json(value: ValueRef<'_>) -> StorageResult<Value> {
 /// Read every row the selection covers, in one consistent read (call inside
 /// the command transaction).
 pub fn collect(conn: &Connection, sel: &ExportSelection) -> StorageResult<ExportData> {
+    crate::deletion::ensure_no_pending_erasure_cleanup(conn)?;
     let mut tables = Vec::new();
     for (name, _) in TABLES {
         let Some(clause) = filter(name, sel, 0)? else {
@@ -914,6 +947,65 @@ mod tests {
         )
         .unwrap();
         assert!(none.tables.is_empty());
+    }
+
+    #[test]
+    fn skill_invocations_follow_their_row_scope_and_classification() {
+        fn selection(domain: DataDomain, include_private: bool) -> ExportSelection {
+            ExportSelection {
+                domains: [domain].into_iter().collect(),
+                include_private,
+            }
+        }
+
+        fn selected_ids(selection: &ExportSelection) -> Vec<String> {
+            let conn = Connection::open_in_memory().unwrap();
+            conn.execute_batch(
+                "CREATE TABLE skill_invocations (
+                    id TEXT NOT NULL,
+                    scope_domain TEXT NOT NULL,
+                    data_classification TEXT NOT NULL
+                );
+                INSERT INTO skill_invocations VALUES
+                    ('learning-internal', 'LEARNING', 'INTERNAL'),
+                    ('learning-private', 'LEARNING', 'PRIVATE'),
+                    ('learning-public', 'LEARNING', 'PUBLIC'),
+                    ('learning-secret', 'LEARNING', 'SECRET'),
+                    ('personal-public', 'PERSONAL', 'PUBLIC'),
+                    ('system-internal', 'SYSTEM', 'INTERNAL'),
+                    ('system-private', 'SYSTEM', 'PRIVATE');",
+            )
+            .unwrap();
+            let clause = filter("skill_invocations", selection, 0).unwrap().unwrap();
+            let mut stmt = conn
+                .prepare(&format!(
+                    "SELECT id FROM skill_invocations WHERE {clause} ORDER BY id"
+                ))
+                .unwrap();
+            let rows = stmt.query_map([], |row| row.get::<_, String>(0)).unwrap();
+            rows.map(Result::unwrap).collect()
+        }
+
+        assert_eq!(
+            selected_ids(&selection(DataDomain::System, false)),
+            vec!["system-internal"]
+        );
+        assert_eq!(
+            selected_ids(&selection(DataDomain::System, true)),
+            vec!["system-internal", "system-private"]
+        );
+        assert_eq!(
+            selected_ids(&selection(DataDomain::Learning, false)),
+            vec!["learning-internal", "learning-public"]
+        );
+        assert_eq!(
+            selected_ids(&selection(DataDomain::Learning, true)),
+            vec![
+                "learning-internal",
+                "learning-private",
+                "learning-public"
+            ]
+        );
     }
 
     #[test]

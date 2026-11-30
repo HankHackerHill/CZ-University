@@ -3,7 +3,13 @@
 //!
 //! Sequence, run once by [`crate::context::AppContextBuilder::open`]:
 //!
-//! 1. **Migrations.** `cz-storage` migrates a fresh database on open and opens
+//! 1. **Erasure cleanup.** A request whose redaction committed but whose WAL
+//!    truncation did not is checkpointed before any migration backup. After the
+//!    audit chain is verified, a successful checkpoint moves it to `EXECUTED`.
+//!    Busy or failed cleanup remains pending and prevents a pre-migration copy.
+//! 2. **Audit chain.** `AuditChain::verify_chain`; a broken chain blocks
+//!    mutations (tamper evidence must not be written over).
+//! 3. **Migrations.** `cz-storage` migrates a fresh database on open and opens
 //!    an existing database with pending migrations *unmigrated*. Here, pending
 //!    migrations are applied only after a verified backup: Online Backup API
 //!    snapshot into the configured backup directory → verification on the copy
@@ -15,34 +21,33 @@
 //!    when any step fails, the database stays unmigrated and every mutating
 //!    command is refused (`DATA_CORRUPTION recovery.integrity_failed` with
 //!    reason `pending_migrations`).
-//! 2. **Audit chain.** `AuditChain::verify_chain`; a broken chain blocks
-//!    mutations (tamper evidence must not be written over).
-//! 3. **Open intervals.** Every interval still open is closed `UNCERTAIN`
+//! 4. **Open intervals.** Every interval still open is closed `UNCERTAIN`
 //!    (no monotonic end; never credited without an operator correction), its
 //!    session moves to `INTERRUPTED` through the session state machine, a
 //!    `session.interrupted` event and an audit row are written — all by the
 //!    system actor after a policy evaluation that is persisted.
-//! 4. **Approval expiry sweep.** `PENDING`/`APPROVED` requests past their
+//! 5. **Approval expiry sweep.** `PENDING`/`APPROVED` requests past their
 //!    expiry move to `EXPIRED` (audited).
-//! 5. **Idempotency retention.** `idempotency_records` older than
+//! 6. **Idempotency retention.** `idempotency_records` older than
 //!    `cz_storage::idempotency::RETENTION_DAYS` (30 days,
 //!    `docs/privacy/data-lifecycle.md`), counted back from the earlier of the
 //!    wall clock and the newest stored record (`purge_cutoff`: a clock that is
 //!    weeks ahead at one open must not purge fresh records and re-arm their
 //!    keys), are deleted; when any were, one audit row
 //!    records the count (data inventory gap G1: the documented retention was never
-//!    enforced, and the stored results repeat operator text). Like steps 3 and 4,
+//!    enforced, and the stored results repeat operator text). Like steps 4 and 5,
 //!    it runs only when writes are allowed, in the same transaction.
-//! 6. **Unexecuted deletions** (read only). `deletion.request` spends its
+//! 7. **Unfinished deletions** (read only). `deletion.request` spends its
 //!    approval and records the request in its command transaction; the erasure
 //!    commits in a second one. A request still `REQUESTED` with a consumed
 //!    approval and a subject that is not erased is one whose erasure never ran
-//!    (the process stopped between the two commits) or failed: it is listed in
-//!    [`RecoveryReport::pending_deletions`], and `system.status` warns about it
-//!    while it lasts. It is reported, not executed: an erasure needs a fresh
-//!    approval (fail closed, `commands/privacy.rs`). Listed whenever the schema
-//!    is the migrated one, also when writes are refused. A list that cannot be
-//!    read does not stop the open: its error code is reported in
+//!    (the process stopped between the two commits) or failed. A row whose
+//!    report is present has committed redaction but remains
+//!    `ERASURE_CLEANUP_PENDING` until step 1 succeeds. Both are listed in
+//!    [`RecoveryReport::pending_deletions`], and `system.status` warns while
+//!    either remains. Listed whenever the schema is the migrated one, also when
+//!    writes are refused. A list that cannot be read does not stop the open: its
+//!    error code is reported in
 //!    [`RecoveryReport::pending_deletions_unreadable`].
 
 // Step 0 (before the steps above): the schema itself is compared with the
@@ -93,15 +98,18 @@ pub struct RecoveryReport {
     pub closed_intervals: Vec<String>,
     /// Approvals moved to `EXPIRED`.
     pub expired_approvals: Vec<ApprovalId>,
-    /// Deletion requests approved (approval consumed) whose erasure did not complete: the
-    /// content they name is still stored (step 6 of the module docs). Ids only.
+    /// Deletion requests approved (approval consumed) whose redaction or WAL cleanup did not
+    /// complete (step 7 of the module docs). Ids only.
     #[serde(default)]
     pub pending_deletions: Vec<String>,
-    /// The storage error code when the deletion requests of step 6 could not be read: the open
+    /// The storage error code when the deletion requests of step 7 could not be read: the open
     /// goes on (the list is a report, not a precondition) and `pending_deletions` is then
     /// unknown, not empty. `system.status` reads the list again live.
     #[serde(default)]
     pub pending_deletions_unreadable: Option<String>,
+    /// Storage error code when startup could not finish a durable erasure cleanup marker.
+    #[serde(default)]
+    pub pending_deletion_cleanup_error: Option<String>,
     /// Schema objects that differ from what the embedded migrations produce at the
     /// recorded version (`cz_storage::migrations::verify_schema`); empty when the
     /// schema matches. Mutations are refused while non-empty.
@@ -155,7 +163,11 @@ pub fn run(db: &mut Database, svc: &mut Services) -> Result<RecoveryReport, CZEr
         return Ok(report);
     }
 
-    migrate_after_backup(db, svc, &mut report)?;
+    // TRUNCATE before a migration snapshot so the copy cannot race ahead of a durably redacted
+    // request. State remains pending until the audit chain below has been verified.
+    if let Err(e) = cz_storage::deletion::checkpoint_pending_erasure_cleanup(db.conn()) {
+        report.pending_deletion_cleanup_error = Some(e.code().to_string());
+    }
 
     let chain = AuditChain::verify_chain(db.conn())?;
     report.audit_chain_ok = chain.ok;
@@ -166,6 +178,23 @@ pub fn run(db: &mut Database, svc: &mut Services) -> Result<RecoveryReport, CZEr
             first_bad_seq = ?chain.first_bad_seq,
             "audit chain verification failed; mutations are refused"
         );
+    }
+    if chain.ok && report.pending_deletion_cleanup_error.is_none() {
+        if let Err(e) = cz_storage::deletion::complete_pending_erasure_cleanup(db.conn_mut()) {
+            report.pending_deletion_cleanup_error = Some(e.code().to_string());
+        }
+    }
+    if chain.ok && report.pending_deletion_cleanup_error.is_none() {
+        migrate_after_backup(db, svc, &mut report)?;
+    } else {
+        report.pending_migrations = db.pending_migrations().to_vec();
+        if !report.pending_migrations.is_empty() {
+            if let Some(error) = report.pending_deletion_cleanup_error.as_deref() {
+                report.migration_blocked_reason = Some(format!(
+                    "pre-migration backup blocked by pending erasure cleanup: {error}"
+                ));
+            }
+        }
     }
     if report.pending_migrations.is_empty() {
         // A read; an unmigrated schema may not have the tables it reads. A failure is reported,

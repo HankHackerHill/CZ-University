@@ -355,6 +355,7 @@ fn migration_0013_applies_to_a_version_12_database_that_holds_assessment_data() 
         (version, name.as_str()),
         (16, "0016_assessment_gate_records")
     );
+    assert_eq!((version, name.as_str()), (16, "0016_approval_context"));
     let applied_13: i64 = h
         .conn()
         .query_row(

@@ -2,7 +2,7 @@
 
 - Status: PROPOSED. Learner-safe: this file holds no answer, no fixture map and no fault of any item. Where a day needs one, it points to the learner files and says "the key holds it".
 - Reader: the two authors who write `DAY_01.md` to `DAY_05.md`, `ASSESSMENT.md` and the day keys. The contract is `docs/curriculum/v2/AUTHORING.md`; the controlling plan text is section 5 week 1, section 6 row 1, section 7.2 seeds W01-Q01 to W01-Q08 and section 9.3 row 5.
-- The week's design files are `WEEK_GUIDE.md`, `LABS/GUIDED_LAB.md`, `LABS/INDEPENDENT_LAB.md`, `LABS/FRIDAY_PRACTICAL.md`, `LABS/fixtures/` (manifest and 61 synthetic files), `EVIDENCE_CHECKLIST.md`, `ANSWER_KEYS/LABS_KEY.md`. Read the first four before writing a block. Do not open `ANSWER_KEYS/LABS_KEY.md` until your own day keys are written, and then only to align, never to copy.
+- The week's design files are `WEEK_GUIDE.md`, `LABS/GUIDED_LAB.md`, `LABS/INDEPENDENT_LAB.md`, `LABS/FRIDAY_PRACTICAL.md`, `LABS/fixtures/` (manifest and 61 synthetic files), `EVIDENCE_CHECKLIST.md`, `ANSWER_KEYS/LABS_KEY.md`. Read the first four before writing a block. The tracked lab key is `PUBLIC_SOURCE_DECLARED` formative reference; use it only to align authoring, never as the ground truth of a live blind item.
 - Housekeeping: the builder's check of a week lists a file under `LABS/` that is not named in AUTHORING.md as an unexpected file. This file is requested by the orchestrator at this path; if the message appears, the owner decides whether to move or delete it once the days are written.
 - Nothing was run to write the week. Every command is proposed text; no output may be presented as observed unless it is marked `Sample (synthetic):`.
 
@@ -95,7 +95,7 @@ Suggested scope ids: `W01-FRIDAY` (class E, local), `W01-FRIDAY-P` (class A, pap
 | R | the day-4 and day-2 queues (1-day and 3-day offsets); not part of the attempt | none | none |
 | A | the knowledge exam; lock the answers and hash them at the end | `ASSESSMENT.md` | none |
 | B | optional guide review only after the hash; the environment check (restore, tests current, the preparer's record sealed); no solution reading | `LABS/FRIDAY_PRACTICAL.md` preconditions | `w01-htb-academy-linux-fundamentals` (skills assessment, optional) |
-| C | the practical in mode L, P or H; no hint, no key, no AI; the hash of the bundle at the end | `LABS/FRIDAY_PRACTICAL.md`; `friday/` (opened at the start of the clock) | `w01-otw-leviathan` (WARGAME, FREE) for the hosted pool; `w01-thm-linux-strength-training` final challenge only (UNKNOWN) |
+| C | the practical in mode L, P or H; no hint, no key, no AI; the hash of the bundle at the end | `LABS/FRIDAY_PRACTICAL.md`; a fresh externally issued variant for blind use; tracked `friday/` material is rehearsal only | `w01-otw-leviathan` (WARGAME, FREE) for the hosted pool; `w01-thm-linux-strength-training` final challenge only (UNKNOWN) |
 | D | the report, the baseline note `W01-Linux-Baseline-and-Hardening.md`, scoring against the rubric, the scorecard | `EVIDENCE_CHECKLIST.md` day-5 and gate rows | none |
 
 The exam author fills `ASSESSMENT.md` with: Part 1 (20 questions, the mix of the contract), Parts 2 and 3 paraphrasing `LABS/FRIDAY_PRACTICAL.md` without repeating its fault catalogue beyond the classes, Part 4, the remediation track, the submission. Competency of the assessment: `linux.blind-troubleshooting`, difficulty 3 (band 3 to 5), PROPOSED. Part 3 is of type F.

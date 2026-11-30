@@ -17,6 +17,20 @@ use cz_domain::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Immutable backend-derived context staged with an approval request.
+///
+/// The duplicated operation digest makes a context copied from another request
+/// fail closed when the row is decoded. `value` is interpreted only by the
+/// application command that created it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApprovalContext {
+    /// Digest of the exact operation and payload this context describes.
+    pub parameters_sha256: String,
+    /// Backend-derived staged content.
+    pub value: Value,
+}
 
 /// Input for [`insert_request`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +80,9 @@ pub struct ApprovalRequestRow {
     pub consumed_at: Option<UtcMillis>,
     /// Optimistic concurrency revision.
     pub revision: Revision,
+    /// Immutable context bound to [`Self::operation`]'s parameter digest.
+    #[serde(default)]
+    pub context: Option<ApprovalContext>,
 }
 
 /// A state change to apply with [`transition_request`].
@@ -142,10 +159,36 @@ fn operation_json(op: &OperationDescriptor) -> StorageResult<String> {
     Ok(cz_domain::hashing::canonical_json(&value))
 }
 
+fn context_json(
+    req: &NewApprovalRequest,
+    context: Option<&Value>,
+) -> StorageResult<Option<String>> {
+    context
+        .map(|value| {
+            let context = ApprovalContext {
+                parameters_sha256: req.operation.parameters_sha256.clone(),
+                value: value.clone(),
+            };
+            let value = serde_json::to_value(context)
+                .map_err(|_| StorageError::Internal("approval context json"))?;
+            Ok(cz_domain::hashing::canonical_json(&value))
+        })
+        .transpose()
+}
+
 /// Insert a `PENDING` request.
 pub fn insert_request(
     conn: &Connection,
     req: &NewApprovalRequest,
+) -> StorageResult<ApprovalRequestRow> {
+    insert_request_with_context(conn, req, None)
+}
+
+/// Insert a `PENDING` request with immutable backend-derived context.
+pub fn insert_request_with_context(
+    conn: &Connection,
+    req: &NewApprovalRequest,
+    context: Option<&Value>,
 ) -> StorageResult<ApprovalRequestRow> {
     require_sha256("parameters_sha256", &req.operation.parameters_sha256)?;
     if req.expires_at <= req.requested_at {
@@ -156,8 +199,8 @@ pub fn insert_request(
     conn.execute(
         "INSERT INTO approval_requests (id, operation_json, action, parameters_sha256, resource_kind, resource_id, scope_domain,
             scope_mode, required_capability, state, requested_by, requested_at, expires_at, expected_revision, binding_mac,
-            decided_by, decided_at, consumed_at, revision, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10, ?11, ?12, ?13, NULL, NULL, NULL, NULL, 1, ?11, ?11)",
+            decided_by, decided_at, consumed_at, revision, created_at, updated_at, context_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10, ?11, ?12, ?13, NULL, NULL, NULL, NULL, 1, ?11, ?11, ?14)",
         params![
             req.id.as_str(),
             operation_json(&req.operation)?,
@@ -172,6 +215,7 @@ pub fn insert_request(
             req.requested_at.as_millis(),
             req.expires_at.as_millis(),
             req.expected_revision.map(|r| r.get() as i64),
+            context_json(req, context)?,
         ],
     )?;
     get_request(conn, &req.id)?.ok_or(StorageError::NotFound("approval request"))
@@ -185,7 +229,7 @@ pub fn get_request(
     let row = conn
         .query_row(
             "SELECT operation_json, required_capability, state, requested_by, requested_at, expires_at, expected_revision,
-                    binding_mac, decided_by, decided_at, consumed_at, revision
+                    binding_mac, decided_by, decided_at, consumed_at, revision, context_json
              FROM approval_requests WHERE id = ?1",
             params![id.as_str()],
             |r| {
@@ -202,6 +246,7 @@ pub fn get_request(
                     r.get::<_, Option<i64>>(9)?,
                     r.get::<_, Option<i64>>(10)?,
                     r.get::<_, i64>(11)?,
+                    r.get::<_, Option<String>>(12)?,
                 ))
             },
         )
@@ -219,6 +264,7 @@ pub fn get_request(
         decided_at,
         consumed_at,
         revision,
+        context_json,
     )) = row
     else {
         return Ok(None);
@@ -226,6 +272,21 @@ pub fn get_request(
     let operation: OperationDescriptor =
         serde_json::from_value(json_from_text(&operation_json)?)
             .map_err(|e| StorageError::RowDecode(format!("operation_json: {e}")))?;
+    let context: Option<ApprovalContext> = context_json
+        .as_deref()
+        .map(|text| {
+            serde_json::from_value(json_from_text(text)?)
+                .map_err(|e| StorageError::RowDecode(format!("context_json: {e}")))
+        })
+        .transpose()?;
+    if let Some(context) = &context {
+        require_sha256("context.parameters_sha256", &context.parameters_sha256)?;
+        if context.parameters_sha256 != operation.parameters_sha256 {
+            return Err(StorageError::RowDecode(
+                "context_json: parameters_sha256 does not match operation_json".to_string(),
+            ));
+        }
+    }
     Ok(Some(ApprovalRequestRow {
         id: id.clone(),
         operation,
@@ -243,6 +304,7 @@ pub fn get_request(
         decided_at: opt_millis(decided_at),
         consumed_at: opt_millis(consumed_at),
         revision: Revision::new(revision.max(1) as u64),
+        context,
     }))
 }
 
