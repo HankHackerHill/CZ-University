@@ -26,12 +26,13 @@ use crate::ops::OpSpec;
 use crate::pipeline::{self, Command, EventSpec, Facts, Mutation};
 use cz_curriculum::{
     check_transition, json_checksum, manifest_checksum, reconcile, validate as validate_manifest,
-    CivilDate, Manifest, PromotionBlocked, ReconciliationReport, ValidationReport,
+    Checksum, CivilDate, Manifest, PromotionBlocked, ReconciliationReport, ValidationReport,
 };
 use cz_domain::{
     CZError, Classification, CommandMeta, CommandOutcome, CurriculumId, CurriculumVersionId,
     DataDomain, ManifestProvenance, ResourceKind, ResourceRef, SessionState, StructureProfile,
 };
+use cz_storage::approvals_store::ApprovalRequestRow;
 use cz_storage::repos::curriculum::{
     self as repo, CurriculumVersionRow, NewCurriculumVersion, ProvenanceApproval, TrainingDayRow,
     WeekRow,
@@ -39,7 +40,7 @@ use cz_storage::repos::curriculum::{
 use cz_storage::repos::sessions as sessions_repo;
 use cz_storage::repos::ReadScope;
 use rusqlite::Connection;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 fn parse(value: &Value, what: &str) -> Result<Manifest, CZError> {
@@ -393,8 +394,44 @@ struct ImportRequest {
     provenance: ManifestProvenance,
 }
 
-fn checked_import(req: &ImportRequest) -> Result<(Manifest, ValidationReport), CZError> {
-    let manifest = parse(&req.manifest, "manifest")?;
+const CURRICULUM_IMPORT_CONTEXT_KIND: &str = "curriculum.import.v1";
+const SHIPPED_CURRICULUM: &str =
+    include_str!("../../../../data/curriculum/cz-ct9-480.draft.v1.json");
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CurriculumImportContext {
+    kind: String,
+    manifest: Manifest,
+    provenance: ManifestProvenance,
+}
+
+struct PreparedImport {
+    manifest: Manifest,
+    validation: ValidationReport,
+    checksum: Checksum,
+    matches_shipped: bool,
+}
+
+pub(crate) struct CurriculumImportPreview {
+    pub subject: String,
+    pub facts: Vec<String>,
+}
+
+fn shipped_checksum() -> Result<Checksum, CZError> {
+    let manifest: Manifest = serde_json::from_str(SHIPPED_CURRICULUM)
+        .map_err(|_| CZError::internal_redacted("curriculum.shipped_manifest_unreadable"))?;
+    if !validate_manifest(&manifest).is_valid() {
+        return Err(CZError::internal_redacted(
+            "curriculum.shipped_manifest_invalid",
+        ));
+    }
+    Ok(manifest_checksum(&manifest)?)
+}
+
+fn prepare_import(
+    manifest: Manifest,
+    provenance: ManifestProvenance,
+) -> Result<PreparedImport, CZError> {
     let report = validate_manifest(&manifest);
     if !report.is_valid() {
         return Err(CZError::invalid_input(
@@ -403,19 +440,136 @@ fn checked_import(req: &ImportRequest) -> Result<(Manifest, ValidationReport), C
         )
         .with_details(json!({ "violations": violations(&report) })));
     }
-    if manifest.provenance != req.provenance {
+    if manifest.provenance != provenance {
         return Err(CZError::invalid_input(
             "curriculum.provenance_mismatch",
             "requested provenance differs from the manifest's declared provenance",
         ));
     }
-    if req.provenance == ManifestProvenance::ApprovedCanonical {
+    if provenance == ManifestProvenance::ApprovedCanonical {
         return Err(CZError::unauthorized(
             "curriculum.promote_requires_approval",
             "APPROVED_CANONICAL is reached only through curriculum.promote",
         ));
     }
-    Ok((manifest, report))
+    let checksum = manifest_checksum(&manifest)?;
+    let matches_shipped = checksum == shipped_checksum()?;
+    Ok(PreparedImport {
+        manifest,
+        validation: report,
+        checksum,
+        matches_shipped,
+    })
+}
+
+fn checked_import(req: &ImportRequest) -> Result<PreparedImport, CZError> {
+    prepare_import(parse(&req.manifest, "manifest")?, req.provenance)
+}
+
+fn version_id(manifest: &Manifest) -> Result<CurriculumVersionId, CZError> {
+    CurriculumVersionId::parse(&format!("{}:{}", manifest.curriculum_id, manifest.version))
+        .map_err(|_| {
+            CZError::invalid_input(
+                "curriculum.version_id_invalid",
+                "curriculum id and version do not form a valid version id",
+            )
+        })
+}
+
+fn approval_context(prepared: &PreparedImport) -> Result<Value, CZError> {
+    serde_json::to_value(CurriculumImportContext {
+        kind: CURRICULUM_IMPORT_CONTEXT_KIND.to_string(),
+        manifest: prepared.manifest.clone(),
+        provenance: prepared.manifest.provenance,
+    })
+    .map_err(|_| CZError::internal_redacted("curriculum.import_context_unserializable"))
+}
+
+fn prepared_from_approval(
+    row: &ApprovalRequestRow,
+    key: &cz_policy::BindingKey,
+) -> Result<PreparedImport, CZError> {
+    let context = row.context.as_ref().ok_or_else(|| {
+        CZError::precondition_failed(
+            "curriculum.import_preview_missing",
+            "this older approval has no staged curriculum preview; request a new import approval",
+        )
+    })?;
+    let staged: CurriculumImportContext = serde_json::from_value(context.value.clone()).map_err(
+        |_| {
+            CZError::data_corruption(
+                "curriculum.import_preview_unreadable",
+                "the staged curriculum approval context cannot be read",
+            )
+        },
+    )?;
+    let context_digest =
+        pipeline::parameters_digest(key, "curriculum.import", &context.value)?;
+    if !cz_policy::binding::ct_str_eq(
+        &context_digest,
+        &row.operation.parameters_sha256,
+    ) {
+        return Err(CZError::data_corruption(
+            "curriculum.import_preview_digest_mismatch",
+            "the staged curriculum does not match the approved operation digest",
+        ));
+    }
+    if staged.kind != CURRICULUM_IMPORT_CONTEXT_KIND {
+        return Err(CZError::data_corruption(
+            "curriculum.import_preview_wrong_kind",
+            "the staged approval context is not a curriculum import",
+        ));
+    }
+    let prepared = prepare_import(staged.manifest, staged.provenance).map_err(|_| {
+        CZError::data_corruption(
+            "curriculum.import_preview_invalid",
+            "the staged curriculum approval context is no longer valid",
+        )
+    })?;
+    if row.operation.resource.id != version_id(&prepared.manifest)?.as_str() {
+        return Err(CZError::data_corruption(
+            "curriculum.import_preview_resource_mismatch",
+            "the staged curriculum does not match the approval resource",
+        ));
+    }
+    Ok(prepared)
+}
+
+pub(crate) fn import_approval_preview(
+    row: &ApprovalRequestRow,
+    key: &cz_policy::BindingKey,
+) -> Result<CurriculumImportPreview, CZError> {
+    let prepared = prepared_from_approval(row, key)?;
+    let provenance = match prepared.manifest.provenance {
+        ManifestProvenance::ProposedSeed => "proposed seed",
+        ManifestProvenance::ReconciledCandidate => "reconciled candidate",
+        ManifestProvenance::ApprovedCanonical => "approved canonical",
+    };
+    Ok(CurriculumImportPreview {
+        subject: "a validated curriculum staged by the backend".to_string(),
+        facts: vec![
+            format!(
+                "Curriculum name: {}",
+                cz_domain::text::one_line(&prepared.manifest.name, 200)
+            ),
+            format!(
+                "Curriculum ID and version: {}:{}",
+                prepared.manifest.curriculum_id, prepared.manifest.version
+            ),
+            format!("Provenance: {provenance}"),
+            format!(
+                "Structure: {} weeks, {} days, {} objectives",
+                prepared.validation.counts.weeks,
+                prepared.validation.counts.days,
+                prepared.validation.counts.objectives
+            ),
+            format!("Manifest SHA-256: {}", prepared.checksum.as_str()),
+            format!(
+                "Matches the curriculum shipped with this app: {}",
+                if prepared.matches_shipped { "yes" } else { "no" }
+            ),
+        ],
+    })
 }
 
 /// `curriculum.import` (approval-gated: `CurriculumImport`).
@@ -426,31 +580,26 @@ pub fn import(
     payload: &Value,
 ) -> Result<CommandOutcome<Value>, CZError> {
     let req: ImportRequest = decode(payload)?;
-    // The resource id is derived from the manifest identity so that the
-    // approval binds to exactly this curriculum version.
-    let version_id = req
-        .manifest
-        .get("curriculum_id")
-        .and_then(Value::as_str)
-        .zip(req.manifest.get("version").and_then(Value::as_str))
-        .map(|(c, v)| format!("{c}:{v}"))
-        .and_then(|s| CurriculumVersionId::parse(&s).ok())
-        .unwrap_or_else(|| {
-            CurriculumVersionId::parse("unparsed-manifest")
-                .unwrap_or_else(|_| CurriculumVersionId::new_v7())
-        });
+    // Full validation happens before policy, and this normalized representation is staged with
+    // the approval request. The approved retry inserts from that stored representation rather
+    // than trusting a second webview copy of the manifest.
+    let prepared = checked_import(&req)?;
+    let version_id = version_id(&prepared.manifest)?;
+    let staged_context = approval_context(&prepared)?;
     let resource = ResourceRef::new(ResourceKind::CurriculumVersion, version_id.as_str());
     let facts_id = version_id.clone();
-    pipeline::execute(
+    pipeline::execute_with_approval_context(
         ctx,
         meta,
         Command {
             spec,
             resource: &resource,
-            payload,
+            // The operation digest binds the exact normalized bytes that are staged, previewed
+            // and inserted. The untrusted payload was fully decoded and validated above.
+            payload: &staged_context,
         },
+        &staged_context,
         |conn, _| {
-            checked_import(&req)?;
             if repo::get_version(conn, &facts_id)?.is_some() {
                 return Err(CZError::conflict(
                     "curriculum.version_exists",
@@ -464,16 +613,31 @@ pub fn import(
             )))
         },
         |env| {
-            let (manifest, report) = checked_import(&req)?;
-            let checksum = manifest_checksum(&manifest)?;
+            let approval_id = env.consumed.as_ref().ok_or_else(|| {
+                CZError::unauthorized(
+                    "curriculum.import_approval_required",
+                    "curriculum import requires its staged approval",
+                )
+            })?;
+            let approval = cz_storage::approvals_store::get_request(
+                env.conn,
+                &approval_id.approval_id,
+            )?
+            .ok_or_else(|| {
+                CZError::data_corruption(
+                    "curriculum.import_approval_missing",
+                    "the consumed curriculum import approval is missing",
+                )
+            })?;
+            let staged = prepared_from_approval(&approval, &env.svc.binding_key)?;
             repo::insert_version(
                 env.conn,
                 &NewCurriculumVersion {
                     id: version_id.clone(),
-                    manifest: &manifest,
-                    validation: &report,
-                    provenance: req.provenance,
-                    checksum: &checksum,
+                    manifest: &staged.manifest,
+                    validation: &staged.validation,
+                    provenance: staged.manifest.provenance,
+                    checksum: &staged.checksum,
                     source_ref: "ipc:curriculum.import".to_string(),
                     imported_by: env.meta.actor.id.clone(),
                     imported_at: env.now,
@@ -481,17 +645,17 @@ pub fn import(
             )?;
             let result = json!({
                 "curriculum_version_id": version_id,
-                "checksum_sha256": checksum.as_str(),
-                "provenance": req.provenance,
-                "weeks": report.counts.weeks,
-                "days": report.counts.days,
-                "objectives": report.counts.objectives,
+                "checksum_sha256": staged.checksum.as_str(),
+                "provenance": staged.manifest.provenance,
+                "weeks": staged.validation.counts.weeks,
+                "days": staged.validation.counts.days,
+                "objectives": staged.validation.counts.objectives,
             });
             Ok(Mutation::new(result, Some(cz_domain::Revision::INITIAL)).with_event(EventSpec {
-                content_sha256: Some(checksum.as_str().to_string()),
+                content_sha256: Some(staged.checksum.as_str().to_string()),
                 ..EventSpec::learning(
                     "curriculum.imported",
-                    json!({ "curriculum_version_id": version_id, "provenance": req.provenance }),
+                    json!({ "curriculum_version_id": version_id, "provenance": staged.manifest.provenance }),
                 )
             }))
         },

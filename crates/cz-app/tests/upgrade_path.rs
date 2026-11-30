@@ -38,9 +38,10 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Every schema version a database can have been written at.
-fn versions() -> std::ops::RangeInclusive<u32> {
-    1..=CURRENT_SCHEMA_VERSION
+/// Every earlier schema version a database can have been written at. The current schema has no
+/// older-build fixture yet and needs no upgrade path; it becomes part of this range next time.
+fn versions() -> std::ops::Range<u32> {
+    1..CURRENT_SCHEMA_VERSION
 }
 
 fn sha_of(path: &Path) -> String {

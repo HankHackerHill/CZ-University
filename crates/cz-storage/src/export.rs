@@ -382,6 +382,11 @@ const WITHHELD: &[(&str, &str, &str)] = &[
         "the descriptor repeats the parameters hash; its other fields are columns of the table",
     ),
     (
+        "approval_requests",
+        "context_json",
+        "staged request content is used only for native confirmation and the approved mutation",
+    ),
+    (
         "approval_decisions",
         "parameters_sha256",
         "the hash of a whole request confirms a guessed payload, secret content included",
