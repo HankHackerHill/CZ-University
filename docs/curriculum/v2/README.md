@@ -133,7 +133,7 @@ docs/curriculum/v2/
         DAY_01_QUIZ.md                  # GENERATED: the day's eight questions without keys
       ASSESSMENT.md                     # the Friday exam: 20 questions and the practical
       EVIDENCE_CHECKLIST.md             # expected artifacts, allowed redactions, pass or fail
-      ANSWER_KEYS/                      # INSTRUCTOR ONLY
+      ANSWER_KEYS/                      # instructor-facing authoring references; tracked content is public/consumed
         DAY_01_KEY.md
         ASSESSMENT_KEY.md
         LABS_KEY.md
@@ -145,8 +145,8 @@ docs/curriculum/v2/
     GRADING_RUBRICS.md                  # marking rubrics of the four score parts
     QUESTION_BANK.md                    # GENERATED: every learner question, without keys
     SPACED_RECALL.md                    # GENERATED: the recall queue of every day
-    ANSWER_KEY.md                       # GENERATED, INSTRUCTOR ONLY: every quiz and exam key collected
-    INSTRUCTOR/                         # INSTRUCTOR ONLY: capstone fixture map and course-level keys
+    ANSWER_KEY.md                       # GENERATED instructor reference; tracked content is public/consumed
+    INSTRUCTOR/                         # instructor-facing references; no live blind fixture map is tracked
   TEMPLATES/
     LAB_RECORD.md
     PENTEST_FINDING.md
@@ -167,11 +167,19 @@ docs/curriculum/v2/
 |---|---|
 | Hand-written source | edited by an author under `docs/curriculum/v2/AUTHORING.md`: the day guides, week guides, labs, assessments, keys, guides and templates |
 | GENERATED | produced by the courseware builder `scripts/build_curriculum_v2.py` from the hand-written source; never edited by hand. The check and the regeneration command are in the section Build of `docs/curriculum/v2/AUTHORING.md`. Generated files named above: `SCHEDULE_60_DAYS.md`, `CURRICULUM_MAP.md`, `RESOURCE_REGISTRY.md`, every `QUIZZES/DAY_NN_QUIZ.md`, `ASSESSMENTS/QUESTION_BANK.md`, `ASSESSMENTS/SPACED_RECALL.md`, `ASSESSMENTS/ANSWER_KEY.md`. The builder also writes the importable manifests, lesson sheets, answer keys and one Friday payload per week into data/curriculum/ (see the window section below) |
-| INSTRUCTOR ONLY | every file below a folder named `ANSWER_KEYS`, everything in `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/`, and the generated `docs/curriculum/v2/ASSESSMENTS/ANSWER_KEY.md`: answers, rationales, fixture maps, reference observations, scoring keys. No learner file holds an answer, a flag, a solution path or a fixture map of an unsolved item |
+| Instructor-facing authoring reference | every tracked file below a folder named `ANSWER_KEYS`, everything in `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/`, and the generated `docs/curriculum/v2/ASSESSMENTS/ANSWER_KEY.md`: answers, rationales, formative fixture maps, reference observations and scoring guidance. These paths prevent accidental inclusion in a learner view; they provide no confidentiality. For blind eligibility, every tracked value is `PUBLIC_SOURCE_DECLARED` and consumed |
 | Readable by both | `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md` and `docs/curriculum/v2/INSTRUCTOR_GUIDE.md` describe how work is marked and how the course is run. They hold no answer and no fixture map of any item; a learner who reads them learns the scoring, not a solution |
 | Learner's own work | lab records, evidence, reports and scorecards are the learner's files. They are kept in the application (Learning Journal, attachments) or in a private folder, not written into the course source. A day guide's line `Status: PROPOSED` is part of the source and is not edited to record progress |
 
-The separation of instructor files prevents accidental exposure. It is not access control: learner and instructor are one person and the files are in one repository. The release rules are in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`.
+The separation of instructor files prevents accidental display only. It is not access control: learner and instructor are one person and the files are in one repository.
+
+### Blind-assessment release boundary
+
+The repository, its history and every source archive are learner-readable. Any exact key, concrete draw, seeded bundle, fixture map, expected analysis or repair map committed to them is permanently `PUBLIC_SOURCE_DECLARED`, is recorded as exposed for its fixture family, and is ineligible for a blind or authoritative scored attempt. Deleting a current copy does not reverse that exposure; the public task specification and generic rubric may be reused with a genuinely fresh eligible variant.
+
+A learner release is assembled from an explicit allowlist: course-level learner guides, safety rules, grading rubrics and templates; each week's `RESOURCES.json`, `WEEK_GUIDE.md`, `DAY_NN.md`, lab task specifications, public baseline or rehearsal fixtures, `ASSESSMENT.md`, `EVIDENCE_CHECKLIST.md` and generated quizzes; and the learner manifest, lesson sheets and task-only assessment payloads. Everything else is denied. In particular, no path under `ANSWER_KEYS/` or `ASSESSMENTS/INSTRUCTOR/`, generated `ANSWER_KEY.md`, `*.keys.*`, concrete fault profile, draw record, seeded live bundle, expected-answer fixture or known key hash belongs in a learner release.
+
+Exact material for a live blind attempt is created after the learner release is sealed and remains in a separately access-controlled instructor store absent from this repository and its archives. The learner receives only the task and fresh scenario; the scorecard records an opaque variant id and the commitment hash. Every disclosure must be added to the exposure ledger as `DISPLAYED`, `AI_CONTEXT` or `PUBLIC_SOURCE_DECLARED`: the first two permanently retire that variant and impose the sibling cooldown, while `PUBLIC_SOURCE_DECLARED` disqualifies the whole fixture family. Continue only with an eligible equivalent variant from an unexposed family, or with a sibling after its cooldown. The release and exposure procedure is in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`.
 
 ## Where to start
 
@@ -198,8 +206,8 @@ State of this section: PROPOSED. It describes the application behaviour that ADR
 | 4 | Daily Classroom | reads the day | each block's lesson sheet (generated from the day guide), the day's quiz (eight questions without keys) and the day's resources. An address is text to copy: the window opens no link and performs no network action |
 | 5 | Session Tracker | starts, pauses and completes each block | time credited by the backend's monotonic clock |
 | 6 | Learning Journal | writes the lab record and attaches the day's evidence | notes kept as versions under a content hash |
-| 7 | Daily Classroom | asks for a key | a day key is read only when the operator asks for it; a Friday exam key only after that week's attempt is submitted |
-| 8 | Assessments, "Define an assessment" | defines the week's Friday assessment from its generated payload in the folder data/curriculum/assessments-v2/ (one `assessment.define` payload per Friday: V2-W01-EXAM to V2-W11-EXAM of kind BLIND_PRACTICAL, V2-W12-CAPSTONE of kind CAPSTONE) | one assessment definition per week, defined as the week comes |
+| 7 | Daily Classroom | asks for a formative tracked key, or retrieves a live key after submission | tracked keys are labelled `PUBLIC_SOURCE_DECLARED` and cannot support blind evidence; a live Friday key is retrieved from the external instructor store only after that week's attempt is submitted and its commitment is verified |
+| 8 | Assessments, "Define an assessment" | defines the week's Friday task from its generated payload in the folder data/curriculum/assessments-v2/ (one task-only `assessment.define` payload per Friday: V2-W01-EXAM to V2-W11-EXAM of kind BLIND_PRACTICAL, V2-W12-CAPSTONE of kind CAPSTONE) | one assessment definition per week; the kind is eligible for blind treatment only when a fresh external variant also satisfies the release and exposure gates above |
 | 9 | Assessments | begins the attempt before the knowledge exam, submits it with the report, reviews the evidence, chooses a level 0 to 4 for each of six criteria, approves the final grade | one attempt per Friday. The application passes it only under its non-compensatory rule (ADR-0012), which differs from the plan's 80 of 100; the plan's 100-point score is recorded on the weekly scorecard. A grade decided by the learner is recorded as self-adjudicated and never validates a competency |
 | 10 | Retention Center | optional: reviews items created in the application | the application's own ladder (1, 3, 7, 21, 60 days) is unchanged. The course's 1, 3, 7 and 14-day recall is carried by the generated queue in each day's recall block |
 

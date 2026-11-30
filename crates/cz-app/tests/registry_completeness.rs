@@ -536,7 +536,7 @@ fn grade_payload(attempt_id: &str) -> Value {
         .iter()
         .map(|c| json!({ "criterion_code": c.code, "score": 4, "source": "HUMAN_REVIEWER", "evidence_refs": [] }))
         .collect();
-    json!({ "attempt_id": attempt_id, "criteria": criteria })
+    json!({ "attempt_id": attempt_id, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 fn backup(h: &mut Harness, steps: &[&str]) -> Value {

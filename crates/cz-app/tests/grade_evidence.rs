@@ -68,7 +68,7 @@ fn grade(attempt: &str, refs: &[&str]) -> Value {
             json!({ "criterion_code": c.code, "score": 3, "source": "HUMAN_REVIEWER", "evidence_refs": cited })
         })
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 fn result_rows(h: &Harness, attempt: &str) -> i64 {

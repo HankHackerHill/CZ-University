@@ -426,7 +426,8 @@ pub const ANY_TABLE: &str = "*";
 pub enum Shape {
     /// `SELECT * FROM <table> WHERE <clause> ORDER BY rowid`, `<clause>` built
     /// only from the filter forms of `cz_storage::export` (`filter`): `1 = 1`;
-    /// `data_domain IN ('…', …) AND classification IN ('…', …)`;
+    /// `data_domain IN ('…', …) AND classification IN ('…', …)` or the
+    /// `scope_domain`/`data_classification` form used by skill invocations;
     /// `<column> IN (SELECT <key> FROM <parent> WHERE <clause>)`; each
     /// optionally followed by ` AND erased = 0`; then any number of
     /// ` AND (<column> IS NULL OR <column> IN (SELECT id FROM <parent> WHERE
@@ -522,9 +523,19 @@ fn export_clause(s: &mut &str, depth: usize) -> bool {
     }
     let mut t = *s;
     let own = |t: &mut &str| {
-        eat(t, "data_domain IN (")
+        let start = *t;
+        if eat(t, "data_domain IN (")
             && quoted_words(t)
             && eat(t, ") AND classification IN (")
+            && quoted_words(t)
+            && eat(t, ")")
+        {
+            return true;
+        }
+        *t = start;
+        eat(t, "scope_domain IN (")
+            && quoted_words(t)
+            && eat(t, ") AND data_classification IN (")
             && quoted_words(t)
             && eat(t, ")")
     };
@@ -1087,6 +1098,7 @@ mod tests {
         for sql in [
             "SELECT * FROM audit_metadata WHERE 1 = 1 ORDER BY rowid",
             "SELECT * FROM notes WHERE data_domain IN ('LEARNING', 'SECURITY_SENSITIVE') AND classification IN ('PUBLIC', 'INTERNAL') AND erased = 0 ORDER BY rowid",
+            "SELECT * FROM skill_invocations WHERE scope_domain IN ('SYSTEM') AND data_classification IN ('PUBLIC', 'INTERNAL') ORDER BY rowid",
             "SELECT * FROM note_versions WHERE note_id IN (SELECT id FROM notes WHERE data_domain IN ('LEARNING') AND classification IN ('PUBLIC', 'INTERNAL', 'PRIVATE') AND erased = 0) AND erased = 0 ORDER BY rowid",
             "SELECT * FROM model_evals WHERE model_id IN (SELECT model_id FROM model_registry WHERE 1 = 1) ORDER BY rowid",
             "SELECT * FROM exposure_log WHERE data_domain IN ('LEARNING') AND classification IN ('PUBLIC', 'INTERNAL') AND (attempt_id IS NULL OR attempt_id IN (SELECT id FROM attempts WHERE data_domain IN ('LEARNING') AND classification IN ('PUBLIC', 'INTERNAL'))) ORDER BY rowid",
@@ -1099,6 +1111,7 @@ mod tests {
             "SELECT * FROM notes WHERE erased = 0 ORDER BY rowid",
             "SELECT * FROM notes WHERE session_id = ?1 ORDER BY rowid",
             "SELECT * FROM notes WHERE data_domain = ?1 ORDER BY rowid",
+            "SELECT * FROM skill_invocations WHERE scope_domain IN ('SYSTEM') AND classification IN ('PUBLIC', 'INTERNAL') ORDER BY rowid",
             "SELECT * FROM x WHERE id IN (SELECT id FROM attempts) ORDER BY rowid",
             "SELECT * FROM notes WHERE 1 = 1 AND title LIKE ?1 ORDER BY rowid",
             "SELECT * FROM notes WHERE 1 = 1 ORDER BY rowid LIMIT 1",

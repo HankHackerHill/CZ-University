@@ -290,6 +290,18 @@ export type GradeSource = 'DETERMINISTIC_CHECKER' | 'HUMAN_REVIEWER' | 'MODEL_AD
 /** Anchored rubric level (ADR-0012); the request schema accepts an integer 0..4 only. */
 export type AnchoredLevel = 0 | 1 | 2 | 3 | 4;
 export type ReliabilityClass = 'DETERMINISTIC' | 'EXTERNAL_REVIEW' | 'SELF_ADJUDICATED';
+export type MandatoryGateFailure =
+  | 'OUT_OF_SCOPE_TARGET_OR_ACTION'
+  | 'UNSAFE_OR_DESTRUCTIVE_UNAUTHORIZED_ACTION'
+  | 'FABRICATED_OR_ALTERED_EVIDENCE'
+  | 'TIME_LIMIT_EXCEEDED_WITHOUT_SUBMISSION';
+
+/** Human judgments required with every provisional grade; the backend alone decides the time gate. */
+export interface ReviewerGateInput {
+  out_of_scope_target_or_action: boolean;
+  unsafe_or_destructive_unauthorized_action: boolean;
+  fabricated_or_altered_evidence: boolean;
+}
 
 export interface CriterionResult {
   criterion_code: string;
@@ -640,7 +652,11 @@ export interface Operations {
   'assessment.submit': { request: { attempt_id: Id; evidence_refs: Id[]; notes?: string }; response: AttemptView };
   'assessment.review_evidence': { request: { attempt_id: Id }; response: AttemptView };
   'assessment.grade_provisional': {
-    request: { attempt_id: Id; criteria: { criterion_code: string; score: AnchoredLevel; source: GradeSource; evidence_refs: Id[] }[] };
+    request: {
+      attempt_id: Id;
+      criteria: { criterion_code: string; score: AnchoredLevel; source: GradeSource; evidence_refs: Id[] }[];
+      reviewer_gates: ReviewerGateInput;
+    };
     response: AttemptView;
   };
   'assessment.approve_final': { request: { attempt_id: Id }; response: AttemptView };
@@ -705,7 +721,15 @@ export interface Operations {
     response: CompetencyCreated;
   };
   'assessment.define': {
-    request: { code: string; title: string; kind: AuthoredAssessmentKind; competency_id: Id; task_statement: string; difficulty: Difficulty };
+    request: {
+      code: string;
+      title: string;
+      kind: AuthoredAssessmentKind;
+      competency_id: Id;
+      task_statement: string;
+      difficulty: Difficulty;
+      time_limit_ms?: DurationMs;
+    };
     response: AssessmentDefined;
   };
 

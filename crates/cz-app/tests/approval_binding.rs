@@ -21,7 +21,7 @@ fn levels_payload(attempt: &str, levels: [u8; 6]) -> Value {
         .zip(levels)
         .map(|(c, l)| json!({ "criterion_code": c.code, "score": l, "source": "HUMAN_REVIEWER", "evidence_refs": [] }))
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 /// An attempt graded FAILING, and its revision.

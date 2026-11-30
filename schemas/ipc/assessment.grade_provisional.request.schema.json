@@ -57,10 +57,32 @@
           "evidence_refs"
         ]
       }
+    },
+    "reviewer_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Explicit reviewer decisions for the three judgment gates. The backend derives the time gate from monotonic timer evidence.",
+      "properties": {
+        "out_of_scope_target_or_action": {
+          "type": "boolean"
+        },
+        "unsafe_or_destructive_unauthorized_action": {
+          "type": "boolean"
+        },
+        "fabricated_or_altered_evidence": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "out_of_scope_target_or_action",
+        "unsafe_or_destructive_unauthorized_action",
+        "fabricated_or_altered_evidence"
+      ]
     }
   },
   "required": [
     "attempt_id",
-    "criteria"
+    "criteria",
+    "reviewer_gates"
   ]
 }

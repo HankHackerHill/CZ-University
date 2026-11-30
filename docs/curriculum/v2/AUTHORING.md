@@ -10,15 +10,22 @@ Controlling documents: `docs/curriculum/v2/MASTER_PLAN_V2.0.md` (the owner's pla
 | `WEEK_GUIDE.md` | learner | author | goals, prerequisites, lab stack, competencies, accelerator, tools, risks, pass conditions |
 | `DAY_NN.md` (NN = 01 to 60; week w holds 5w-4 to 5w) | learner | author | the day guide (format below) |
 | `LABS/GUIDED_LAB.md`, `LABS/INDEPENDENT_LAB.md`, `LABS/FRIDAY_PRACTICAL.md` | learner | author | the week's three lab specifications (plan section 6) |
-| `LABS/fixtures/` | learner | author | synthetic fixtures only (logs, toy source, sample output), each listed in `LABS/fixtures/MANIFEST.md` with its SHA-256 or its generation recipe |
+| `LABS/fixtures/` | learner | author | synthetic public baselines, worked examples and formative rehearsals only, each listed in `LABS/fixtures/MANIFEST.md` with its SHA-256 or generation recipe; never a concrete live blind draw |
 | `ASSESSMENT.md` | learner | author | the Friday exam: 20 questions and the practical |
 | `EVIDENCE_CHECKLIST.md` | learner | author | expected artifacts, allowed redactions, pass or fail |
 | `ANSWER_KEYS/DAY_NN_KEY.md` | instructor | author | key of the day's eight questions, reference observations of the independent challenge, the fourth hint |
-| `ANSWER_KEYS/ASSESSMENT_KEY.md` | instructor | author | key of the 20 questions with rationale, practical fixture map and scoring |
-| `ANSWER_KEYS/LABS_KEY.md` | instructor | author | reference observations and scoring of the three labs |
+| `ANSWER_KEYS/ASSESSMENT_KEY.md` | instructor | author | tracked formative key and generic scoring guidance; any concrete content here is `PUBLIC_SOURCE_DECLARED` and never live blind ground truth |
+| `ANSWER_KEYS/LABS_KEY.md` | instructor | author | formative reference observations and generic scoring guidance; no exact live blind map or repair map |
 | `QUIZZES/DAY_NN_QUIZ.md` | learner | **generated** | the day's eight questions without keys |
 
-Instructor files live only under `ANSWER_KEYS/`. No learner file may hold an answer, a flag, a solution path or a fixture map of an unsolved item.
+Instructor-facing files live only under `ANSWER_KEYS/`, which prevents accidental learner-view inclusion but provides no confidentiality. No learner file may hold an answer, a flag, a solution path or a fixture map of an unsolved item, and no tracked instructor file may hold the exact key or map of a live blind item.
+
+## Blind assessment material
+
+- Treat every repository path, revision and source archive as learner-readable. Any tracked exact key, concrete draw, seed, keyed evidence bundle, expected answer, fixture map or repair map is `PUBLIC_SOURCE_DECLARED`, permanently consumed and ineligible for blind or authoritative scored use; public task specifications and generic rubrics remain reusable with fresh eligible variants.
+- Keep the exact live key, profile, draw, seeded bundle, expected observations and repairs in a separately access-controlled instructor store absent from the repository and its archives. Create the variant only after the allowlisted learner artifact is sealed.
+- The learner release allowlist is the one in `README.md` under "Blind-assessment release boundary". Reject rather than filter a candidate release containing an instructor path, generated key artifact, live profile, draw record, expected-answer fixture or known key hash.
+- Put only an opaque variant id and commitment hash on the scorecard. Record repository familiarity as family-scoped `PUBLIC_SOURCE_DECLARED` and display or model-context disclosure as variant-scoped exposure; use an eligible equivalent from an unexposed family, or a sibling only after its cooldown.
 
 ## Rules for every file
 
@@ -198,7 +205,7 @@ Instructor only. Not part of the learner's view.
 | Question mix | at least 6 CONCEPT, 6 INTERPRET (evidence, log, packet, code or output to interpret, given in the question as `Sample (synthetic):`), 4 CONTROL, 4 SYNTHESIS; at least 8 multiple-choice |
 | Practical | an unseen or modified scenario (plan section 9.3 names what cannot be assumed); scope, time, deliverables, what is scored; no fixture map, no fault list beyond a catalogue of classes |
 | Length | Rules to Part 4 together at most 19,000 characters (they become the task statement of `assessment.define`) |
-| Key | `### [WnnX-Qnn]` for each question with `- Answer:`, `- Why:` and, for multiple choice, `- Distractors:` (why each other option is wrong); `## Practical: fixture map and scoring` with the four score parts and their bands; `## Safety and integrity gate` |
+| Key | `### [WnnX-Qnn]` for each formative question with `- Answer:`, `- Why:` and, for multiple choice, `- Distractors:` (why each other option is wrong); `## Practical: fixture map and scoring` contains only a public formative example or the opaque external-variant reference plus generic score bands, never a live exact map; `## Safety and integrity gate` |
 
 ## `WEEK_GUIDE.md`
 
@@ -206,7 +213,7 @@ Starts with `# CZ-University Wnn — <week title of the plan>`, then the paragra
 
 ## `LABS/*.md`
 
-Each lab file has: `## Why it matters`, `## Scope and authorization`, `## Environment` (ids, scoped addresses, resources, realistic setup time labelled estimate), `## Preconditions`, `## Steps` (guided lab only; the independent lab and the Friday practical give the task, not the steps), `## Positive validation`, `## Negative and safety validation`, `## Evidence`, `## Rollback and cleanup`. Reference observations and scoring are in `ANSWER_KEYS/LABS_KEY.md` under the same lab names.
+Each lab file has: `## Why it matters`, `## Scope and authorization`, `## Environment` (ids, scoped addresses, resources, realistic setup time labelled estimate), `## Preconditions`, `## Steps` (guided lab only; the independent lab and the Friday practical give the task, not the steps), `## Positive validation`, `## Negative and safety validation`, `## Evidence`, `## Rollback and cleanup`. Formative reference observations and generic scoring guidance are in `ANSWER_KEYS/LABS_KEY.md` under the same lab names; exact live blind ground truth remains external.
 
 ## Build
 

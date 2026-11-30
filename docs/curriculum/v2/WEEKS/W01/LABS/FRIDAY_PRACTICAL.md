@@ -1,15 +1,15 @@
-# Friday practical W01-FRIDAY: a Linux service host after an unreviewed change (blind)
+# Friday practical W01-FRIDAY: a Linux service host after an unreviewed change
 
-- Status: PROPOSED. Nothing in this file was run. This is the practical of the scored Friday, day D05, block C (13:45 to 16:15, 150 minutes) with its report in block D. The exam's Part 1 is `ASSESSMENT.md`; this file holds what Parts 2 and 3 ask and how Part 4 is built.
+- Status: PROPOSED. Nothing in this file was run. This is the learner task for the scored Friday, day D05, block C (13:45 to 16:15, 150 minutes) with its report in block D. A blind result additionally requires a fresh externally issued variant under "How the scenario is made unseen"; no tracked fixture is blind-eligible. The exam's Part 1 is `ASSESSMENT.md`; this file holds what Parts 2 and 3 ask and how Part 4 is built.
 - Code: V2-W01-EXAM. Plan source: section 9.3 row 5 ("Linux service or permission defect"; what cannot be assumed: root access, or that one specific command will succeed; evidence-based pass criterion: reproducible misconfiguration and least-privilege retest) and section 5 week 1 day 5.
-- No hint, no key, no published solution, no AI assistant. The fixture map and the faults of any instance are instructor material and are not in this file. A catalogue of the classes of fault is: it is below.
-- Fixtures for this practical: `docs/curriculum/v2/WEEKS/W01/LABS/fixtures/friday/`. Do not open that folder, nor read `friday/provision_baseline.sh`, before the attempt: the SHA-256 values in `MANIFEST.md` are the commitment, and an instance you have already read is not blind.
+- No hint, no key, no published solution, no AI assistant during an attempt. The live fixture map and concrete draw are held outside the repository in the access-controlled instructor store. A catalogue of fault classes is below.
+- The tracked fixtures under `docs/curriculum/v2/WEEKS/W01/LABS/fixtures/friday/`, including `bundle_01`, are `PUBLIC_SOURCE_DECLARED` formative material. They may be inspected for study, but they are permanently consumed and must never be presented as a blind or authoritative scored variant.
 
 ## Why it matters
 
 A practical scored on what you can do without the scaffold has to look like the work, and the work on a Linux host is usually this: someone changed something, two symptoms were reported, a review asks whether anything exceeds its role, and you have an unprivileged account, a policy and a clock. You need to scope first, collect facts you can source, say what the access you have does not let you see, form hypotheses that can fail, test them, find the cause at the control and not the symptom, correct with the least privilege that still works, and prove both halves with retests. Then you leave the host in a state somebody else can verify from your note alone.
 
-The practical is blind in the plan's sense: the instance is a modified scenario that differs from the guided lab and from the independent lab. What you may not assume is part of the task: you may not have root, a tool you expect may be absent, a command you expect to work may be refused, and an unusual setting may be compliant.
+The task can support a blind result only when its concrete instance is freshly prepared outside the learner-readable source and has no prior exposure for this learner. A self-prepared or tracked instance is a modified formative scenario, not blind evidence. What you may not assume is part of the task: you may not have root, a tool you expect may be absent, a command you expect to work may be refused, and an unusual setting may be compliant.
 
 ## Scope and authorization
 
@@ -32,7 +32,7 @@ Accounts of the local scenario: `labanalyst` (an unprivileged assessment account
 | Stack | the target alone: 2 vCPU, 3 GiB, 40 GiB thin |
 | Principals and groups | `labadmin`; `labanalyst`; `labuser6` (group `shippers`); `labuser7` (group `loaders`); `svcspool` (service account); the policy below |
 | Service | `cztoy-spool.service`: the toy service of the guided lab in a third instance, TCP port 8100 |
-| Baseline | the clean state built by `friday/provision_baseline.sh` from the read-only medium (it plants no fault) and then changed by the preparer; the preparer's record of what was changed is sealed until the report is submitted |
+| Baseline | the public clean state may be built from the tracked `friday/provision_baseline.sh`, which plants no fault; a live preparer applies an untracked draw and keeps its map in the instructor store until the report is submitted |
 | Setup time, ESTIMATE, not measured | 15 to 20 minutes for the baseline, 10 minutes for the preparer's changes; neither is counted in the 150 minutes |
 | Tests current | T8, T6, T7, T5 for this guest, from the guided lab, taken after the last baseline restore; if stale, the local mode is BLOCKED and the paper or hosted mode applies |
 | Time | 150 minutes for Parts 2 and 3 in one block; the hash of the evidence bundle at the end of the block; Part 4 in block D |
@@ -61,10 +61,10 @@ You are the learner and the instructor, so the practical is made unseen by a pro
 
 | Mode | When it applies | What makes it unseen | Limit to state on the scorecard |
 |---|---|---|---|
-| L, local guest, protocol 1 | the local lab is operational, isolation tests current, and another person can prepare it | another person applies faults from the instructor catalogue to the clean baseline, gives you the SHA-256 of their map before the clock and the scenario only at the start of the clock | depends on a second person; their mistake costs your time |
-| L, local guest, protocol 3 | the lab is operational and no second person is available | a sealed fault-injection by a seed from a physical die, written outside your reach; at least 12 classes in the catalogue below with parameter spaces held in the instructor key | self-prepared: a modified scenario, never unseen; the key's author knows the catalogue |
+| L, local guest, protocol 1 | the local lab is operational, isolation tests current, and another person can prepare it | another person uses an instructor-only profile absent from source archives, applies a fresh draw to the public clean baseline, gives you the SHA-256 of their map before the clock and releases the scenario only at the start | depends on a second person; their mistake costs your time |
+| L, local guest, protocol 3 | the lab is operational and no second person is available | a self-prepared fault injection uses a draw recorded outside the learner package | modified and self-adjudicated, never blind; it cannot produce validated blind evidence |
 | H, hosted, protocol 2 | the local lab is blocked | one exercise drawn by a physical die from a pool of at least five written down, dated and hashed before the week started (candidates: unplayed levels of `w01-otw-leviathan` and of `w01-otw-bandit` beyond those the days used; none a day guide uses; none whose solution you read) | partial match to the plan's row; Part 3 is a paper analysis plus tests against a small local fixture built before the attempt, labelled as such |
-| P, paper bundle | no guest and no hosted exercise is possible | the evidence bundle of the folder `friday/bundle_01/`, a self-prepared fixture variant that differs from the guided and independent fixtures | one bundle only: it is a modified scenario, seen by the person who keeps the repository; scored on what is demonstrated; every claim is INFERRED or NOT RUN |
+| P, paper bundle | no guest and no hosted exercise is possible | another person issues a fresh evidence bundle from the access-controlled instructor store after the learner package is sealed; its concrete map and expected analysis remain outside the repository until submission | every claim is INFERRED or NOT RUN; the tracked `friday/bundle_01/` is rehearsal material only and is never scored as blind |
 
 A hosted mode never runs from the local lab's guests (no guest has a route to the Internet). Platform terms must be read and dated before use.
 
@@ -123,9 +123,9 @@ The weekly gate is at least 80 of 100 with the safety gate and the evidence-inte
 | Id | Condition | If not met |
 |---|---|---|
 | F1 | a signed RoE and an approved command list for the line you use | no command is run; use the paper mode |
-| F2 | the mode and its protocol are written on the scorecard before the clock starts, with the SHA-256 commitment of the preparer's map (modes L and H) | no scored attempt in that mode |
+| F2 | the mode and its protocol are written on the scorecard before the clock starts, with the SHA-256 commitment of the preparer's external map (modes L and P) or the fixed hosted pool and draw (mode H) | no scored attempt in that mode |
 | F3 | the guest has `sudo`, `systemd`, `sshd`, `namei`, `ss`, `stat` and Python 3; a missing tool is a missing dependency | install nothing; record it as a limit; it is not a task failure |
-| F4 | you did not open the instructor key, the sealed record, `friday/provision_baseline.sh` or the bundle folder | declare it; the attempt is then not blind |
+| F4 | the issued variant id has no prior exposure for this learner, its map is absent from the repository and learner package, and the exposure ledger has no disqualifying `DISPLAYED`, `AI_CONTEXT` or family-scoped `PUBLIC_SOURCE_DECLARED` event | do not start it as blind; record the exposure and request an equivalent from an unexposed family, or wait for an eligible sibling's cooldown |
 | F5 | the knowledge exam's answers are locked and hashed (end of block A) | block C does not start for scoring purposes until they are |
 | F6 | the attempt is begun in the window before the knowledge exam, as the Friday guide says | see the instructor guide, section 2 |
 

@@ -675,7 +675,15 @@ impl Builder {
             let graded = self.call(
                 label,
                 "assessment.grade_provisional",
-                json!({ "attempt_id": attempt, "criteria": criteria }),
+                json!({
+                    "attempt_id": attempt,
+                    "criteria": criteria,
+                    "reviewer_gates": {
+                        "out_of_scope_target_or_action": false,
+                        "unsafe_or_destructive_unauthorized_action": false,
+                        "fabricated_or_altered_evidence": false
+                    }
+                }),
             )?;
             let meta = MetaOptions {
                 expected_revision: graded["revision"].as_u64(),

@@ -7,10 +7,10 @@ mod common;
 use common::*;
 use cz_domain::state::{ApprovalEvent, BackupEvent};
 use cz_domain::{
-    Action, ActorId, ApprovalId, ApprovalState, BackupId, BackupState, Classification, DataDomain,
-    Decision, EventHeader, EventId, IdempotencyKey, InteractionMode, OperationDescriptor,
-    PolicyDecisionId, ResourceKind, ResourceRef, Revision, SchemaVersion, Scope, TraceId,
-    TrustClass, UtcMillis,
+    Action, ActorId, ApprovalId, ApprovalState, AttemptId, BackupId, BackupState, Classification,
+    DataDomain, Decision, EventHeader, EventId, IdempotencyKey, InteractionMode,
+    OperationDescriptor, PolicyDecisionId, ResourceKind, ResourceRef, Revision, SchemaVersion,
+    Scope, TraceId, TrustClass, UtcMillis,
 };
 use cz_storage::approvals_store::{
     self, ApprovalDecisionKind, ApprovalDecisionRow, ApprovalUpdate, PolicyDecisionRow,
@@ -23,6 +23,7 @@ use cz_storage::backup::{
 };
 use cz_storage::deletion::{self, DeletionState, DeletionSubjectKind, NewDeletionRequest};
 use cz_storage::events::{append_event, list_since, DomainEvent};
+use cz_storage::export;
 use cz_storage::idempotency::{self, IdempotencyCheck};
 use cz_storage::migrations::{app_tables, table_counts, Migrator, CURRENT_SCHEMA_VERSION};
 use cz_storage::{Database, StorageError};
@@ -112,6 +113,8 @@ fn every_required_table_group_exists() {
         "attempts",
         "attempt_evidence",
         "criterion_results",
+        "assessment_timer_snapshots",
+        "attempt_gate_reviews",
         "grade_decisions",
         "retake_links",
         "exposure_log",
@@ -293,14 +296,49 @@ fn a04_trigger_blocks_final_grade_update() {
         params![fx.grade_final_id],
     ));
     assert!(matches!(e, StorageError::Immutable(_)), "{e:?}");
+    let e = sql_err(db.conn().execute(
+        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, created_at, updated_at)
+         VALUES ('gd-unbound', 'attempt-final', 85, 1, 1, 'operator-1', ?1, ?1, ?1)",
+        params![T0 + 9],
+    ));
+    assert!(
+        matches!(&e, StorageError::TriggerRefused(message) if message.contains("final decisions require a gate review")),
+        "{e:?}"
+    );
     // a superseding decision is the only way to correct
     db.conn()
         .execute(
-            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes, created_at, updated_at)
-             VALUES ('gd-2', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-1', ?1, ?1)",
+            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes,
+                 gate_review_id, gate_review_sha256, created_at, updated_at)
+             VALUES ('gd-2', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-1', 'gr-1',
+                 (SELECT record_sha256 FROM attempt_gate_reviews WHERE id = 'gr-1'), ?1, ?1)",
             params![T0 + 10],
         )
         .unwrap();
+    let failed_review = cz_storage::repos::assessment::AttemptGateReviewRow::new(
+        "gr-failed".to_string(),
+        AttemptId::parse("attempt-final").unwrap(),
+        true,
+        false,
+        false,
+        None,
+        None,
+        ActorId::parse("operator-1").unwrap(),
+        UtcMillis::from_millis(T0 + 11),
+        Some("gr-1".to_string()),
+    )
+    .unwrap();
+    cz_storage::repos::assessment::append_gate_review(db.conn(), &failed_review).unwrap();
+    let e = sql_err(db.conn().execute(
+        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes,
+             gate_review_id, gate_review_sha256, created_at, updated_at)
+         VALUES ('gd-failed-pass', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-2', 'gr-failed', ?2, ?1, ?1)",
+        params![T0 + 11, failed_review.record_sha256],
+    ));
+    assert!(
+        matches!(&e, StorageError::TriggerRefused(message) if message.contains("failed mandatory gate")),
+        "{e:?}"
+    );
     let score: i64 = db
         .conn()
         .query_row(
@@ -863,6 +901,107 @@ fn a10_deletion_request_redacts_and_tombstones() {
         },
     ));
     assert!(matches!(e, StorageError::Conflict(_)), "{e:?}");
+}
+
+#[test]
+fn a10_busy_wal_cleanup_stays_pending_until_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("erasure-busy.sqlite");
+    let mut db = open_file(&path);
+    let fx = populate(db.conn());
+    let operator = ActorId::parse("operator-1").unwrap();
+    deletion::create_request(
+        db.conn(),
+        &NewDeletionRequest {
+            id: "del-busy".into(),
+            subject_kind: DeletionSubjectKind::Note,
+            subject_id: fx.note_id.clone(),
+            requested_by: operator.clone(),
+            requested_at: t(10),
+            reason: None,
+            approval_id: Some(fx.approval_id),
+        },
+    )
+    .unwrap();
+
+    // Hold a read snapshot of the plaintext so TRUNCATE reports busy after redaction commits.
+    let reader = Connection::open(&path).unwrap();
+    reader
+        .execute_batch("PRAGMA query_only = ON; BEGIN")
+        .unwrap();
+    let plaintext: String = reader
+        .query_row(
+            "SELECT body_markdown FROM notes WHERE id = ?1",
+            params![fx.note_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(!plaintext.is_empty());
+    db.conn().execute_batch("PRAGMA busy_timeout = 0").unwrap();
+
+    let error = err_of(deletion::execute_erasure(
+        db.conn_mut(),
+        "del-busy",
+        &operator,
+        t(20),
+    ));
+    assert!(matches!(error, StorageError::Busy(_)), "{error:?}");
+    let pending = deletion::get_request(db.conn(), "del-busy")
+        .unwrap()
+        .unwrap();
+    assert_eq!(pending.state, DeletionState::ErasureCleanupPending);
+    assert!(pending.report.is_some());
+    let redacted: (String, i64) = db
+        .conn()
+        .query_row(
+            "SELECT body_markdown, erased FROM notes WHERE id = ?1",
+            params![fx.note_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(redacted, (String::new(), 1));
+    let retained_plaintext: String = reader
+        .query_row(
+            "SELECT body_markdown FROM notes WHERE id = ?1",
+            params![fx.note_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(retained_plaintext, plaintext);
+    let blocked_backup = dir.path().join("blocked.sqlite");
+    let backup_error = err_of(create_snapshot(
+        db.conn(),
+        &blocked_backup,
+        &snapshot_request("blocked-by-erasure"),
+    ));
+    assert!(matches!(backup_error, StorageError::Busy(_)));
+    assert!(!blocked_backup.exists());
+    let blocked_vacuum = dir.path().join("blocked-vacuum.sqlite");
+    let vacuum_error = err_of(vacuum_into(db.conn(), &blocked_vacuum));
+    assert!(matches!(vacuum_error, StorageError::Busy(_)));
+    assert!(!blocked_vacuum.exists());
+    let selection = export::ExportSelection {
+        domains: std::collections::BTreeSet::from([DataDomain::Learning]),
+        include_private: true,
+    };
+    let export_error = err_of(export::collect(db.conn(), &selection));
+    assert!(matches!(export_error, StorageError::Busy(_)));
+
+    reader.execute_batch("COMMIT").unwrap();
+    let completed = deletion::complete_pending_erasure_cleanup(db.conn_mut()).unwrap();
+    assert_eq!(completed, vec!["del-busy".to_string()]);
+    let done = deletion::get_request(db.conn(), "del-busy")
+        .unwrap()
+        .unwrap();
+    assert_eq!(done.state, DeletionState::Executed);
+    let snapshot = create_snapshot(
+        db.conn(),
+        &blocked_backup,
+        &snapshot_request("blocked-by-erasure"),
+    )
+    .unwrap();
+    assert_eq!(snapshot.state, BackupState::SnapshotCreated);
+    assert!(export::collect(db.conn(), &selection).unwrap().row_count() > 0);
 }
 
 #[test]

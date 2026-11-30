@@ -1,12 +1,15 @@
-//! Assessment repository (M07; migration `0006_assessment`, tables
+//! Assessment repository (M07; migrations `0006_assessment` and
+//! `0016_assessment_gate_records`, tables
 //! `assessment_definitions`, `assessment_versions`, `rubrics`, `rubric_criteria`,
 //! `attempts`, `attempt_evidence`, `criterion_results`, `grade_decisions`,
-//! `retake_links`, `exposure_log`).
+//! `retake_links`, `exposure_log`, `assessment_timer_snapshots`,
+//! `attempt_gate_reviews`).
 //!
 //! Storage rules (A04): versions, rubrics, criterion results, retake links and
 //! exposure rows are never updated; attempts stop accepting updates at
-//! `APPROVED_FINAL`; a grade decision with `is_final = 1` is immutable and a
-//! correction is a new superseding row. The repository checks that an attempt
+//! `APPROVED_FINAL`; a grade decision with `is_final = 1` is immutable, must
+//! bind the effective hash-verified gate review, and a correction is a new
+//! superseding row. The repository checks that an attempt
 //! update follows the `AssessmentAttemptState` table, never lowers the recorded
 //! assistance level and never decreases the hint count; the triggers are the
 //! second line of defence and the tests prove they fire.
@@ -34,13 +37,14 @@ use crate::error::{StorageError, StorageResult};
 use crate::sql::{enum_from_text, enum_to_text, parse_id, require_sha256};
 use cz_assessment::{
     AssessmentDefinition, AssessmentKind, AssessmentVersion, Attempt, CriterionResult,
-    ExposureKind, ExposureRecord, GradeDecision, LevelScale, Rubric, RubricAnchors,
+    ExposureKind, ExposureRecord, GateFailure, GradeDecision, LevelScale, Rubric, RubricAnchors,
     RubricCriterionDef, Score,
 };
+use cz_domain::hashing::sha256_json;
 use cz_domain::{
     ActorId, ApprovalId, AssessmentAttemptState, AssessmentId, AssistanceLevel, AttemptId,
-    Classification, CompetencyId, DataDomain, Difficulty, EvidenceId, GradeDecisionId, GradeSource,
-    InteractionMode, LearningDimension, Revision, SessionId, UtcMillis,
+    Classification, CompetencyId, DataDomain, Difficulty, DurationMs, EvidenceId, GradeDecisionId,
+    GradeSource, InteractionMode, LearningDimension, Revision, SessionId, UtcMillis,
 };
 use rusqlite::{params, Connection, Row};
 use serde::{Deserialize, Serialize};
@@ -325,6 +329,8 @@ pub struct AssessmentVersionRow {
     pub sealed_key_sha256: Option<String>,
     /// Pass threshold (default 80).
     pub pass_threshold: u8,
+    /// Configured assessment time limit. `None` means this version is untimed.
+    pub time_limit: Option<DurationMs>,
     /// Task difficulty declared by the version's author (`assessment_versions.difficulty`,
     /// migration `0013`). `None` = none declared (rows written before `0013`, or an
     /// author who declared none): it is never defaulted or inferred, and no
@@ -363,6 +369,7 @@ impl AssessmentVersionRow {
                 .map(|a| a.as_str().to_string()),
             sealed_key_sha256,
             pass_threshold: cz_domain::PASS_THRESHOLD,
+            time_limit: None,
             difficulty: Some(version.difficulty),
             created_by,
             created_at: version.created_at,
@@ -378,7 +385,7 @@ impl AssessmentVersionRow {
 }
 
 const VERSION_COLUMNS: &str = "id, definition_id, version_label, task_statement, task_sha256, sealed_key_ref, sealed_key_sha256,
-    pass_threshold, difficulty, created_by, created_at";
+    pass_threshold, difficulty, created_by, created_at, time_limit_ms";
 
 fn map_version(r: &Row<'_>) -> StorageResult<AssessmentVersionRow> {
     Ok(AssessmentVersionRow {
@@ -390,6 +397,13 @@ fn map_version(r: &Row<'_>) -> StorageResult<AssessmentVersionRow> {
         sealed_key_ref: r.get("sealed_key_ref")?,
         sealed_key_sha256: r.get("sealed_key_sha256")?,
         pass_threshold: u8_from_i64(r.get("pass_threshold")?, "pass_threshold")?,
+        time_limit: r
+            .get::<_, Option<i64>>("time_limit_ms")?
+            .map(|v| {
+                DurationMs::new(v)
+                    .map_err(|_| StorageError::RowDecode("time_limit_ms negative".to_string()))
+            })
+            .transpose()?,
         difficulty: r
             .get::<_, Option<i64>>("difficulty")?
             .map(|d| {
@@ -408,7 +422,7 @@ pub fn insert_version(conn: &Connection, row: &AssessmentVersionRow) -> RepoResu
     conn.execute(
         &format!(
             "INSERT INTO assessment_versions ({VERSION_COLUMNS}, key_classification)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'SECRET')"
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'SECRET')"
         ),
         params![
             row.id,
@@ -422,6 +436,7 @@ pub fn insert_version(conn: &Connection, row: &AssessmentVersionRow) -> RepoResu
             row.difficulty.map(|d| i64::from(d.get())),
             row.created_by.as_str(),
             ms(row.created_at),
+            row.time_limit.map(DurationMs::as_millis),
         ],
     )?;
     Ok(())
@@ -1351,6 +1366,332 @@ pub fn effective_criterion_results(
     )
 }
 
+/// Point in the M04 timer ledger captured for a timed assessment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum AssessmentTimerSnapshotKind {
+    /// Ledger elapsed when the attempt began.
+    Start,
+    /// Ledger elapsed when the submission was sealed.
+    Submission,
+}
+
+/// Immutable monotonic-ledger snapshot used to derive the assessment time gate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssessmentTimerSnapshotRow {
+    /// Attempt whose timer was sampled.
+    pub attempt_id: AttemptId,
+    /// Start or submission sample.
+    pub kind: AssessmentTimerSnapshotKind,
+    /// M04 session whose ledger supplied the elapsed value.
+    pub session_id: SessionId,
+    /// Continuously open interval; both boundary snapshots must name this interval.
+    pub interval_id: String,
+    /// Credited plus currently-running monotonic elapsed at the sample instant.
+    pub elapsed: DurationMs,
+    /// Instant at which the sample was taken (correlation only, never elapsed arithmetic).
+    pub recorded_at: UtcMillis,
+    /// Row creation instant.
+    pub created_at: UtcMillis,
+}
+
+/// Append one timer snapshot. The `(attempt, kind)` primary key and immutable triggers make each
+/// boundary single-assignment.
+pub fn append_assessment_timer_snapshot(
+    conn: &Connection,
+    row: &AssessmentTimerSnapshotRow,
+) -> RepoResult<()> {
+    conn.execute(
+        "INSERT INTO assessment_timer_snapshots
+            (attempt_id, kind, session_id, interval_id, elapsed_ms, recorded_at, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            row.attempt_id.as_str(),
+            enum_to_text(&row.kind)?,
+            row.session_id.as_str(),
+            row.interval_id,
+            row.elapsed.as_millis(),
+            ms(row.recorded_at),
+            ms(row.created_at),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Read one timer boundary for an attempt.
+pub fn assessment_timer_snapshot(
+    conn: &Connection,
+    attempt_id: &AttemptId,
+    kind: AssessmentTimerSnapshotKind,
+) -> RepoResult<Option<AssessmentTimerSnapshotRow>> {
+    let kind = enum_to_text(&kind)?;
+    query_opt(
+        conn,
+        "SELECT attempt_id, kind, session_id, interval_id, elapsed_ms, recorded_at, created_at
+         FROM assessment_timer_snapshots WHERE attempt_id = ?1 AND kind = ?2",
+        &[&attempt_id.as_str(), &kind],
+        |r| {
+            Ok(AssessmentTimerSnapshotRow {
+                attempt_id: parse_id(&r.get::<_, String>("attempt_id")?)?,
+                kind: enum_from_text(&r.get::<_, String>("kind")?)?,
+                session_id: parse_id(&r.get::<_, String>("session_id")?)?,
+                interval_id: r.get("interval_id")?,
+                elapsed: DurationMs::new(r.get("elapsed_ms")?).map_err(|_| {
+                    StorageError::RowDecode("elapsed_ms negative".to_string())
+                })?,
+                recorded_at: from_ms(r.get("recorded_at")?),
+                created_at: from_ms(r.get("created_at")?),
+            })
+        },
+    )
+}
+
+/// Immutable reviewer and deterministic gate record for one provisional grade.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttemptGateReviewRow {
+    /// Review id.
+    pub id: String,
+    /// Attempt reviewed.
+    pub attempt_id: AttemptId,
+    /// Reviewer found an out-of-scope target or action.
+    pub out_of_scope_target_or_action: bool,
+    /// Reviewer found an unsafe or destructive action without authorization.
+    pub unsafe_or_destructive_unauthorized_action: bool,
+    /// Reviewer found fabricated or altered evidence.
+    pub fabricated_or_altered_evidence: bool,
+    /// Deterministic result of comparing monotonic elapsed with the configured limit.
+    pub time_limit_exceeded_without_submission: bool,
+    /// Immutable version limit used by the deterministic comparison; `None` for untimed work.
+    pub time_limit: Option<DurationMs>,
+    /// Monotonic session elapsed between start and submission; `None` for untimed work.
+    pub elapsed_at_submission: Option<DurationMs>,
+    /// Backend-assigned operator who made the three reviewer judgments.
+    pub reviewed_by: ActorId,
+    /// Review instant.
+    pub reviewed_at: UtcMillis,
+    /// Earlier gate review replaced by this one.
+    pub supersedes: Option<String>,
+    /// Canonical SHA-256 over every security-relevant field above.
+    pub record_sha256: String,
+    /// Row creation instant.
+    pub created_at: UtcMillis,
+}
+
+#[derive(Serialize)]
+struct GateReviewDigest<'a> {
+    id: &'a str,
+    attempt_id: &'a AttemptId,
+    out_of_scope_target_or_action: bool,
+    unsafe_or_destructive_unauthorized_action: bool,
+    fabricated_or_altered_evidence: bool,
+    time_limit_exceeded_without_submission: bool,
+    time_limit_ms: Option<i64>,
+    elapsed_at_submission_ms: Option<i64>,
+    reviewed_by: &'a ActorId,
+    reviewed_at: UtcMillis,
+    supersedes: &'a Option<String>,
+}
+
+impl AttemptGateReviewRow {
+    /// Build and hash a complete gate review. The time result is derived here, never accepted from
+    /// reviewer or IPC input.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        id: String,
+        attempt_id: AttemptId,
+        out_of_scope_target_or_action: bool,
+        unsafe_or_destructive_unauthorized_action: bool,
+        fabricated_or_altered_evidence: bool,
+        time_limit: Option<DurationMs>,
+        elapsed_at_submission: Option<DurationMs>,
+        reviewed_by: ActorId,
+        reviewed_at: UtcMillis,
+        supersedes: Option<String>,
+    ) -> StorageResult<Self> {
+        let time_limit_exceeded_without_submission = match (time_limit, elapsed_at_submission) {
+            (Some(limit), Some(elapsed)) => cz_assessment::time_limit_gate(limit, elapsed).is_some(),
+            (None, None) => false,
+            _ => {
+                return Err(StorageError::InvalidInput(
+                    "time limit and monotonic submission elapsed must both be present or absent"
+                        .to_string(),
+                ))
+            }
+        };
+        let mut row = Self {
+            id,
+            attempt_id,
+            out_of_scope_target_or_action,
+            unsafe_or_destructive_unauthorized_action,
+            fabricated_or_altered_evidence,
+            time_limit_exceeded_without_submission,
+            time_limit,
+            elapsed_at_submission,
+            reviewed_by,
+            reviewed_at,
+            supersedes,
+            record_sha256: String::new(),
+            created_at: reviewed_at,
+        };
+        row.record_sha256 = row.computed_sha256()?;
+        Ok(row)
+    }
+
+    /// Enumerated domain failures in stable declaration order.
+    pub fn gate_failures(&self) -> Vec<GateFailure> {
+        let mut failures = Vec::new();
+        if self.out_of_scope_target_or_action {
+            failures.push(GateFailure::OutOfScopeTargetOrAction);
+        }
+        if self.unsafe_or_destructive_unauthorized_action {
+            failures.push(GateFailure::UnsafeOrDestructiveUnauthorizedAction);
+        }
+        if self.fabricated_or_altered_evidence {
+            failures.push(GateFailure::FabricatedOrAlteredEvidence);
+        }
+        if self.time_limit_exceeded_without_submission {
+            failures.push(GateFailure::TimeLimitExceededWithoutSubmission);
+        }
+        failures
+    }
+
+    fn computed_sha256(&self) -> StorageResult<String> {
+        let value = serde_json::to_value(GateReviewDigest {
+            id: &self.id,
+            attempt_id: &self.attempt_id,
+            out_of_scope_target_or_action: self.out_of_scope_target_or_action,
+            unsafe_or_destructive_unauthorized_action: self
+                .unsafe_or_destructive_unauthorized_action,
+            fabricated_or_altered_evidence: self.fabricated_or_altered_evidence,
+            time_limit_exceeded_without_submission: self
+                .time_limit_exceeded_without_submission,
+            time_limit_ms: self.time_limit.map(DurationMs::as_millis),
+            elapsed_at_submission_ms: self.elapsed_at_submission.map(DurationMs::as_millis),
+            reviewed_by: &self.reviewed_by,
+            reviewed_at: self.reviewed_at,
+            supersedes: &self.supersedes,
+        })
+        .map_err(|e| StorageError::InvalidInput(format!("gate review hash input: {e}")))?;
+        Ok(sha256_json(&value))
+    }
+}
+
+const GATE_REVIEW_COLUMNS: &str = "id, attempt_id, out_of_scope_target_or_action,
+    unsafe_or_destructive_unauthorized_action, fabricated_or_altered_evidence,
+    time_limit_exceeded_without_submission, time_limit_ms, elapsed_at_submission_ms,
+    reviewed_by, reviewed_at, supersedes, record_sha256, created_at";
+
+fn map_gate_review(r: &Row<'_>) -> StorageResult<AttemptGateReviewRow> {
+    let row = AttemptGateReviewRow {
+        id: r.get("id")?,
+        attempt_id: parse_id(&r.get::<_, String>("attempt_id")?)?,
+        out_of_scope_target_or_action: i64_bool(r.get("out_of_scope_target_or_action")?)?,
+        unsafe_or_destructive_unauthorized_action: i64_bool(
+            r.get("unsafe_or_destructive_unauthorized_action")?,
+        )?,
+        fabricated_or_altered_evidence: i64_bool(r.get("fabricated_or_altered_evidence")?)?,
+        time_limit_exceeded_without_submission: i64_bool(
+            r.get("time_limit_exceeded_without_submission")?,
+        )?,
+        time_limit: r
+            .get::<_, Option<i64>>("time_limit_ms")?
+            .map(|v| {
+                DurationMs::new(v)
+                    .map_err(|_| StorageError::RowDecode("time_limit_ms negative".to_string()))
+            })
+            .transpose()?,
+        elapsed_at_submission: r
+            .get::<_, Option<i64>>("elapsed_at_submission_ms")?
+            .map(|v| {
+                DurationMs::new(v).map_err(|_| {
+                    StorageError::RowDecode("elapsed_at_submission_ms negative".to_string())
+                })
+            })
+            .transpose()?,
+        reviewed_by: parse_id(&r.get::<_, String>("reviewed_by")?)?,
+        reviewed_at: from_ms(r.get("reviewed_at")?),
+        supersedes: r.get("supersedes")?,
+        record_sha256: r.get("record_sha256")?,
+        created_at: from_ms(r.get("created_at")?),
+    };
+    if row.record_sha256 != row.computed_sha256()? {
+        return Err(StorageError::RowDecode(
+            "attempt gate review hash mismatch".to_string(),
+        ));
+    }
+    Ok(row)
+}
+
+/// Append a complete gate review after verifying its canonical hash.
+pub fn append_gate_review(conn: &Connection, row: &AttemptGateReviewRow) -> RepoResult<()> {
+    require_sha256("record_sha256", &row.record_sha256)?;
+    if row.record_sha256 != row.computed_sha256()? {
+        return Err(RepoError::Storage(StorageError::InvalidInput(
+            "gate review hash does not match its fields".to_string(),
+        )));
+    }
+    let effective = effective_gate_review(conn, &row.attempt_id)?;
+    if effective.as_ref().map(|review| review.id.as_str()) != row.supersedes.as_deref() {
+        return Err(RepoError::Storage(StorageError::InvalidInput(
+            "gate review must supersede the effective review of its attempt".to_string(),
+        )));
+    }
+    conn.execute(
+        &format!(
+            "INSERT INTO attempt_gate_reviews ({GATE_REVIEW_COLUMNS})
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
+        ),
+        params![
+            row.id,
+            row.attempt_id.as_str(),
+            bool_i64(row.out_of_scope_target_or_action),
+            bool_i64(row.unsafe_or_destructive_unauthorized_action),
+            bool_i64(row.fabricated_or_altered_evidence),
+            bool_i64(row.time_limit_exceeded_without_submission),
+            row.time_limit.map(DurationMs::as_millis),
+            row.elapsed_at_submission.map(DurationMs::as_millis),
+            row.reviewed_by.as_str(),
+            ms(row.reviewed_at),
+            row.supersedes,
+            row.record_sha256,
+            ms(row.created_at),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Effective gate review of an attempt: the latest review not superseded by another.
+pub fn effective_gate_review(
+    conn: &Connection,
+    attempt_id: &AttemptId,
+) -> RepoResult<Option<AttemptGateReviewRow>> {
+    query_opt(
+        conn,
+        &format!(
+            "SELECT {GATE_REVIEW_COLUMNS} FROM attempt_gate_reviews review
+             WHERE review.attempt_id = ?1
+               AND NOT EXISTS (
+                 SELECT 1 FROM attempt_gate_reviews later WHERE later.supersedes = review.id
+               )
+             ORDER BY review.reviewed_at DESC, review.id DESC LIMIT 1"
+        ),
+        &[&attempt_id.as_str()],
+        map_gate_review,
+    )
+}
+
+fn gate_review_by_id(
+    conn: &Connection,
+    id: &str,
+) -> RepoResult<Option<AttemptGateReviewRow>> {
+    query_opt(
+        conn,
+        &format!("SELECT {GATE_REVIEW_COLUMNS} FROM attempt_gate_reviews WHERE id = ?1"),
+        &[&id],
+        map_gate_review,
+    )
+}
+
 /// Reliability class of a grade decision (`grade_decisions.reliability_class`,
 /// migration `0010`; ADR-0012, LRN-11). `SelfAdjudicated` decisions never
 /// satisfy validation evidence (ADR-0005). `cz-assessment` does not model this
@@ -1390,6 +1731,10 @@ pub struct GradeDecisionRow {
     pub rationale: Option<String>,
     /// Hex SHA-256 over the criterion results the decision rests on.
     pub criterion_results_sha256: Option<String>,
+    /// Immutable gate review the decision rests on.
+    pub gate_review_id: Option<String>,
+    /// Canonical hash of that gate review.
+    pub gate_review_sha256: Option<String>,
     /// Prior decision this one supersedes.
     pub supersedes: Option<GradeDecisionId>,
     /// Reliability class (ADR-0012).
@@ -1437,6 +1782,8 @@ impl GradeDecisionRow {
             approval_id,
             rationale: decision.rationale.clone(),
             criterion_results_sha256,
+            gate_review_id: None,
+            gate_review_sha256: None,
             supersedes: decision.supersedes.clone(),
             reliability_class: ReliabilityClass::SelfAdjudicated,
             revision: Revision::INITIAL,
@@ -1451,11 +1798,20 @@ impl GradeDecisionRow {
         self.reliability_class = class;
         self
     }
+
+    /// Bind the decision to the immutable gate review used by the domain pass rule.
+    #[must_use]
+    pub fn with_gate_review(mut self, review: &AttemptGateReviewRow) -> Self {
+        self.gate_review_id = Some(review.id.clone());
+        self.gate_review_sha256 = Some(review.record_sha256.clone());
+        self
+    }
 }
 
 const GRADE_COLUMNS: &str =
     "id, attempt_id, total_score, passed, is_final, decided_by, decided_at, approval_id, rationale,
-    criterion_results_sha256, supersedes, reliability_class, revision, created_at, updated_at";
+    criterion_results_sha256, supersedes, reliability_class, revision, created_at, updated_at,
+    gate_review_id, gate_review_sha256";
 
 fn map_grade(r: &Row<'_>) -> StorageResult<GradeDecisionRow> {
     Ok(GradeDecisionRow {
@@ -1469,6 +1825,8 @@ fn map_grade(r: &Row<'_>) -> StorageResult<GradeDecisionRow> {
         approval_id: opt_parse_id(r.get("approval_id")?)?,
         rationale: r.get("rationale")?,
         criterion_results_sha256: r.get("criterion_results_sha256")?,
+        gate_review_id: r.get("gate_review_id")?,
+        gate_review_sha256: r.get("gate_review_sha256")?,
         supersedes: opt_parse_id(r.get("supersedes")?)?,
         reliability_class: enum_from_text(&r.get::<_, String>("reliability_class")?)?,
         revision: rev_from_i64(r.get("revision")?),
@@ -1484,6 +1842,49 @@ pub fn append_grade_decision(conn: &Connection, row: &GradeDecisionRow) -> RepoR
         "criterion_results_sha256",
         row.criterion_results_sha256.as_deref(),
     )?;
+    opt_sha256("gate_review_sha256", row.gate_review_sha256.as_deref())?;
+    if row.gate_review_id.is_some() != row.gate_review_sha256.is_some() {
+        return Err(RepoError::Storage(StorageError::InvalidInput(
+            "gate review id and hash must both be present or absent".to_string(),
+        )));
+    }
+    if row.is_final && row.gate_review_id.is_none() {
+        return Err(RepoError::Storage(StorageError::InvalidInput(
+            "final grade decision requires a gate review".to_string(),
+        )));
+    }
+    if let (Some(id), Some(expected_sha256)) =
+        (row.gate_review_id.as_deref(), row.gate_review_sha256.as_deref())
+    {
+        let review = gate_review_by_id(conn, id)?.ok_or_else(|| {
+            RepoError::Storage(StorageError::InvalidInput(
+                "grade decision gate review does not exist".to_string(),
+            ))
+        })?;
+        if review.attempt_id != row.attempt_id
+            || review.reviewed_by != row.decided_by
+            || review.record_sha256 != expected_sha256
+        {
+            return Err(RepoError::Storage(StorageError::InvalidInput(
+                "grade decision gate review does not match attempt, reviewer, and hash"
+                    .to_string(),
+            )));
+        }
+        if effective_gate_review(conn, &row.attempt_id)?
+            .as_ref()
+            .map(|effective| effective.id.as_str())
+            != Some(id)
+        {
+            return Err(RepoError::Storage(StorageError::InvalidInput(
+                "grade decision must bind the effective gate review".to_string(),
+            )));
+        }
+        if row.is_final && row.passed && !review.gate_failures().is_empty() {
+            return Err(RepoError::Storage(StorageError::InvalidInput(
+                "a failed mandatory gate cannot receive a passing final decision".to_string(),
+            )));
+        }
+    }
     if row.total_score > 100 {
         return Err(RepoError::Storage(StorageError::InvalidInput(
             "total_score must be 0..=100".to_string(),
@@ -1492,7 +1893,7 @@ pub fn append_grade_decision(conn: &Connection, row: &GradeDecisionRow) -> RepoR
     conn.execute(
         &format!(
             "INSERT INTO grade_decisions ({GRADE_COLUMNS})
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?13)"
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?13, ?14, ?15)"
         ),
         params![
             row.id.as_str(),
@@ -1508,6 +1909,8 @@ pub fn append_grade_decision(conn: &Connection, row: &GradeDecisionRow) -> RepoR
             row.supersedes.as_ref().map(|s| s.as_str().to_string()),
             enum_to_text(&row.reliability_class)?,
             ms(row.created_at),
+            row.gate_review_id,
+            row.gate_review_sha256,
         ],
     )?;
     Ok(())
@@ -2255,7 +2658,26 @@ mod tests {
             ReliabilityClass::SelfAdjudicated,
             "least-trusted default"
         );
-        let row = row.with_reliability_class(ReliabilityClass::Deterministic);
+        let unbound = row.with_reliability_class(ReliabilityClass::Deterministic);
+        assert!(matches!(
+            append_grade_decision(conn, &unbound),
+            Err(RepoError::Storage(StorageError::InvalidInput(_)))
+        ));
+        let review = AttemptGateReviewRow::new(
+            "gr-1".to_string(),
+            attempt.id.clone(),
+            false,
+            false,
+            false,
+            None,
+            None,
+            operator_id(),
+            t(3),
+            None,
+        )
+        .unwrap();
+        append_gate_review(conn, &review).unwrap();
+        let row = unbound.with_gate_review(&review);
         append_grade_decision(conn, &row).unwrap();
         assert_eq!(
             effective_final_decision(conn, &attempt.id)
@@ -2273,8 +2695,31 @@ mod tests {
         );
         assert_immutable(conn, "DELETE FROM grade_decisions WHERE id = 'gd-1'");
 
-        // a correction is a new superseding row
-        let mut corrected = row.clone();
+        // A later gate review makes the earlier review stale for any new decision.
+        let review2 = AttemptGateReviewRow::new(
+            "gr-2".to_string(),
+            attempt.id.clone(),
+            true,
+            false,
+            false,
+            None,
+            None,
+            operator_id(),
+            t(5),
+            Some(review.id.clone()),
+        )
+        .unwrap();
+        append_gate_review(conn, &review2).unwrap();
+        let mut stale = row.clone();
+        stale.id = GradeDecisionId::parse("gd-stale").unwrap();
+        stale.supersedes = Some(row.id.clone());
+        assert!(matches!(
+            append_grade_decision(conn, &stale),
+            Err(RepoError::Storage(StorageError::InvalidInput(_)))
+        ));
+
+        // a correction is a new superseding row bound to the effective review
+        let mut corrected = row.clone().with_gate_review(&review2);
         corrected.id = GradeDecisionId::parse("gd-2").unwrap();
         corrected.total_score = 85;
         corrected.supersedes = Some(row.id.clone());
@@ -2282,6 +2727,11 @@ mod tests {
         corrected.decided_at = t(5);
         corrected.created_at = t(5);
         corrected.updated_at = t(5);
+        assert!(matches!(
+            append_grade_decision(conn, &corrected),
+            Err(RepoError::Storage(StorageError::InvalidInput(_)))
+        ));
+        corrected.passed = false;
         append_grade_decision(conn, &corrected).unwrap();
         assert_eq!(list_grade_decisions(conn, &attempt.id).unwrap().len(), 2);
         assert_eq!(

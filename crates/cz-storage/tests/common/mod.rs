@@ -12,6 +12,7 @@ use cz_storage::approvals_store::{insert_request, NewApprovalRequest};
 use cz_storage::audit::{AuditChain, AuditDecision, AuditEntry, AuditOutcome};
 use cz_storage::events::{append_event, DomainEvent};
 use cz_storage::idempotency;
+use cz_storage::repos::assessment::{self as assessment_repo, AttemptGateReviewRow};
 use cz_storage::{Database, OpenOptions};
 use rusqlite::Connection;
 use std::path::Path;
@@ -213,10 +214,25 @@ pub fn populate(conn: &Connection) -> Fixture {
          VALUES ('cr-1', 'attempt-final', 'rc-1', 90, 'HUMAN_REVIEWER', 'operator-1', ?1, ?1)",
         &[&now],
     );
+    let gate_review = AttemptGateReviewRow::new(
+        "gr-1".to_string(),
+        cz_domain::AttemptId::parse("attempt-final").unwrap(),
+        false,
+        false,
+        false,
+        None,
+        None,
+        ActorId::parse("operator-1").unwrap(),
+        t(0),
+        None,
+    )
+    .unwrap();
+    assessment_repo::append_gate_review(conn, &gate_review).unwrap();
     e(
-        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, created_at, updated_at)
-         VALUES ('gd-1', 'attempt-final', 90, 1, 1, 'operator-1', ?1, ?1, ?1)",
-        &[&now],
+        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at,
+             gate_review_id, gate_review_sha256, created_at, updated_at)
+         VALUES ('gd-1', 'attempt-final', 90, 1, 1, 'operator-1', ?1, 'gr-1', ?2, ?1, ?1)",
+        &[&now, &gate_review.record_sha256],
     );
     e(
         "INSERT INTO retake_links (original_attempt_id, retake_attempt_id, reason, created_by, created_at)

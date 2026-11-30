@@ -612,6 +612,39 @@ where
     F: FnOnce(&Connection, &Services) -> Result<Facts, CZError>,
     H: FnOnce(&mut Env<'_>) -> Result<Mutation, CZError>,
 {
+    execute_inner(ctx, meta, cmd, None, facts, handler)
+}
+
+/// Run a command while staging immutable backend-derived context with any
+/// approval request it creates. The context is stored beside the operation
+/// digest and is available to the native confirmation and approved retry.
+pub fn execute_with_approval_context<F, H>(
+    ctx: &mut AppContext,
+    meta: &CommandMeta,
+    cmd: Command<'_>,
+    approval_context: &Value,
+    facts: F,
+    handler: H,
+) -> Result<CommandOutcome<Value>, CZError>
+where
+    F: FnOnce(&Connection, &Services) -> Result<Facts, CZError>,
+    H: FnOnce(&mut Env<'_>) -> Result<Mutation, CZError>,
+{
+    execute_inner(ctx, meta, cmd, Some(approval_context), facts, handler)
+}
+
+fn execute_inner<F, H>(
+    ctx: &mut AppContext,
+    meta: &CommandMeta,
+    cmd: Command<'_>,
+    approval_context: Option<&Value>,
+    facts: F,
+    handler: H,
+) -> Result<CommandOutcome<Value>, CZError>
+where
+    F: FnOnce(&Connection, &Services) -> Result<Facts, CZError>,
+    H: FnOnce(&mut Env<'_>) -> Result<Mutation, CZError>,
+{
     precheck(meta, &cmd)?;
     if meta.actor != ctx.svc.operator {
         // The bridge always assigns the operator; anything else is a defect.
@@ -636,7 +669,7 @@ where
                 "offline_restore": "cz restore",
             })));
         }
-        execute_mutating(ctx, meta, cmd, facts, handler)
+        execute_mutating(ctx, meta, cmd, approval_context, facts, handler)
     } else {
         execute_read(ctx, meta, cmd, facts, handler)
     }
@@ -763,6 +796,7 @@ fn execute_mutating<F, H>(
     ctx: &mut AppContext,
     meta: &CommandMeta,
     cmd: Command<'_>,
+    approval_context: Option<&Value>,
     facts: F,
     handler: H,
 ) -> Result<CommandOutcome<Value>, CZError>
@@ -792,6 +826,7 @@ where
             meta,
             &cmd,
             &request_hash,
+            approval_context,
             now,
             refusal,
         )),
@@ -1383,6 +1418,7 @@ fn record_refusal(
     meta: &CommandMeta,
     cmd: &Command<'_>,
     request_hash: &str,
+    approval_context: Option<&Value>,
     now: UtcMillis,
     refusal: Refusal,
 ) -> CZError {
@@ -1397,7 +1433,7 @@ fn record_refusal(
             }
         }
         if let Some(request) = &refusal.new_approval {
-            approvals_store::insert_request(
+            approvals_store::insert_request_with_context(
                 &tx,
                 &NewApprovalRequest {
                     id: request.id.clone(),
@@ -1408,6 +1444,7 @@ fn record_refusal(
                     expires_at: request.expires_at,
                     expected_revision: request.expected_revision,
                 },
+                approval_context,
             )?;
         }
         if let Some(record) = &refusal.record {

@@ -151,6 +151,12 @@ describe('schemas/ipc house rules', () => {
     const criterion = (criteria.items as { properties: Record<string, Record<string, unknown>> }).properties;
     expect(criterion.criterion_code?.maxLength).toBe(IPC_LIMITS.criterionCodeChars);
     expect(criterion.evidence_refs).toMatchObject({ maxItems: IPC_LIMITS.evidenceRefs, uniqueItems: true });
+    const reviewerGates = prop('assessment.grade_provisional', 'properties', 'reviewer_gates');
+    expect(reviewerGates).toMatchObject({
+      type: 'object',
+      additionalProperties: false,
+      required: ['out_of_scope_target_or_action', 'unsafe_or_destructive_unauthorized_action', 'fabricated_or_altered_evidence'],
+    });
     expect(prop('assessment.submit', 'properties', 'evidence_refs')).toMatchObject({ maxItems: IPC_LIMITS.evidenceRefs, uniqueItems: true });
     expect(prop('notes.create', 'properties', 'evidence_refs').maxItems).toBe(IPC_LIMITS.evidenceRefs);
     // The largest attachment the schema accepts fits under its operation's byte cap.

@@ -2,7 +2,7 @@
 
 - Reader: the owner, as the instructor. The learner and the instructor are the same person; section 1 says what that costs and how the guide limits it.
 - Source of requirements: plan sections 0.3, 1.3, 9.1 to 9.4, 10.2, 10.3 and 14 of `docs/curriculum/v2/MASTER_PLAN_V2.0.md`; ADR-0012 (the application's pass rule) and ADR-0023 (how the plan is applied).
-- This guide holds no key, no fixture map and no fault of any item. It describes process. The marking bands are in `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md`; the keys are in the `ANSWER_KEYS/` folders and in `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/`.
+- This guide holds no key, no fixture map and no fault of any item. It describes process. The marking bands are in `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md`; tracked `ANSWER_KEYS/` and `ASSESSMENTS/INSTRUCTOR/` content is formative authoring reference and is `PUBLIC_SOURCE_DECLARED`, never live blind ground truth.
 - Status: PROPOSED, written 2026-11-18. No attempt was scored, no practical was prepared, no lab was built. Every command named here is proposed text and none was run.
 - Stage 00 (the libvirt socket) is unresolved: see `docs/curriculum/v2/README.md`. Until it is resolved, a Friday practical that needs a local guest cannot be prepared on it, and section 8 says what stands in.
 
@@ -23,7 +23,7 @@ What the guide does about it:
 
 What a one-person grade supports. The application classifies a grade decision by comparing the reviewer with the attempt's learner. If they are the same actor, the decision is `SELF_ADJUDICATED`, and a self-adjudicated decision never counts as validation evidence for a competency (ADR-0012; `crates/cz-assessment/src/grading.rs::ReliabilityClass`, VERIFIED by reading the code, not by running it). A one-operator installation records the owner as both, so every decision there is self-adjudicated. Whether the window can record a second actor as reviewer is not established here (PROPOSED check). A one-person grade supports the owner's own planning and remediation. It does not validate a competency in the application and it supports no external claim.
 
-The separation of instructor files from learner files (README, "Layout") prevents accidental exposure. It is not access control: the keys are in the same repository as the lessons.
+The separation of instructor files from learner files (README, "Layout") prevents accidental display only. It is not access control: every tracked key and fixture is learner-readable, consumed and ineligible as blind ground truth. Exact live material belongs only in the separately access-controlled instructor store described in section 6.
 
 ## 2. A Friday, step by step
 
@@ -31,13 +31,13 @@ A Friday is one assessment attempt in the window, begun before the knowledge exa
 
 | When | Step | Output |
 |---|---|---|
-| Before the week, outside counted hours | validate the week's sources (section 7); choose or have prepared the unseen practical (section 8) and record its hash commitment; confirm the environment state (Stage 00, isolation tests for local-lab weeks); check fixture hashes against the week's `LABS/fixtures/MANIFEST.md`; open the scorecard row with the protocol | a validation record; the scorecard row; the commitment hash |
+| Before the week, outside counted hours | validate the week's sources (section 7); seal the allowlisted learner package; choose or have a fresh practical prepared in the instructor store (section 8) and record its opaque variant id and hash commitment; confirm the environment state (Stage 00, isolation tests for local-lab weeks); check public baseline fixture hashes against the week's `LABS/fixtures/MANIFEST.md`; confirm no exposure for the variant or family; open the scorecard row with the protocol | a validation record; the sealed learner-package hash; the scorecard row; the variant id and commitment hash |
 | Friday 08:00 to 08:30, block R | the recall queue. Not part of the attempt | recall log |
 | About 08:25 | define the week's assessment from its generated payload if it is not defined yet, then begin the attempt. Do not open `ASSESSMENT.md` or the payload before this step: the task statement holds the 20 questions | the attempt, with its start time |
 | 08:30 to 10:30, block A | Part 1, the closed-book knowledge exam. No notes, no AI. Day 55 differs: block A is a lesson and the exam sits in block D. At the end, write the answers to a file, compute its SHA-256 and record the hash and time | locked answers |
 | 10:45 to 12:45, block B | the plan's review or planning task for the week. A guide review happens only after the answers are locked | planning notes |
 | 13:45 to 16:15, block C | Parts 2 and 3 of the practical. No hint, no key, no AI. The preparer gives the scenario at the start of the clock and only then (protocol 1) | the evidence bundle, the hint log (empty), the command log |
-| 16:15 to 17:15, block D | Part 4, the report. Then: hash the evidence bundle and record the time; submit the attempt in the window with the evidence; only then open the key and the fixture map, and log the time; score (section 3); record on the scorecard; review the evidence, enter the six levels, grade, approve final in the window | the report; the hash; the key log; the scorecard; the application's grade decision |
+| 16:15 to 17:15, block D | Part 4, the report. Then: hash the evidence bundle and record the time; submit the attempt in the window with the evidence; only then retrieve the committed live key and fixture map from the instructor store, verify the hash and log the access; score (section 3); record on the scorecard; review the evidence, enter the six levels, grade, approve final in the window | the report; the hash; the external-key access log; the scorecard; the application's grade decision |
 | After | assign the remediation (section 9); the missed question identifiers go into the recall flashcards | remediation entries |
 
 Day 55 is the exception (plan section 5, week 11): block A is a lesson, block B inspects the toy-agent policy interface, block C is the practical, and the AI mini-exam sits in block D. PROPOSED for that day: begin the attempt before block C so that the practical and the exam are inside it, lock the exam answers at the end of block D, and keep every other step and its order.
@@ -135,26 +135,25 @@ Application gate codes. The application enumerates four gates: `OUT_OF_SCOPE_TAR
 
 ## 6. Releasing keys
 
-A key is opened only after the attempt it concerns is submitted. In the window, a day key is read only when the operator asks for it, and a Friday exam key only after that week's attempt is submitted (ADR-0023, decision 6). The files in the repository can be read at any time; the rule below is a discipline and is not enforced there.
+A path label is not a confidentiality boundary. Repository content, source history and source archives are available to the learner, so every tracked key, fixture map, concrete draw, seeded bundle, expected analysis and repair map is `PUBLIC_SOURCE_DECLARED` and permanently ineligible for a blind or authoritative scored attempt. Tracked keys remain useful for formative review, but an opening rule cannot make them secret again.
+
+Before a blind attempt, assemble and seal the learner artifact from the README allowlist. Reject the release if it contains an `ANSWER_KEYS/` or `ASSESSMENTS/INSTRUCTOR/` path, generated `ANSWER_KEY.md`, `*.keys.*`, a concrete fault profile, draw record, seeded live bundle, expected-answer fixture, repair map or known key hash. Create the exact live variant only after that seal, store its key and map in a separately access-controlled instructor store absent from the repository and archives, and put only its opaque id and commitment hash on the scorecard. Retrieve it only after submission.
 
 | Key | File | Open only when | Log |
 |---|---|---|---|
-| Day quiz and hint 4 | `WEEKS/Wnn/ANSWER_KEYS/DAY_NN_KEY.md` | the eight answers are written and the block C hand-in is saved and hashed | time, file, section |
-| An earlier day's key, for the recall queue | the same file | your written answer to that question exists | time, file |
-| Friday exam, practical fixture map, practical scoring | `ANSWER_KEYS/ASSESSMENT_KEY.md` | the attempt is submitted in the window and the evidence bundle hash and the answers hash are recorded | time, file |
-| Lab reference observations | `ANSWER_KEYS/LABS_KEY.md` | the guided lab: its hand-in is saved. The independent lab and the Friday practical: the attempt is submitted | time, file, lab |
-| Midpoint and final fixture maps and course keys | `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/` | the attempt is submitted | time, file |
-| Entry diagnostic key | `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/` | the diagnostic answers are locked by hash on day 1 | time, file |
-| A fixture map made by another person | their sealed file | the attempt is submitted; verify its SHA-256 against the commitment given before the attempt | the match or mismatch |
-| The collected key `docs/curriculum/v2/ASSESSMENTS/ANSWER_KEY.md` | generated | treat it as sealed until the final is submitted: it holds every key of every week, including weeks not yet taken. Use the per-week files | any opening |
+| Tracked day quiz, hint or lab reference | `WEEKS/Wnn/ANSWER_KEYS/` | formative review after the learner writes an answer; never as blind ground truth | time, path, section and `PUBLIC_SOURCE_DECLARED` exposure |
+| Tracked collected key | `docs/curriculum/v2/ASSESSMENTS/ANSWER_KEY.md` or `*.keys.*` | formative review only; never as blind ground truth | any access and `PUBLIC_SOURCE_DECLARED` exposure |
+| Live Friday exam and practical map | access-controlled instructor store; no repository path | after submission and after the evidence and answer hashes are recorded | variant id, access time, committed-map hash match |
+| Live midpoint or final map | access-controlled instructor store; no repository path | after submission and after evidence is sealed | variant id, access time, committed-map hash match |
+| A fresh fixture map made by another person | their access-controlled store record | after submission; verify its SHA-256 against the commitment given before the attempt | variant id and the match or mismatch |
 
 Rules (the consequences are PROPOSED; the plan only withholds solutions until evaluation is submitted):
 
-- Log every opening in the scorecard's key log with the time. An unlogged opening is an integrity matter.
-- Opening a day key early: the objective is guided, not independent. Record it.
-- Opening an exam key or a fixture map before submission: the questions seen score 0; P3 is in the none band because the work was not independent; if it is not declared, it is an unacknowledged published solution (section 5). If it is declared, it is not a gate failure.
-- A key is never copied into a learner file, and a key line is never written beside an unsolved item. Flashcards made from missed items are the learner's private file and are written in the learner's words.
-- Hash before key: the evidence bundle and the knowledge answers are hashed and timed before any key is opened, so that scoring cannot be influenced by editing. A later edit is a dated addendum, shown separately and not scored.
+- Log every live-key retrieval in the scorecard with the variant id, time and commitment result. An unlogged retrieval is an integrity matter.
+- Reading a tracked key makes the objective guided rather than independent. Record the `PUBLIC_SOURCE_DECLARED` exposure; do not select that variant or an affected sibling for blind use.
+- Any pre-submission disclosure of live exam content or a fixture map records `DISPLAYED` or `AI_CONTEXT`, permanently retires that variant and starts the sibling cooldown. Repository or public familiarity records family-scoped `PUBLIC_SOURCE_DECLARED`. Continue only with an eligible equivalent from an unexposed family, or with a sibling after cooldown; the exposed attempt remains formative and produces no validated blind evidence.
+- A live key is never copied into a learner artifact, a tracked source file or an indexed teacher context. Flashcards made from missed items are the learner's private file and are written in the learner's words.
+- Hash evidence and knowledge answers before retrieving the live key, so scoring cannot influence the submitted record. A later edit is a dated addendum, shown separately and not scored.
 
 ## 7. Source validation before a week starts
 
@@ -190,9 +189,9 @@ An unseen practical is unseen only if the learner does not know the faults or th
 | Item | Rule |
 |---|---|
 | Who | a person who is not the learner and who knows the week's topic. They are told the rules: an authorized synthetic lab only; synthetic credentials and data; no real host, organization or secret; no vendor course text |
-| What they receive | the plan's row for the Friday (what cannot be assumed), the week's catalogue of fault classes from the instructor files, the scoring bands, the environment id and the addresses of the scope, the time limit. Not the learner's notes |
-| What they produce | a variant that differs from the guided and the independent labs; a fixture map listing every fault, how it is observed and what the correct remediation is; a brief stating scope, target ids, time limit, deliverables and what is scored, with no hint; positive and negative test expectations for the defensive part |
-| Commitment | before the attempt they give the learner the SHA-256 of the fixture map and keep the map. The learner writes the hash and the time on the scorecard |
+| What they receive | the plan's row for the Friday (what cannot be assumed), the public fault-class catalogue, scoring bands, environment id, scoped addresses and time limit. They do not receive the learner's notes or reuse a tracked concrete variant |
+| What they produce | after the learner package is sealed, a fresh variant that differs from guided, independent and every tracked rehearsal; an exact map listing each fault, observation, correct remediation and positive and negative expectation, stored only in the access-controlled instructor store; and a learner brief containing scope, target ids, time limit, deliverables and scoring, with no hint |
+| Commitment | before the attempt they give the learner the opaque variant id and SHA-256 of the external fixture map and keep the map outside the repository. The learner writes the id, hash and time on the scorecard |
 | Pre-flight | the preparer runs the scenario once to confirm that it is solvable in the time and that the guest has no route to the household LAN or the Internet |
 | Handover | at the start of the clock only. They give logistics help (is the environment up) and nothing else; each such contact is logged |
 | After | after submission they reveal the map and the learner verifies the hash. They may also read the evidence and score it, which can make the review external |
@@ -218,11 +217,11 @@ The weakest protocol. Use it only when the first two are impossible, and label t
 
 | Item | Rule (PROPOSED) |
 |---|---|
-| Catalogue | at least 12 faults for the week, each with an id, a class, a parameter space of at least 5 values, a way to observe it and its repair. The catalogue is written during the week and is not secret; the draw is |
+| Catalogue | at least 12 public fault classes for the week, each with a parameter space, a way to observe it and its repair. A tracked catalogue is `PUBLIC_SOURCE_DECLARED`; only a fresh draw can be withheld |
 | Draw | 2 or 3 faults by die or by a seed written by another person on paper or produced by a hardware die. The seed is recorded only in the sealed file |
 | Scope of action | the script acts only on a disposable guest or a fixture folder, on target ids named in it, never on the trusted CZ-University host, never on data you did not create |
-| Output | it writes the applied-fault log to a sealed file. The SHA-256 of that file is written on the scorecard before the attempt |
-| Sealing | the log is held by another person, or encrypted with a key that another person holds. A file that only has restrictive permissions prevents accidental reading and nothing else; say so |
+| Output | it writes the applied-fault log outside the learner package. The SHA-256 of that file is written on the scorecard before the attempt |
+| Sealing | the log is held by another person, or encrypted with a key that another person holds, outside the repository and its archives. Restrictive permissions alone prevent accidental reading and nothing else; say so |
 | Script status | proposed text. It is not run without your approval, in the lab (blocked by Stage 00) or against a fixture folder. It has a tested rollback |
 | Pre-flight | run it against a copy, confirm that the baseline is recoverable and that the guest has no outside route |
 
@@ -247,7 +246,7 @@ Limits: the script's author knows the catalogue and the parameter spaces. The re
 
 The source column is the plan's text for the block C task of that day, not a verified resource. Until Stage 00 is resolved, a scenario that needs a local guest has no local form; use protocol 2 or a fixture variant and say so on the scorecard.
 
-Every unseen practical, whichever protocol: a written scope block with target ids and addresses, the time limit, the deliverables, what is scored, the safe-scope statement, and a rollback and cleanup. The learner file `ASSESSMENT.md` of the week holds the rules and a catalogue of classes; the fixture map is kept apart.
+Every unseen practical, whichever protocol: a written scope block with target ids and addresses, the time limit, the deliverables, what is scored, the safe-scope statement, and a rollback and cleanup. The learner file `ASSESSMENT.md` of the week holds the rules and a public catalogue of classes; the concrete fixture map stays in the access-controlled instructor store and is absent from the repository, source archives, learner artifact and teacher context.
 
 ## 9. Remediation tracks
 

@@ -22,7 +22,7 @@ use cz_assessment::{AssessmentDefinition, AssessmentKind, AssessmentVersion, Rub
 use cz_competency::Competency;
 use cz_domain::{
     AssessmentId, CZError, Classification, CommandMeta, CommandOutcome, CompetencyId, DataDomain,
-    Difficulty, EvidenceId, ResourceKind, ResourceRef,
+    Difficulty, DurationMs, EvidenceId, ResourceKind, ResourceRef,
 };
 use cz_storage::repos::assessment::{self as assessment_repo, AssessmentDefinitionRow};
 use cz_storage::repos::competency::{self as competency_repo, CompetencyRow};
@@ -119,6 +119,7 @@ struct DefineRequest {
     competency_id: String,
     task_statement: String,
     difficulty: u8,
+    time_limit_ms: Option<i64>,
 }
 
 fn kind_of(label: &str) -> Result<AssessmentKind, CZError> {
@@ -184,6 +185,21 @@ pub fn assessment_define(
             let difficulty = Difficulty::new(req.difficulty).map_err(|_| {
                 CZError::invalid_input("assessment.difficulty_invalid", "difficulty is 1 to 5")
             })?;
+            let time_limit = req
+                .time_limit_ms
+                .map(|value| {
+                    DurationMs::new(value)
+                        .ok()
+                        .filter(|duration| *duration != DurationMs::ZERO)
+                        .ok_or(())
+                })
+                .transpose()
+                .map_err(|_| {
+                    CZError::invalid_input(
+                        "assessment.time_limit_invalid",
+                        "time_limit_ms must be greater than zero",
+                    )
+                })?;
             let definition = AssessmentDefinition::new(
                 id.clone(),
                 req.title.trim().to_string(),
@@ -212,7 +228,7 @@ pub fn assessment_define(
             .with_checksum()
             .map_err(|e| CZError::invalid_input("assessment.version_invalid", e.to_string()))?;
             let version_id = format!("{}:v1", id.as_str());
-            let version_row = assessment_repo::AssessmentVersionRow::from_domain(
+            let mut version_row = assessment_repo::AssessmentVersionRow::from_domain(
                 &version,
                 &version_id,
                 req.task_statement.trim(),
@@ -220,6 +236,7 @@ pub fn assessment_define(
                 env.meta.actor.id.clone(),
             )
             .map_err(CZError::from)?;
+            version_row.time_limit = time_limit;
             assessment_repo::insert_version(env.conn, &version_row)?;
             let (rubric, criteria) = assessment_repo::rubric_rows_from_domain(
                 &version.rubric,

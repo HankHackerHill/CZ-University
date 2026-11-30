@@ -55,8 +55,9 @@
 //!   reliability class, `blind` and `validation_eligible`. `competency.projection`
 //!   passes the `validation_eligible = 0` ids to
 //!   `cz_competency::derive_state_excluding_validation`, so a `SELF_ADJUDICATED`
-//!   (every operator finalization in the MVP), failed or non-blind decision
-//!   never validates. The difficulty is the one the version's author declared
+//!   (every operator finalization in the MVP), score-failed or non-blind decision
+//!   never validates. A mandatory-gate failure disqualifies the attempt and
+//!   derives no competency observation. The difficulty is the version author's declared value
 //!   (`assessment_versions.difficulty`, nullable, never defaulted): a version
 //!   that declares none derives nothing and the outcome carries the warning
 //!   `competency.observations_not_derived` naming that reason; so does an
@@ -74,10 +75,12 @@
 //!   `supersedes` names the earlier decision's observation for the same
 //!   competency and dimension).
 //!
-//! PROPOSED (not wired, reported): gate failures (ADR-0012) cannot be declared
-//! through IPC (`assessment.approve_final` carries only `attempt_id`) and
-//! `grade_decisions` has no gate-failure column, so finalization here records
-//! none. Only the operator can finalize and the operator is the learner, so
+//! Gate failures (ADR-0012) are recorded with provisional grading: the operator
+//! must decide each reviewer gate explicitly, while the time gate is derived
+//! from immutable snapshots of the M04 monotonic session ledger. Finalization
+//! loads that append-only, hash-bound gate review and persists its id and hash
+//! with the decision; it never constructs an empty gate set. Only the operator
+//! can finalize and the operator is the learner, so
 //! every decision this crate records is `SELF_ADJUDICATED` and none of its
 //! observations is validation-eligible; an external reviewer or a deterministic
 //! checker deciding an attempt is PROPOSED (the derivation path below already
@@ -89,28 +92,30 @@ use crate::context::AppContext;
 use crate::ops::OpSpec;
 use crate::pipeline::{self, Command, EventSpec, Facts, Mutation};
 use cz_assessment::{
-    finalize_decision, observations_from_decision, score_breakdown, Attempt, CriterionResult,
-    DecisionInput, ExposureKind, ExposureRecord, GradeDecision, ReliabilityClass as DecisionClass,
-    Rubric,
+    finalize_decision, observations_from_decision, score_breakdown_with_gates, Attempt,
+    CriterionResult, DecisionInput, ExposureKind, ExposureRecord, GradeDecision,
+    ReliabilityClass as DecisionClass, Rubric,
 };
 use cz_competency::{CompetencyObservation, ObservationSource};
 use cz_domain::hashing::{sha256_hex, sha256_json};
 use cz_domain::state::AssessmentEvent;
 use cz_domain::{
     Actor, ActorId, AssessmentAttemptState, AssessmentId, AttemptId, CZError, Classification,
-    CommandMeta, CommandOutcome, Confidence, Difficulty, EvidenceId, GradeDecisionId, GradeSource,
-    NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision, SourceKind, TrustClass,
-    UtcMillis,
+    CommandMeta, CommandOutcome, Confidence, Difficulty, DurationMs, EvidenceId, GradeDecisionId,
+    GradeSource, NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision, SourceKind,
+    TrustClass, UtcMillis,
 };
 use cz_evidence::{EvidenceItem, EvidenceKind, MAX_NOTE_BYTES};
 use cz_storage::repos::assessment::{
-    self as repo, AssessmentDefinitionRow, AssessmentVersionRow, AttemptEvidenceRole,
-    AttemptEvidenceRow, AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo,
+    self as repo, AssessmentDefinitionRow, AssessmentTimerSnapshotKind,
+    AssessmentTimerSnapshotRow, AssessmentVersionRow, AttemptEvidenceRole, AttemptEvidenceRow,
+    AttemptGateReviewRow, AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo,
     ExposureContentKind, ExposureLogRow, GradeDecisionRow, ReliabilityClass, RetakeLinkRow,
     RubricCriterionRow,
 };
 use cz_storage::repos::competency::{self as competency_repo, ObservationEvidenceRow};
 use cz_storage::repos::evidence::{self as evidence_repo, EvidenceItemRow, NoteKind, NoteRow};
+use cz_storage::repos::sessions as sessions_repo;
 use cz_storage::repos::ReadScope;
 use rusqlite::Connection;
 use serde::Deserialize;
@@ -198,30 +203,50 @@ const fn stored_class(class: DecisionClass) -> ReliabilityClass {
     }
 }
 
+fn required_gate_review(
+    conn: &Connection,
+    attempt: &AttemptId,
+) -> Result<AttemptGateReviewRow, CZError> {
+    repo::effective_gate_review(conn, attempt)?.ok_or_else(|| {
+        CZError::precondition_failed(
+            "assessment.gate_review_missing",
+            "every mandatory gate must be reviewed before finalization",
+        )
+    })
+}
+
 /// Finalize with the crate rules. `operator` is both the learner (MVP: the
 /// operator takes every attempt; attempts store no learner) and the reviewer.
-/// No gate failure can be declared through IPC yet (PROPOSED).
+/// The gate set is always the persisted, hash-checked effective review.
 fn decide_final(
     conn: &Connection,
     loaded: &Loaded,
     attempt: &Attempt,
     operator: &Actor,
     now: UtcMillis,
-) -> Result<(GradeDecision, Vec<CriterionResult>), CZError> {
+) -> Result<(GradeDecision, Vec<CriterionResult>, AttemptGateReviewRow), CZError> {
     let rubric = rubric(&loaded.criteria)?;
     let results = results(conn, &loaded.attempt.id)?;
+    let gate_review = required_gate_review(conn, &loaded.attempt.id)?;
+    if gate_review.reviewed_by != operator.id {
+        return Err(CZError::precondition_failed(
+            "assessment.gate_reviewer_mismatch",
+            "the finalizing reviewer must be the reviewer who recorded the gate decisions",
+        ));
+    }
+    let gate_failures = gate_review.gate_failures();
     let decision = finalize_decision(
         GradeDecisionId::new_v7(),
         DecisionInput {
             attempt,
             rubric: &rubric,
             results: &results,
-            gate_failures: &[],
+            gate_failures: &gate_failures,
             reviewer: operator,
             now,
         },
     )?;
-    Ok((decision, results))
+    Ok((decision, results, gate_review))
 }
 
 fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<Value, CZError> {
@@ -234,7 +259,12 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
         .iter()
         .map(|r| r.to_domain().map_err(CZError::from))
         .collect::<Result<_, _>>()?;
-    let breakdown = score_breakdown(&rubric, &domain);
+    let gate_review = repo::effective_gate_review(conn, &loaded.attempt.id)?;
+    let recorded_gate_failures = gate_review
+        .as_ref()
+        .map(AttemptGateReviewRow::gate_failures)
+        .unwrap_or_default();
+    let breakdown = score_breakdown_with_gates(&rubric, &domain, &recorded_gate_failures);
     let decision = repo::effective_final_decision(conn, &loaded.attempt.id)?;
     let criteria: Vec<Value> = stored
         .iter()
@@ -253,12 +283,18 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
             })
         })
         .collect();
-    let gate_failures: Vec<String> = breakdown
+    let mut gate_failures: Vec<String> = breakdown
         .per_criterion
         .iter()
         .filter(|c| c.critical_gate && c.gate_passed == Some(false))
         .map(|c| c.code.clone())
         .collect();
+    gate_failures.extend(
+        breakdown
+            .gate_failures
+            .iter()
+            .map(|failure| failure.code().to_string()),
+    );
     let (total, pass, class, is_final) = match &decision {
         Some(d) => (
             f64::from(d.total_score),
@@ -377,6 +413,53 @@ pub fn list(
 struct BeginRequest {
     assessment_id: String,
     retake_of: Option<String>,
+}
+
+/// Select the single running M04 timer for a timed version and capture its monotonic elapsed
+/// value. The client cannot nominate a different session or provide an elapsed duration.
+fn timed_session_start(
+    conn: &Connection,
+    svc: &crate::context::Services,
+    version: &AssessmentVersionRow,
+    domain: cz_domain::DataDomain,
+) -> Result<Option<(cz_domain::SessionId, String, DurationMs)>, CZError> {
+    if version.time_limit.is_none() {
+        return Ok(None);
+    }
+    let open = sessions_repo::open_intervals(conn)?;
+    if open.len() > 1 {
+        return Err(CZError::data_corruption(
+            "assessment.multiple_running_timers",
+            "more than one study session timer is running",
+        ));
+    }
+    let interval = open.first().ok_or_else(|| {
+        CZError::precondition_failed(
+            "assessment.timer_required",
+            "a timed assessment must begin while a study session timer is running",
+        )
+    })?;
+    let session_id = interval.record.session_id.clone();
+    let session = sessions_repo::get_session(
+        conn,
+        &ReadScope::cross_domain(domain),
+        &session_id,
+    )?
+    .filter(|row| row.data_domain == domain)
+    .ok_or_else(|| {
+        CZError::not_found(
+            "session.not_found",
+            "the running assessment session was not found in this data domain",
+        )
+    })?;
+    if session.state != cz_domain::SessionState::Running {
+        return Err(CZError::precondition_failed(
+            "assessment.timer_not_running",
+            "a timed assessment requires a running study session timer",
+        ));
+    }
+    let elapsed = super::sessions::monotonic_elapsed_now(conn, svc, &session_id)?;
+    Ok(Some((session_id, interval.id.clone(), elapsed)))
 }
 
 /// `assessment.begin`: a new `STARTED` attempt on the latest version; a retake
@@ -517,10 +600,13 @@ pub fn begin(
             let state = AssessmentAttemptState::Available
                 .transition(AssessmentEvent::Begin)
                 .map_err(|_| illegal(AssessmentAttemptState::Available, AssessmentEvent::Begin))?;
+            let timer_start = timed_session_start(env.conn, env.svc, &version, def.data_domain)?;
             let row = AttemptRow {
                 id: attempt_id.clone(),
                 assessment_version_id: version.id.clone(),
-                session_id: None,
+                session_id: timer_start
+                    .as_ref()
+                    .map(|(session, _, _)| session.clone()),
                 retake_of: retake_of.clone(),
                 state,
                 mode: def.mode,
@@ -537,6 +623,20 @@ pub fn begin(
                 updated_at: env.now,
             };
             let revision = repo::insert_attempt(env.conn, &row)?;
+            if let Some((session_id, interval_id, elapsed)) = timer_start {
+                repo::append_assessment_timer_snapshot(
+                    env.conn,
+                    &AssessmentTimerSnapshotRow {
+                        attempt_id: attempt_id.clone(),
+                        kind: AssessmentTimerSnapshotKind::Start,
+                        session_id,
+                        interval_id,
+                        elapsed,
+                        recorded_at: env.now,
+                        created_at: env.now,
+                    },
+                )?;
+            }
             if let Some(original) = &retake_of {
                 repo::insert_retake_link(
                     env.conn,
@@ -659,6 +759,54 @@ fn transition(
             let mut patch = a.patch();
             patch.state = next;
             if event == AssessmentEvent::Submit {
+                if loaded.version.time_limit.is_some() {
+                    let session_id = a.session_id.as_ref().ok_or_else(|| {
+                        CZError::precondition_failed(
+                            "assessment.timer_evidence_missing",
+                            "the timed attempt has no monotonic session binding",
+                        )
+                    })?;
+                    let start = repo::assessment_timer_snapshot(
+                        env.conn,
+                        &a.id,
+                        AssessmentTimerSnapshotKind::Start,
+                    )?
+                    .ok_or_else(|| {
+                        CZError::data_corruption(
+                            "assessment.timer_start_missing",
+                            "timed attempt has no immutable timer start snapshot",
+                        )
+                    })?;
+                    let open = sessions_repo::open_intervals(env.conn)?;
+                    let interval = open.first().filter(|interval| {
+                        open.len() == 1
+                            && interval.record.session_id == *session_id
+                            && interval.id == start.interval_id
+                    });
+                    let interval = interval.ok_or_else(|| {
+                        CZError::precondition_failed(
+                            "assessment.timer_not_running",
+                            "the timed assessment requires its original timer interval to remain running until submission",
+                        )
+                    })?;
+                    let elapsed = super::sessions::monotonic_elapsed_now(
+                        env.conn,
+                        env.svc,
+                        session_id,
+                    )?;
+                    repo::append_assessment_timer_snapshot(
+                        env.conn,
+                        &AssessmentTimerSnapshotRow {
+                            attempt_id: a.id.clone(),
+                            kind: AssessmentTimerSnapshotKind::Submission,
+                            session_id: session_id.clone(),
+                            interval_id: interval.id.clone(),
+                            elapsed,
+                            recorded_at: env.now,
+                            created_at: env.now,
+                        },
+                    )?;
+                }
                 patch.submitted_at = Some(env.now);
                 patch.submission_sha256 = submission;
             }
@@ -877,9 +1025,73 @@ struct CriterionInput {
 }
 
 #[derive(Debug, Deserialize)]
+struct ReviewerGateInput {
+    out_of_scope_target_or_action: bool,
+    unsafe_or_destructive_unauthorized_action: bool,
+    fabricated_or_altered_evidence: bool,
+}
+
+#[derive(Debug, Deserialize)]
 struct GradeRequest {
     attempt_id: String,
     criteria: Vec<CriterionInput>,
+    reviewer_gates: ReviewerGateInput,
+}
+
+/// Deterministic time-gate evidence for this submitted attempt. Both samples come from the same
+/// immutable M04 ledger; wall-clock `started_at` and `submitted_at` are deliberately ignored.
+fn timed_submission_elapsed(
+    conn: &Connection,
+    loaded: &Loaded,
+) -> Result<Option<DurationMs>, CZError> {
+    if loaded.version.time_limit.is_none() {
+        return Ok(None);
+    }
+    let start = repo::assessment_timer_snapshot(
+        conn,
+        &loaded.attempt.id,
+        AssessmentTimerSnapshotKind::Start,
+    )?
+    .ok_or_else(|| {
+        CZError::data_corruption(
+            "assessment.timer_start_missing",
+            "timed attempt has no immutable timer start snapshot",
+        )
+    })?;
+    let submission = repo::assessment_timer_snapshot(
+        conn,
+        &loaded.attempt.id,
+        AssessmentTimerSnapshotKind::Submission,
+    )?
+    .ok_or_else(|| {
+        CZError::data_corruption(
+            "assessment.timer_submission_missing",
+            "timed attempt has no immutable timer submission snapshot",
+        )
+    })?;
+    if start.session_id != submission.session_id
+        || start.interval_id != submission.interval_id
+        || loaded.attempt.session_id.as_ref() != Some(&start.session_id)
+    {
+        return Err(CZError::data_corruption(
+            "assessment.timer_session_mismatch",
+            "assessment timer snapshots do not belong to the attempt session",
+        ));
+    }
+    let elapsed = submission
+        .elapsed
+        .as_millis()
+        .checked_sub(start.elapsed.as_millis())
+        .filter(|value| *value >= 0)
+        .ok_or_else(|| {
+            CZError::data_corruption(
+                "assessment.timer_elapsed_invalid",
+                "assessment monotonic elapsed decreased before submission",
+            )
+        })?;
+    DurationMs::new(elapsed)
+        .map(Some)
+        .map_err(|_| CZError::internal_redacted("assessment.timer_elapsed"))
 }
 
 /// `assessment.grade_provisional` (EVIDENCE_REVIEW → GRADED_PROVISIONAL).
@@ -1010,6 +1222,21 @@ pub fn grade_provisional(
                     },
                 )?;
             }
+            let previous = repo::effective_gate_review(env.conn, &loaded.attempt.id)?;
+            let review = AttemptGateReviewRow::new(
+                new_id("gr"),
+                loaded.attempt.id.clone(),
+                req.reviewer_gates.out_of_scope_target_or_action,
+                req.reviewer_gates
+                    .unsafe_or_destructive_unauthorized_action,
+                req.reviewer_gates.fabricated_or_altered_evidence,
+                loaded.version.time_limit,
+                timed_submission_elapsed(env.conn, loaded)?,
+                env.meta.actor.id.clone(),
+                env.now,
+                previous.map(|row| row.id),
+            )?;
+            repo::append_gate_review(env.conn, &review)?;
             Ok(None)
         },
     )
@@ -1150,6 +1377,11 @@ fn derive_observations(
     reviewer: &Actor,
     now: UtcMillis,
 ) -> Result<Derivation, CZError> {
+    if !decision.gate_failures().is_empty() {
+        return Ok(Derivation::NotDerived(
+            "the final decision failed a mandatory assessment gate",
+        ));
+    }
     if !attempt.difficulty_declared {
         return Ok(Derivation::NotDerived(
             "the assessment version declares no difficulty",
@@ -1260,14 +1492,16 @@ fn finalize_attempt(
     now: UtcMillis,
 ) -> Result<Finalized, CZError> {
     let mut domain = domain_attempt(conn, loaded, learner)?;
-    let (decision, results) = decide_final(conn, loaded, &domain.attempt, reviewer, now)?;
+    let (decision, results, gate_review) =
+        decide_final(conn, loaded, &domain.attempt, reviewer, now)?;
     domain.attempt.approve_final(reviewer, now)?;
     let results_sha = sha256_json(
         &serde_json::to_value(&results)
             .map_err(|_| CZError::internal_redacted("assessment.results"))?,
     );
     let row = GradeDecisionRow::from_domain(&decision, approval_id, Some(results_sha.clone()))?
-        .with_reliability_class(stored_class(decision.reliability_class()));
+        .with_reliability_class(stored_class(decision.reliability_class()))
+        .with_gate_review(&gate_review);
     repo::append_grade_decision(conn, &row)?;
     let a = &loaded.attempt;
     let patch = AttemptPatch {
@@ -1312,13 +1546,24 @@ pub(crate) fn final_grade_preview(
             return Some("this attempt already has a final grade".to_string());
         }
         let attempt = domain_attempt(conn, &loaded, operator).ok()?;
-        let (decision, _) = decide_final(conn, &loaded, &attempt.attempt, operator, now).ok()?;
+        let (decision, _, review) =
+            decide_final(conn, &loaded, &attempt.attempt, operator, now).ok()?;
         let total = decision
             .breakdown
             .weighted_total
             .map_or_else(|| "no total".to_string(), |t| format!("{t:.1} of 100"));
+        let failures: Vec<String> = review
+            .gate_failures()
+            .iter()
+            .map(|failure| failure.code().to_string())
+            .collect();
+        let gates = if failures.is_empty() {
+            "all mandatory gates passed".to_string()
+        } else {
+            format!("failed gates: {}", failures.join(", "))
+        };
         Some(format!(
-            "the grade that would become final: {total}, {}",
+            "the grade that would become final: {total}, {}, {gates}",
             if decision.pass { "pass" } else { "fail" }
         ))
     };
@@ -1403,6 +1648,8 @@ pub fn approve_final(
                     "passed": decision.pass,
                     "reliability_class": row.reliability_class,
                     "gate_failures": gate_failures,
+                    "gate_review_id": row.gate_review_id,
+                    "gate_review_sha256": row.gate_review_sha256,
                     "approval_id": consumed.approval_id,
                     "observations_derived": observations_derived,
                 }),
