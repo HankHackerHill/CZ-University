@@ -1,6 +1,6 @@
 # ADR-0023: A second curriculum shape: the owner's v2.0 plan of 60 weekdays is applied next to the Appendix A shape
 
-**Status:** Accepted (2026-11-18) for decisions 1 to 8 and 10 (applied in the backend, the schemas, the builder and the desktop mock: TESTED). Decision 9 and the generated files of decisions 4 to 7 are PROPOSED: they wait for the courseware (`docs/curriculum/v2/README.md`, "Status"). Owner request of 2026-11-18: "Apply curriculum and fill gaps only if needed; add quizzes, tests, questions, hands-on learning (Hack The Box, TryHackMe, etc.)", with the owner's document `docs/curriculum/v2/MASTER_PLAN_V2.0.md` ("CZ-University Cybersecurity Mastery, Final Master Plan v2.0", prepared 2026-11-17; a verbatim copy of the upload, SHA-256 beginning `ef12d2d1469f270b`).
+**Status:** Accepted (2026-11-18) for decisions 1 to 8 and 10 (applied in the backend, the schemas, the builder and the desktop mock: TESTED). Decision 9 and the generated files of decisions 4 to 7 are PROPOSED: they wait for the courseware (`docs/curriculum/v2/README.md`, "Status"). Owner request of 2026-11-18: "Apply curriculum and fill gaps only if needed; add quizzes, tests, questions, hands-on learning (Hack The Box, TryHackMe, etc.)", with the owner's document `docs/curriculum/v2/MASTER_PLAN_V2.0.md` ("G9 Cybersecurity Mastery, Final Master Plan v2.0", prepared 2026-11-17; a verbatim copy of the upload, SHA-256 beginning `ef12d2d1469f270b`).
 
 ## Context
 

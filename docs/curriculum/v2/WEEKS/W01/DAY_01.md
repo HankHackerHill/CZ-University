@@ -4,7 +4,7 @@
 - Day id: D01
 - Original calendar date: 2026-11-16 (Monday)
 - Duration: 8 instructional hours (R 0.5 h; A 2 h; B 2 h; C 2.5 h; D 1 h)
-- Lab authorization: PROPOSED, unsigned, void without a signed RoE. W01-GUIDED-A (class B, `HOST:CZ-University`, approved Stage 00 read-only rows, block B); W01-GUIDED-B1 and B2 (classes D, E, `CZ-ATK-01` `10.77.10.10`, `CZ-TGT-01` `10.77.20.20`, tests T8, T6, T7, T5, block C, only if separately approved and Stage 00 resolved: not today); W01-GUIDED-H (class F, `HOSTED:overthewire:bandit`, block C, rules read and dated first). Denied: host as target, household LAN, Internet, other addresses; STOP-01 to STOP-16.
+- Lab authorization: PROPOSED, unsigned, void without a signed RoE. W01-GUIDED-A (class B, `HOST:CZ`, approved Stage 00 read-only rows, block B); W01-GUIDED-B1 and B2 (classes D, E, `CZ-ATK-01` `10.77.10.10`, `CZ-TGT-01` `10.77.20.20`, tests T8, T6, T7, T5, block C, only if separately approved and Stage 00 resolved: not today); W01-GUIDED-H (class F, `HOSTED:overthewire:bandit`, block C, rules read and dated first). Denied: host as target, household LAN, Internet, other addresses; STOP-01 to STOP-16.
 - Dependencies: none (day 1); host terminal for read-only rows, `LABS/fixtures/d01/`, an SSH client; `w01-otw-bandit` FREE; no local lab exists while Stage 00 is blocked.
 - Primary provider: libvirt (documentation) | Secondary: OverTheWire
 

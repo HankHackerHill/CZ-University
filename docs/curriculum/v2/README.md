@@ -231,3 +231,4 @@ What the window does not do: it runs no lab command, scan or installation, reach
 | `MASTER_PLAN_V2.0.md` "faithfully maintained" | kept verbatim; a correction is recorded as a departure in the file that applies it | the owner's document stays the source of requirements |
 | Weekly gate of 80 of 100 with category minima as diagnostic targets | unchanged on the weekly scorecard; the application additionally applies its own non-compensatory rule to the same attempt | ADR-0012 and ADR-0023, decision 8; the mapping is in the instructor guide |
 | Review at 1, 3, 7 and 14 days | carried by the generated recall queue; the application's review engine keeps 1, 3, 7, 21, 60 | ADR-0023, decision 7 |
+| Network names `g9-lab-red`, `g9-lab-dmz`, `g9-lab-corp`, domain `corp.g9.test` | `cz-lab-red`, `cz-lab-dmz`, `cz-lab-corp`, `corp.cz.test` | the project was renamed on 2026-11-30 (CHANGELOG); the plan stays verbatim; addresses and bridges are unchanged |

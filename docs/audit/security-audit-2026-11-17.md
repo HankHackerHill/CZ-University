@@ -1,5 +1,7 @@
 # CZ-University MENTOR — final security review (2026-11-17)
 
+> Names: written before 2026-11-30, when the project, its crates, command, variables and data folder were renamed to CZ-University (`cz-*`, `cz`, `CZ_*`, `com.cz.mentor`; CHANGELOG 2026-11-30). Crate names, commands, test targets and paths below are shown in the new spelling; when they were run or read they carried the former names (`g9-*`, `g9`, `G9_*`, `com.g9.mentor`), and the commits cited here still hold them. Quotations of the source documents keep their original text.
+
 Labels: VERIFIED (checked by running it or reading the exact code), TESTED (a test in the repository proves it), INFERRED, ASSUMED, PROPOSED, NOT RUN.
 
 Scope: every code, schema, script and workflow file changed between `2e0b344` (the fixes of the 2026-11-13 audit) and `324161a` (130 files: the operations log, the gates, backup attachment hashing, disk-full handling, the upgrade path, the performance tooling and diagnostics, the payload caps, and the fixes of the 2026-11-10 review leads), following the data flow into unchanged code where a changed file reaches it. The threat model is `docs/threat-model/threat-model.md`. Findings recorded as fixed or accepted by `docs/audit/security-audit-2026-11-12.md` and `docs/audit/security-audit-2026-11-13.md` were not re-reported unless they had regressed (none had).

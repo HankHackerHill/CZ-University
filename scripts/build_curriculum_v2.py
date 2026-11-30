@@ -776,9 +776,19 @@ def check_order(sections: list[Section], keys: list[str | None], order: list[str
 # ---------------------------------------------------------------------------------------------
 
 
+# The owner's plan is kept verbatim and still names the lab "G9" in two seed cells (D12 and D58, column B). The courseware
+# uses the current names (the project was renamed on 2026-11-30), so those two names are read under them; nothing else of the
+# plan text is changed. A second copy of this pair is in scripts/tests/_v2_corpus.py on purpose (the tests are independent).
+LEGACY_PLAN_NAMES = (("corp.g9.test", "corp.cz.test"), ("G9 lab", "CZ-University lab"))
+
+
 def clean_cell(text: str) -> str:
-    """A plan cell as seed text: Markdown emphasis markers removed, whitespace collapsed, nothing else changed."""
-    return " ".join(text.replace("*", "").split())
+    """A plan cell as seed text: Markdown emphasis markers removed, whitespace collapsed, the two legacy names of
+    LEGACY_PLAN_NAMES read under their current names, nothing else changed."""
+    cell = " ".join(text.replace("*", "").split())
+    for old, new in LEGACY_PLAN_NAMES:
+        cell = cell.replace(old, new)
+    return cell
 
 
 def parse_plan(text: str, problems: Problems) -> list[dict]:

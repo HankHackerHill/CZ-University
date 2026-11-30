@@ -1,5 +1,7 @@
 # Review of 2026-11-10: status of its 50 leads
 
+> Names: written before 2026-11-30, when the project, its crates, command, variables and data folder were renamed to CZ-University (`cz-*`, `cz`, `CZ_*`, `com.cz.mentor`; CHANGELOG 2026-11-30). Crate names, commands, test targets and paths below are shown in the new spelling; when they were run or read they carried the former names (`g9-*`, `g9`, `G9_*`, `com.g9.mentor`), and the commits cited here still hold them. Quotations of the source documents keep their original text.
+
 On 2026-11-10 an internal code review of the whole repository recorded 50 leads (13 `app`, 13 `core`, 12 `storage-core`, 12 `storage-repos`): title, file, evidence, failure scenario, proposed fix and proof test each. Six were fixed explicitly the same week (CHANGELOG, "Fixed (2026-11-10 review leads)"); the list itself was never committed. Plan step PROC-7 (`docs/release/path-to-10.md`) recovered it and re-assessed every lead against the code of 2026-11-16 (commit `60850be`): one agent per batch decided FIXED, OPEN, PARTIAL, LATENT or NOT A DEFECT with file and line evidence, and a second agent tried to refute each verdict. They agreed on all 50.
 
 | Status | Meaning |

@@ -108,7 +108,7 @@ Target identifier grammar (PROPOSED):
 | `CLOUD:<sandbox-label>:<scenario>` | one scenario in the approved sandbox | `CLOUD:sbx-a:iam-minpriv-01` | yes, in the sandbox only |
 | `AGENT:<toy-id>` | the toy assistant, its broker and mock tools | `AGENT:toy-01` | yes |
 | `DATA:<fixture-set>` | an offline dataset, no live target | `DATA:w08-case-01` | not applicable: analysis only |
-| `HOST:CZ-University` | the trusted CZ-University host | `HOST:CZ-University` | never; the subject of classes B and C only |
+| `HOST:CZ` | the trusted CZ-University host | `HOST:CZ` | never; the subject of classes B and C only |
 
 Sample (synthetic): a class E scope line, status PROPOSED, not approved.
 
@@ -130,7 +130,7 @@ The scope register (the learner's private record, not a course file) lists every
 
 | Rule | Why |
 |---|---|
-| The CZ-University host is trusted and is never an offensive target (`HOST:CZ-University`). Guests do not initiate anything toward it except the probes of isolation tests T5 and T7 that the RoE designates (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 11) | plan section 3.2 topology |
+| The CZ-University host is trusted and is never an offensive target (`HOST:CZ`). Guests do not initiate anything toward it except the probes of isolation tests T5 and T7 that the RoE designates (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 11) | plan section 3.2 topology |
 | The host holds no address inside `10.77.0.0/16`; the lab bridges carry no host address (design, `docs/curriculum/v2/LAB_ARCHITECTURE.md`) | least host exposure; plan section 14.1 "libvirt host reachable from guest" |
 | Intentionally vulnerable applications never run on the host's Docker. The host's Docker, its networks (`172.17.0.0/16`, `172.18.0.0/16`, `172.19.0.0/16` at the 2026-11-14 observation) and the Proton or WireGuard routing are preserved: no change to them without a class C record and a before and after comparison | plan section 3.2 Docker rule and section 2.2 "preserve Proton/WireGuard and Docker behavior" |
 | The host's Docker socket, SSH agent, secrets and home directory are never mounted into or exposed to a vulnerable container or guest | plan section 3.2 |

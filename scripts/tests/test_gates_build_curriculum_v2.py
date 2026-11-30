@@ -2059,6 +2059,16 @@ class RealTree(GateTestCase):
         self.assertIn("D30  week 6  2026-12-25 (Friday)", out)
         self.assertIn(f"Hand-in (column D): {seed(30, 4)}", out)
 
+    def test_seed_text_reads_the_two_legacy_plan_names_under_the_current_names(self) -> None:
+        # The plan is verbatim and says `corp.g9.test` (D12) and "G9 lab" (D58); the courseware says corp.cz.test and CZ-University.
+        for day, expected in (("D12", "Configure `corp.cz.test` in disposable DC; join lab workstation"),
+                              ("D58", "Replay known attack-like benign scenarios in instrumented CZ-University lab")):
+            proc = run_gate(REPO / "scripts" / SCRIPT, "--seed-text", day, cwd=REPO)
+            self.assertExit(proc, 0)
+            out = output_of(proc)
+            self.assertIn(expected, out)
+            self.assertNotIn("g9", out.lower())
+
     def test_print_seed_on_the_repository_matches_the_plan(self) -> None:
         proc = run_gate(REPO / "scripts" / SCRIPT, "--print-seed", cwd=REPO)
         self.assertExit(proc, 0)

@@ -31,7 +31,7 @@ Security, recovery, provenance and tests begin in Stage 00 and remain continuous
 
 ## Release labels
 
-DESIGN APPROVED · MVP BUILT · MVP VERIFIED · AI BETA · ADAPTIVE EVALUATED · PRODUCTION CANDIDATE · CZ-University OS INTEGRATED. A feature with a failed P0 gate (A01–A12) is **BLOCKED**, not a known limitation. Lack of demonstrated learning lift blocks the "proven adaptive improvement" claim, not the planner MVP.
+DESIGN APPROVED · MVP BUILT · MVP VERIFIED · AI BETA · ADAPTIVE EVALUATED · PRODUCTION CANDIDATE · CZ-UNIVERSITY OS INTEGRATED. A feature with a failed P0 gate (A01–A12) is **BLOCKED**, not a known limitation. Lack of demonstrated learning lift blocks the "proven adaptive improvement" claim, not the planner MVP.
 
 ## Stage PASS report (required content)
 

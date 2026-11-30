@@ -28,6 +28,7 @@ for w in weeks: assert len(w["days"]) == 6, (w["week_number"], len(w["days"]))
 WEEKDAY = [("recall",15),("theory",45),("guided_lab",120),("independent_lab",120),("defense_verification",60),("evidence_reporting",60)]
 SAT = [("blind_practical",120),("remediation",60),("report",60),("performance_review",60)]
 assert sum(m for _,m in WEEKDAY)==420 and sum(m for _,m in SAT)==300
+# The committed seed differs from this script's output in one string: the week 12 title carries the current project name (the source says 'G9/CT9').
 manifest = {"manifest_schema_version": "1.0.0", "curriculum_id": "cz-ct9-480", "name": "CZ-University/CT9 480-hour cybersecurity and AI-security program",
   "version": "0.1.0-seed", "provenance": "PROPOSED_SEED",
   "provenance_note": "Transcribed from G9_MENTOR_v6.0_FINAL_MASTER_BUILD_CODEX_HANDOFF.docx Appendix A (5 Nov 2026). NOT the original approved curriculum; authoritative promotion requires reconciliation diff and operator approval.",

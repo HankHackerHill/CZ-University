@@ -22,7 +22,7 @@ The draft `data/curriculum/cz-ct9-480.draft.v1.json` is built from `docs/curricu
 
 ## Steps
 
-Close the window first: the CLI and the window must not write the same data directory at once. `CZ-University` is the `cz` binary; `D` is the data directory of your installation (`docs/runbooks/first-run.md`).
+Close the window first: the CLI and the window must not write the same data directory at once. `CZ` is the `cz` binary; `D` is the data directory of your installation (`docs/runbooks/first-run.md`).
 
 | # | Command | You should see |
 |---|---|---|

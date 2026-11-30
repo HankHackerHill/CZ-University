@@ -19,7 +19,7 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 | Skill packages | 37 | `.agents/skills/` |
 | Competency packs | 8 | `data/competency-packs/` |
 | Frontend TS/TSX | 127 files, 27,109 lines; 41 test files | `apps/desktop/` |
-| CSS | 16 files, 4,224 lines | `apps/desktop/` |
+| CSS | 16 files, 4,229 lines | `apps/desktop/` |
 | Scripts | 24 in `scripts/`, 3 in `scripts/e2e/`, 15 test modules in `scripts/tests/` | `scripts/` |
 
 ## Rust per workspace member
@@ -94,7 +94,7 @@ Cross-checks passed: operations.parse, operations.unique, operations.disjoint, o
 | Test files (`*.test.ts`, `*.test.tsx`) | 41 | 7,836 |
 | Test support (`apps/desktop/src/test/`) | 5 | 292 |
 | Build configuration (.ts outside `apps/desktop/src/`) | 1 | 26 |
-| CSS | 16 | 4,224 |
+| CSS | 16 | 4,229 |
 
 ## Content and scripts
 

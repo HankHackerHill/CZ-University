@@ -79,6 +79,13 @@ def sha256_file(path: Path) -> str:
 # ---------------------------------------------------------------------------------------------------
 
 
+def _current_names(cell: str) -> str:
+    """The plan is verbatim and names the lab "G9" in two seed cells; the builder reads them under the current names."""
+    for old, new in (("corp.g9.test", "corp.cz.test"), ("G9 lab", "CZ-University lab")):
+        cell = cell.replace(old, new)
+    return cell
+
+
 def read_plan(root: Path) -> dict:
     """The seed texts (columns A to D, emphasis markers removed, whitespace collapsed) and the week titles of section 5."""
     seeds: dict[int, list[str]] = {}
@@ -97,7 +104,7 @@ def read_plan(root: Path) -> dict:
             titles[int(m.group(1))] = " ".join(m.group(2).split())
         m = re.match(r"^\| \*\*(\d{2}) [A-Za-z]{3} \d{2}\*\* \|(.*)\|\s*$", line)
         if m:
-            seeds[int(m.group(1))] = [" ".join(c.replace("*", "").split()) for c in m.group(2).split("|")]
+            seeds[int(m.group(1))] = [_current_names(" ".join(c.replace("*", "").split())) for c in m.group(2).split("|")]
     assert len(seeds) == 60 and len(titles) == 12, (len(seeds), len(titles))
     return {"seeds": seeds, "titles": titles}
 

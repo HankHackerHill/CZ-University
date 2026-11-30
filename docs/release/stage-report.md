@@ -1,12 +1,14 @@
 # Stage report: Stages 00 to 03 (CZ-University MENTOR), 2026-11-08
 
+> Names: written before 2026-11-30, when the project, its crates, command, variables and data folder were renamed to CZ-University (`cz-*`, `cz`, `CZ_*`, `com.cz.mentor`; CHANGELOG 2026-11-30). Crate names, commands, test targets and paths below are shown in the new spelling; when they were run or read they carried the former names (`g9-*`, `g9`, `G9_*`, `com.g9.mentor`), and the commits cited here still hold them. Quotations of the source documents keep their original text.
+
 Format: `GOVERNANCE.md` "Stage PASS report (required content)". Evidence labels: VERIFIED, OBSERVED, INFERRED, ASSUMED, PROPOSED, TESTED, BLOCKED, NOT RUN. **No Stage PASS is issued.** Stage 00 needs an operator PASS (decision recorded in section 13); Stages 01 to 03 have partial exit criteria (section 3). Unexecuted checks are NOT RUN, never PASS.
 
 Repository state: branch `ccr-0cea681c-p9jbru`; the commit that last touches this file is the report's HEAD; baseline `f414481` (initial commit, 2026-11-05). Commits were local and unpushed by operator instruction ("Do not connect to GitHub only work here") when this report was first written (the remote branch was then at `e987383`); since then the owner has had every commit pushed to the branch and no workflow has been started (`ci.yml` is `workflow_dispatch` only).
 
 ## Update 2026-11-18 (latest): the owner's v2.0 plan applied as a second curriculum shape; scope cut at the owner's usage limit
 
-Owner requests: apply the "CZ-University Cybersecurity Mastery v2.0" plan, fill gaps only if needed, add quizzes, tests, questions and hands-on learning (Hack The Box, TryHackMe and similar), then one more triple security audit with a search of everything known as of 2026-11-16; later, "I only have 13% usage left for the week ... only execute things that matter and help this app be useable ... while still maintaining the safety and security of the codebase". No CI or workflow was started (`ci.yml` stays `workflow_dispatch` only).
+Owner requests: apply the "G9 Cybersecurity Mastery v2.0" plan, fill gaps only if needed, add quizzes, tests, questions and hands-on learning (Hack The Box, TryHackMe and similar), then one more triple security audit with a search of everything known as of 2026-11-16; later, "I only have 13% usage left for the week ... only execute things that matter and help this app be useable ... while still maintaining the safety and security of the codebase". No CI or workflow was started (`ci.yml` stays `workflow_dispatch` only).
 
 | Delivered | Where | Label |
 |---|---|---|
@@ -220,7 +222,7 @@ Change against baseline: 973 tracked files, 39 commits since `f414481`; the base
 | Supply chain | cargo-deny (advisories, bans, licenses, sources) | ok | TESTED |
 | npm audit | `npm audit --audit-level=high`; `npm audit --omit dev` | 0 production vulnerabilities; 7 moderate, all in the ESLint toolchain (`minimatch` DoS advisory GHSA-g3hv-75wg-m249; fixes available) | OBSERVED |
 | Tauri shell, local | `cargo check -p cz-mentor-desktop` | exit 101 (gdk-3.0 not found) | NOT RUN here (BLOCKED by host libraries) |
-| Tauri shell, CI | `desktop-shell` job: apt prerequisites, `cargo check --locked`, `cargo test --locked -p cz-mentor-desktop --lib` | all three steps `success` in runs 27 and 28 on `ubuntu-26.04` (test counts not read) | VERIFIED (job conclusions); the window and the CZ-University host remain NOT RUN |
+| Tauri shell, CI | `desktop-shell` job: apt prerequisites, `cargo check --locked`, `cargo test --locked -p g9-mentor-desktop --lib` | all three steps `success` in runs 27 and 28 on `ubuntu-26.04` (test counts not read) | VERIFIED (job conclusions, under the crate name `g9-mentor-desktop` of that time; the job under the new name `cz-mentor-desktop` has not been run); the window and the CZ-University host remain NOT RUN |
 | CI | `.github/workflows/ci.yml` | GitHub run 28 (`e05d506`): all five jobs `success` (rust: fmt, clippy, test, doc tests, tree, cargo-deny; frontend; sbom; content-gates; desktop-shell). Run 27 failed at `rust`/`test` (section 6a). Step logs were read only for failing jobs, so per-step counts for run 28 are not recorded here | VERIFIED (job conclusions) |
 | Model-in-the-loop | any skill against a real model | only `NullRuntime` and `ScriptedRuntime` exist | NOT RUN |
 
@@ -236,7 +238,7 @@ Change against baseline: 973 tracked files, 39 commits since `f414481`; the base
 | `content-gates` job: curriculum seed, skill packages, `skill_hashes.py --check`, source register, verifier self-test, schemas | pass |
 | `sbom` job: `cargo install cargo-cyclonedx --version 0.5.10 --locked` then `cargo cyclonedx --format json --target x86_64-unknown-linux-gnu --all-features` (16 SBOM files); `npx @cyclonedx/cyclonedx-npm@6.0.1 --omit dev` | pass |
 | `cargo check --locked --workspace --exclude cz-mentor-desktop --all-targets` in the clean export | pass: nothing needed is missing from git |
-| `desktop-shell` job: apt packages, `cargo check`, `cargo test -p cz-mentor-desktop --lib` | **NOT RUN here** (needs GTK/WebKit); passed on GitHub in runs 27 and 28 (see below) |
+| `desktop-shell` job: apt packages, `cargo check`, `cargo test -p g9-mentor-desktop --lib` | **NOT RUN here** (needs GTK/WebKit); passed on GitHub in runs 27 and 28 (see below) |
 | Runner label `ubuntu-26.04` is a real hosted label | **VERIFIED**: jobs started on it in runs 27 and 28 |
 | Action commit SHAs match their tags (`checkout` v7.0.1, `setup-node` v7.1.0, `upload-artifact` v7.0.2, `rust-toolchain`, `rust-cache` v2.9.3, `cargo-deny-action` v2.1.1) | the pinned SHAs resolve and every action step succeeded (VERIFIED); that each SHA is the commit of its stated tag was not checked: **NOT RUN** |
 | Whole-workspace build with `RUSTFLAGS=-D warnings` as CI sets it | passed on GitHub (clippy and test steps, run 28); not rebuilt locally |
@@ -309,7 +311,7 @@ Open: SEC-03 is PARTIAL (since 2026-11-13 an approval is granted only through th
 | Risk | Owner stage | Mitigation in place |
 |---|---|---|
 | Offline restore verified only with simulated kill points (no real SIGKILL), on Linux, on a local filesystem; the swap needs hard-link support and the quarantine on the same filesystem; the desktop app has no restore button (in-app restore PROPOSED) | 14 | refuses before changing anything when unsupported; the host procedure in section 13 should include a restore drill |
-| Shell compiled and its bridge unit tests passed on the CI runner only (runs 27 and 28); not built on the CZ-University host and no window flow exercised; the per-test counts were not read | 01 | CI job `desktop-shell` runs `cargo test --locked -p cz-mentor-desktop --lib` when CI is started by hand (manual only since 2026-11-13; no push starts a run); the host procedure in section 13 remains the open item |
+| Shell compiled and its bridge unit tests passed on the CI runner only (runs 27 and 28); not built on the CZ-University host and no window flow exercised; the per-test counts were not read | 01 | CI job `desktop-shell` runs `cargo test --locked -p g9-mentor-desktop --lib` when CI is started by hand (manual only since 2026-11-13; no push starts a run); the host procedure in section 13 remains the open item |
 | Original curriculum never supplied; canonical import blocked | 02 | seed stays PROPOSED_SEED; importer blocks promotion |
 | No local model benchmarked; no model-in-the-loop evidence | 06 | `NullRuntime`; protocol defined (`docs/evaluations/model-benchmark-protocol.md`) |
 | Self-adjudicated qualitative grading; machine-checkable weight 45% against a 60% target | 04 | reliability class; reported, not enforced |

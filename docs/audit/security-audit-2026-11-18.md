@@ -1,5 +1,7 @@
 # CZ-University MENTOR security audit (2026-11-18), with web research up to 2026-11-16
 
+> Names: written before 2026-11-30, when the project, its crates, command, variables and data folder were renamed to CZ-University (`cz-*`, `cz`, `CZ_*`, `com.cz.mentor`; CHANGELOG 2026-11-30). Crate names, commands, test targets and paths below are shown in the new spelling; when they were run or read they carried the former names (`g9-*`, `g9`, `G9_*`, `com.g9.mentor`), and the commits cited here still hold them. Quotations of the source documents keep their original text.
+
 Labels: VERIFIED (exact code read or exact page or search result seen), TESTED (a test in the repository proves it), INFERRED, ASSUMED, PROPOSED, NOT RUN.
 
 Owner request: a further triple security audit that catches anything that could be bad and searches for everything known to 2026-11-16 (the research cut-off; the tool runs were made on 2026-11-18, and items dated after the cut-off are marked).

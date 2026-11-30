@@ -9,9 +9,9 @@ import { OPERATIONS } from './operations';
 import type {
   ClientCommandMeta,
   CommandOutcome,
+  CZError,
   DataDomain,
   ErrorCategory,
-  CZError,
   Id,
   InteractionMode,
   JsonValue,

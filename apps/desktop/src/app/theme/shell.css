@@ -93,12 +93,16 @@
     user-select: none;
   }
 
+  /* The unit and the role never wrap or shrink: "CZ-University" has a break point at its hyphen, and a skin
+     that appends a cursor to the role (Hacker) would otherwise push the unit onto two lines. */
   .brand-unit {
     --mono: 1;
     font-family: var(--font-machine);
     font-weight: 900;
     letter-spacing: -0.04em;
     color: var(--ink);
+    flex: none;
+    white-space: nowrap;
   }
 
   .brand-role {
@@ -106,6 +110,7 @@
     --slnt: -11;
     font-weight: 520;
     color: var(--ink-2);
+    white-space: nowrap;
   }
 
   /* Search and commands, and beside it the key to the marks. */

@@ -166,7 +166,7 @@ Limits: the computation uses the palette values; textures (scan lines, grids) an
 
 | Check | Result | Label |
 |---|---|---|
-| `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` | clean; @@VITEST@@ | TESTED |
+| `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` | clean; the vitest result is not recorded in this record (578 passed in 41 files when re-run on 2026-11-30) | TESTED |
 | `vite build` | fonts emitted as files (no `data:` URLs; `assetsInlineLimit: 0`), licence text in `dist/licenses/` | TESTED |
 | `ds_audit.py apps/desktop/src --check` | exit 0 (section 1) | MEASURED |
 | `measure.cjs`: 16 screens × 1280 × 800 and 960 × 640 | 32 measurements, 32 clean: no overflow, no ellipsis outside navigation, no target under 24 px, no unnamed control, one h1, no duplicate id, no page error | MEASURED in Chromium |

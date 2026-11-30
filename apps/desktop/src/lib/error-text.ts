@@ -2,7 +2,7 @@
  * Operator-facing text for the closed 13-category error set. Exhaustive: adding a category
  * in `cz-domain` fails the typecheck here until the mapping is extended.
  */
-import type { ErrorCategory, CZError } from '../ipc/types';
+import type { CZError, ErrorCategory } from '../ipc/types';
 import { ERROR_CATEGORIES } from '../ipc/types';
 
 export interface ErrorPresentation {

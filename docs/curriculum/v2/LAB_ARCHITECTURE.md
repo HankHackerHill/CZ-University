@@ -664,6 +664,7 @@ Full-stack weeks (7 and 12) leave no margin inside the plan's 31 GiB: the host-m
 | T4 is split into T4a (inside CORP) and T4b (DMZ agent); T5 adds a mistaken-route variant and an on-link host probe; the execution order is not the plan's table order | the plan's T4 mixes two paths; the host-exposure and misconfiguration cases are the plan's own failure modes; containment tests must precede positive ones |
 | The per-week stacks (section 13) are an upper bound | the plan gives one allocation, not a per-week one; where a day guide conflicts, this file is changed or the guide is |
 | T4 includes an event marker made with a Windows tool and a SIEM-side search method left to week 7 | the plan asks for source event, SIEM ingestion and timestamps; the SIEM search method depends on a configuration not yet decided |
+| Network names `g9-lab-red`, `g9-lab-dmz`, `g9-lab-corp`, the domain `corp.g9.test` and the lab directory names carry the project's former name in the plan; here they are `cz-lab-*`, `corp.cz.test` and `czlab` | the project was renamed on 2026-11-30 (CHANGELOG); the plan stays verbatim; addresses and the `virbrNN` bridges are unchanged |
 
 ## 15. Open decisions for the owner
 

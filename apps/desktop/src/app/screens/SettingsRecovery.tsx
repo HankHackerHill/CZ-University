@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { isCZError } from '../../ipc/client';
 import type { BackupView, ExportFormat, IntegrityResult } from '../../ipc/operations';
-import { DATA_DOMAINS, type DataDomain, type CZError } from '../../ipc/types';
+import { DATA_DOMAINS, type CZError, type DataDomain } from '../../ipc/types';
 import { domainLabel } from '../../lib/copy';
 import { formatDateTime, sentenceCase, shortHash } from '../../lib/format';
 import { BACKUP_MACHINE, can } from '../../lib/state-machines';
