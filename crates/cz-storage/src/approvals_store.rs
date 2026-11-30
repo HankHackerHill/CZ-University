@@ -12,7 +12,7 @@ use crate::sql::{
 };
 use cz_domain::state::ApprovalEvent;
 use cz_domain::{
-    Actor, ActorId, ApprovalId, ApprovalState, Capability, Decision, OperationDescriptor,
+    Action, Actor, ActorId, ApprovalId, ApprovalState, Capability, Decision, OperationDescriptor,
     PolicyDecisionId, RequestId, ResourceRef, Revision, TraceId, UtcMillis,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -244,6 +244,57 @@ pub fn get_request(
         consumed_at: opt_millis(consumed_at),
         revision: Revision::new(revision.max(1) as u64),
     }))
+}
+
+/// Find the unexpired pending request for the same approval intent.
+///
+/// The operation digest, requester, action, resource kind, scope, capability and bound revision
+/// must all match. Existing resources additionally require the same resource id. A create's id is
+/// backend-generated before the pipeline runs, so two otherwise identical create attempts ignore
+/// that generated id and reuse the first request while it remains pending.
+pub fn find_equivalent_pending(
+    conn: &Connection,
+    requested_by: &ActorId,
+    operation: &OperationDescriptor,
+    required_capability: Capability,
+    expected_revision: Option<Revision>,
+    now: UtcMillis,
+) -> StorageResult<Option<ApprovalRequestRow>> {
+    let id = conn
+        .query_row(
+            "SELECT id FROM approval_requests
+              WHERE state = 'PENDING'
+                AND requested_by = ?1
+                AND requested_at <= ?2 AND expires_at > ?2
+                AND action = ?3
+                AND parameters_sha256 = ?4
+                AND resource_kind = ?5
+                AND (?6 = 1 OR resource_id = ?7)
+                AND scope_domain = ?8 AND scope_mode = ?9
+                AND required_capability = ?10
+                AND expected_revision IS ?11
+              ORDER BY requested_at, id
+              LIMIT 1",
+            params![
+                requested_by.as_str(),
+                now.as_millis(),
+                enum_to_text(&operation.action)?,
+                operation.parameters_sha256,
+                enum_to_text(&operation.resource.kind)?,
+                i64::from(operation.action == Action::Create),
+                operation.resource.id,
+                enum_to_text(&operation.scope.domain)?,
+                enum_to_text(&operation.scope.mode)?,
+                enum_to_text(&required_capability)?,
+                expected_revision.map(|r| r.get() as i64),
+            ],
+            |r| r.get::<_, String>(0),
+        )
+        .optional()?;
+    let Some(id) = id else {
+        return Ok(None);
+    };
+    get_request(conn, &parse_id(&id)?)
 }
 
 /// Apply a state-machine event to a request with optimistic concurrency.

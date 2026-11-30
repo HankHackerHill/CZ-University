@@ -7,7 +7,9 @@
 //! `docs/privacy/data-lifecycle.md`): `cz-app` recovery purges older ones at
 //! open ([`purge_older_than`] with [`retention_cutoff`]). A stored result that
 //! repeats a record which no longer exists is found with [`results_quoting`]
-//! and replaced with [`replace_outcome`] (data inventory gap G1).
+//! and replaced with [`replace_outcome`] (data inventory gap G1). An approval-required
+//! outcome is replaced atomically by the approved continuation's final outcome through
+//! [`replace_request_outcome`].
 
 use crate::error::{StorageError, StorageResult};
 use crate::sql::{json_from_text, require_sha256};
@@ -113,6 +115,49 @@ pub fn store(
         params![actor_id.as_str(), key.as_str(), request_sha256, outcome_json, created_at.as_millis()],
     )?;
     Ok(())
+}
+
+/// Replace one provisional outcome with the final outcome of the same logical command.
+///
+/// Approval-gated commands first store an `APPROVAL_REQUIRED` outcome without an approval id
+/// in the request digest. Their approved continuation includes that id, so both the request
+/// hash and outcome change together. The expected hash makes this a compare-and-swap: another
+/// request can never have its outcome re-bound to different input.
+pub fn replace_request_outcome(
+    conn: &Connection,
+    actor_id: &ActorId,
+    key: &IdempotencyKey,
+    expected_request_sha256: &str,
+    request_sha256: &str,
+    outcome: &serde_json::Value,
+    created_at: UtcMillis,
+) -> StorageResult<()> {
+    require_sha256("expected_request_sha256", expected_request_sha256)?;
+    require_sha256("request_sha256", request_sha256)?;
+    let outcome_json =
+        serde_json::to_string(outcome).map_err(|_| StorageError::Internal("outcome json"))?;
+    let changed = conn.execute(
+        "UPDATE idempotency_records
+            SET request_sha256 = ?4, outcome_json = ?5, created_at = ?6
+          WHERE actor_id = ?1 AND idempotency_key = ?2 AND request_sha256 = ?3",
+        params![
+            actor_id.as_str(),
+            key.as_str(),
+            expected_request_sha256,
+            request_sha256,
+            outcome_json,
+            created_at.as_millis(),
+        ],
+    )?;
+    if changed == 1 {
+        return Ok(());
+    }
+    match lookup(conn, actor_id, key)? {
+        None => Err(StorageError::NotFound("idempotency record")),
+        Some(_) => Err(StorageError::Conflict(
+            "idempotency record changed before its provisional outcome was replaced".to_string(),
+        )),
+    }
 }
 
 /// Days an idempotency record is kept (`docs/privacy/data-lifecycle.md`).
@@ -296,6 +341,52 @@ mod tests {
         assert!(matches!(
             replace_outcome(db.conn(), "operator-1", "k-missing", &json!({})),
             Err(StorageError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn provisional_outcome_is_replaced_only_under_its_expected_request_hash() {
+        let db = db();
+        let actor = ActorId::parse("operator-1").unwrap();
+        let key = IdempotencyKey::parse("approval-flow").unwrap();
+        let provisional = "a".repeat(64);
+        let final_hash = "b".repeat(64);
+        store(
+            db.conn(),
+            &actor,
+            &key,
+            &provisional,
+            &json!({ "error": "APPROVAL_REQUIRED" }),
+            UtcMillis::from_millis(1),
+        )
+        .unwrap();
+
+        replace_request_outcome(
+            db.conn(),
+            &actor,
+            &key,
+            &provisional,
+            &final_hash,
+            &json!({ "result": "APPLIED" }),
+            UtcMillis::from_millis(2),
+        )
+        .unwrap();
+        let stored = lookup(db.conn(), &actor, &key).unwrap().unwrap();
+        assert_eq!(stored.request_sha256, final_hash);
+        assert_eq!(stored.outcome_json, json!({ "result": "APPLIED" }));
+        assert_eq!(stored.created_at, UtcMillis::from_millis(2));
+
+        assert!(matches!(
+            replace_request_outcome(
+                db.conn(),
+                &actor,
+                &key,
+                &provisional,
+                &"c".repeat(64),
+                &json!({ "result": "OTHER" }),
+                UtcMillis::from_millis(3),
+            ),
+            Err(StorageError::Conflict(_))
         ));
     }
 

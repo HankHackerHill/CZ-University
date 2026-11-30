@@ -34,7 +34,11 @@
 //!    committed failure ([`Mutation::failed`]) stores its redacted error
 //!    (category, code, details, approval id; not the message, which can name
 //!    parts of the request), and a retry with the same key and request answers
-//!    that error again without running anything.
+//!    that error again without running anything. `APPROVAL_REQUIRED` is also
+//!    stored: an identical retry returns the same pending approval without
+//!    adding approval, policy-decision or audit rows. Once approved, presenting
+//!    that approval under the same key replaces the provisional outcome with
+//!    the command's final outcome.
 //! 9. **Return** `CommandOutcome { result, revision, audit_ref, replayed }`.
 //!
 //! In-memory service state that mirrors a row the handler wrote (the backup
@@ -70,9 +74,9 @@ use crate::context::{AppContext, Services};
 use crate::ops::OpSpec;
 use crate::schemas;
 use cz_domain::{
-    Actor, ApprovalId, CZError, Classification, CommandMeta, CommandOutcome, DataDomain, Decision,
-    EventHeader, EventId, OperationDescriptor, PolicyDecisionId, ResourceRef, Revision,
-    SchemaVersion, UtcMillis,
+    Actor, ApprovalId, ApprovalState, CZError, Classification, CommandMeta, CommandOutcome,
+    DataDomain, Decision, EventHeader, EventId, OperationDescriptor, PolicyDecisionId, ResourceRef,
+    Revision, SchemaVersion, UtcMillis,
 };
 use cz_policy::{
     ApprovalError, ApprovalGate, BindingKey, ConsumedApproval, DecisionKind, DigestDomain,
@@ -492,6 +496,17 @@ fn request_digest(
     meta: &CommandMeta,
     cmd: &Command<'_>,
 ) -> Result<String, CZError> {
+    request_digest_with_approval(key, meta, cmd, meta.approval_id.as_ref())
+}
+
+/// Request digest with an explicit approval component. The approval-free form identifies the
+/// first half of an approval-gated command when its approved continuation uses the same key.
+fn request_digest_with_approval(
+    key: &BindingKey,
+    meta: &CommandMeta,
+    cmd: &Command<'_>,
+    approval_id: Option<&ApprovalId>,
+) -> Result<String, CZError> {
     key.digest_json(
         DigestDomain::Request,
         &json!({
@@ -502,10 +517,40 @@ fn request_digest(
             "resource": meta.resource,
             "scope": meta.scope,
             "expected_revision": meta.expected_revision,
-            "approval_id": meta.approval_id,
+            "approval_id": approval_id,
         }),
     )
     .map_err(|_| digest_error())
+}
+
+fn store_idempotency_outcome(
+    conn: &Connection,
+    meta: &CommandMeta,
+    request_hash: &str,
+    replace_request_hash: Option<&str>,
+    outcome: &Value,
+    now: UtcMillis,
+) -> Result<(), CZError> {
+    match replace_request_hash {
+        Some(expected) => idempotency::replace_request_outcome(
+            conn,
+            &meta.actor.id,
+            &meta.idempotency_key,
+            expected,
+            request_hash,
+            outcome,
+            now,
+        )?,
+        None => idempotency::store(
+            conn,
+            &meta.actor.id,
+            &meta.idempotency_key,
+            request_hash,
+            outcome,
+            now,
+        )?,
+    }
+    Ok(())
 }
 
 /// §5 step 1 checks that do not need storage.
@@ -742,7 +787,14 @@ where
                 run_post_commit(ctx, meta, &cmd, &request_hash, now, step, base)
             }
         },
-        Err(refusal) => Err(record_refusal(ctx, meta, &cmd, now, refusal)),
+        Err(refusal) => Err(record_refusal(
+            ctx,
+            meta,
+            &cmd,
+            &request_hash,
+            now,
+            refusal,
+        )),
     }
 }
 
@@ -761,6 +813,8 @@ struct PostBase {
     audit_resource: ResourceRef,
     /// Classification of the resource (the floor of every event's).
     floor: Classification,
+    /// Approval-required request hash replaced by the approved continuation's final outcome.
+    replace_idempotency_hash: Option<String>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -784,6 +838,7 @@ where
         .map_err(|e| Refusal::not_evaluated(e.into()))?;
 
     // Step 2: idempotency.
+    let mut replace_idempotency_hash = None;
     match idempotency::check(&tx, &meta.actor.id, &meta.idempotency_key, request_hash)
         .map_err(|e| Refusal::not_evaluated(e.into()))?
     {
@@ -816,12 +871,70 @@ where
             outcome.replayed = true;
             return Ok(Step::Replayed(outcome));
         }
-        IdempotencyCheck::Conflict { .. } => {
-            drop(tx);
-            return Err(Refusal::not_evaluated(CZError::conflict(
-                "idempotency.key_reused",
-                "idempotency key was already used for a different request",
-            )));
+        IdempotencyCheck::Conflict {
+            stored_request_sha256,
+        } => {
+            // An approval is a continuation of the command that requested it, not a second
+            // operation. The provisional record omits the approval id from its request digest;
+            // only the exact id returned by that record may continue under the same key.
+            let resumed = if let Some(approval_id) = &meta.approval_id {
+                let initial_hash = request_digest_with_approval(
+                    &svc.binding_key,
+                    meta,
+                    cmd,
+                    None,
+                )
+                .map_err(Refusal::not_evaluated)?;
+                if stored_request_sha256 == initial_hash {
+                    let stored = idempotency::lookup(&tx, &meta.actor.id, &meta.idempotency_key)
+                        .map_err(|e| Refusal::not_evaluated(e.into()))?
+                        .ok_or_else(|| {
+                            Refusal::not_evaluated(CZError::data_corruption(
+                                "idempotency.outcome_unreadable",
+                                "the stored outcome for this idempotency key cannot be read",
+                            ))
+                        })?;
+                    let replayed = stored
+                        .outcome_json
+                        .get(COMMITTED_ERROR_KEY)
+                        .map(replayed_failure)
+                        .transpose()
+                        .map_err(Refusal::not_evaluated)?;
+                    if let Some(replayed) = replayed.filter(|e| {
+                        e.approval_id.as_ref() == Some(approval_id)
+                            && e.category == cz_domain::ErrorCategory::ApprovalRequired
+                    }) {
+                        let row = approvals_store::get_request(&tx, approval_id)
+                            .map_err(|e| Refusal::not_evaluated(e.into()))?
+                            .ok_or_else(|| {
+                                Refusal::not_evaluated(CZError::data_corruption(
+                                    "idempotency.outcome_unreadable",
+                                    "the approval request recorded for this idempotency key cannot be read",
+                                ))
+                            })?;
+                        if row.state == ApprovalState::Approved {
+                            replace_idempotency_hash = Some(initial_hash);
+                            true
+                        } else {
+                            drop(tx);
+                            return Ok(Step::CommittedFailure(Box::new(replayed)));
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            if !resumed {
+                drop(tx);
+                return Err(Refusal::not_evaluated(CZError::conflict(
+                    "idempotency.key_reused",
+                    "idempotency key was already used for a different request",
+                )));
+            }
         }
         IdempotencyCheck::Miss => {}
     }
@@ -875,6 +988,34 @@ where
                                 expire_approvals: false,
                             });
                         }
+                    }
+                    // A replay under another client key is still the same pending intent. It
+                    // returns the existing id without adding an idempotency, policy or audit row.
+                    // Creates ignore only their freshly generated resource id; every caller-
+                    // controlled parameter remains covered by the keyed parameters digest.
+                    if let Some(existing) = approvals_store::find_equivalent_pending(
+                        &tx,
+                        &meta.actor.id,
+                        op,
+                        required_capability,
+                        bound_revision,
+                        now,
+                    )
+                    .map_err(|e| Refusal::not_evaluated(e.into()))?
+                    {
+                        let error: CZError = PolicyError::ApprovalRequired {
+                            record: Box::new(evaluation.record.clone()),
+                            required_capability,
+                        }
+                        .into();
+                        let error = error.with_approval(existing.id).with_details(json!({
+                            "required_capability": required_capability,
+                            "parameters_sha256": op.parameters_sha256,
+                            "expires_at": existing.expires_at,
+                            "rule_id": evaluation.record.rule_id,
+                        }));
+                        drop(tx);
+                        return Ok(Step::CommittedFailure(Box::new(error)));
                     }
                     let id = ApprovalId::new_v7();
                     let request = evaluation
@@ -1035,11 +1176,11 @@ where
             )?;
             svc.note_audit(audit.audit_ref);
             // Step 8 for a committed failure: a retry with this key answers the same error.
-            idempotency::store(
+            store_idempotency_outcome(
                 &tx,
-                &meta.actor.id,
-                &meta.idempotency_key,
+                meta,
                 request_hash,
+                replace_idempotency_hash.as_deref(),
                 &stored_failure(&error),
                 now,
             )?;
@@ -1102,11 +1243,11 @@ where
             // (content-bearing results are stored as their replay record).
             let stored =
                 stored_outcome(&outcome, mutation.replay_record.as_ref(), &svc.binding_key)?;
-            idempotency::store(
+            store_idempotency_outcome(
                 &tx,
-                &meta.actor.id,
-                &meta.idempotency_key,
+                meta,
                 request_hash,
+                replace_idempotency_hash.as_deref(),
                 &stored,
                 now,
             )?;
@@ -1137,6 +1278,7 @@ where
                     record,
                     audit_resource,
                     floor: found.context.classification,
+                    replace_idempotency_hash,
                 },
             ))
         }),
@@ -1194,11 +1336,11 @@ fn run_post_commit(
             outcome.warnings = mutation.warnings;
             let stored =
                 stored_outcome(&outcome, mutation.replay_record.as_ref(), &svc.binding_key)?;
-            idempotency::store(
+            store_idempotency_outcome(
                 &tx,
-                &meta.actor.id,
-                &meta.idempotency_key,
+                meta,
                 request_hash,
+                base.replace_idempotency_hash.as_deref(),
                 &stored,
                 now,
             )?;
@@ -1218,6 +1360,16 @@ fn run_post_commit(
                     &json!({ "request_sha256": request_hash, "code": error.code }),
                 ),
             )?;
+            if let Some(expected) = base.replace_idempotency_hash.as_deref() {
+                store_idempotency_outcome(
+                    &tx,
+                    meta,
+                    request_hash,
+                    Some(expected),
+                    &stored_failure(&error),
+                    now,
+                )?;
+            }
             tx.commit().map_err(storage_err)?;
             svc.note_audit(audit.audit_ref);
             Err(error)
@@ -1230,6 +1382,7 @@ fn record_refusal(
     ctx: &mut AppContext,
     meta: &CommandMeta,
     cmd: &Command<'_>,
+    request_hash: &str,
     now: UtcMillis,
     refusal: Refusal,
 ) -> CZError {
@@ -1276,6 +1429,16 @@ fn record_refusal(
                 }),
             ),
         )?;
+        if refusal.new_approval.is_some() {
+            idempotency::store(
+                &tx,
+                &meta.actor.id,
+                &meta.idempotency_key,
+                request_hash,
+                &stored_failure(&refusal.error),
+                now,
+            )?;
+        }
         tx.commit().map_err(storage_err)?;
         svc.note_audit(audit.audit_ref);
         Ok(())

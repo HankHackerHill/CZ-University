@@ -144,7 +144,10 @@ pub struct ApprovalBook {
 }
 
 impl ApprovalBook {
-    /// Hydrate every stored approval request.
+    /// Hydrate only requests that can still authorize a command.
+    ///
+    /// Terminal history remains queryable from storage and is loaded on demand when a caller
+    /// presents its id. It does not need to consume startup memory in the authorization ledger.
     pub fn hydrate(conn: &Connection, operator: &Actor) -> Result<Self, CZError> {
         // One snapshot, one insert per row, one restore: `put` per row would serialise and
         // parse the whole ledger every time, which is quadratic in the number of stored
@@ -155,8 +158,8 @@ impl ApprovalBook {
             .get_mut("records")
             .and_then(serde_json::Value::as_object_mut)
         {
-            for state in ApprovalState::ALL {
-                for row in approvals_store::list_by_state(conn, *state)? {
+            for state in [ApprovalState::Pending, ApprovalState::Approved] {
+                for row in approvals_store::list_by_state(conn, state)? {
                     let record = record_from_row(&row, operator);
                     let value = serde_json::to_value(&record)
                         .map_err(|_| CZError::internal_redacted("approvals.snapshot"))?;
