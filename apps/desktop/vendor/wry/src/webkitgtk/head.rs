@@ -7,27 +7,9 @@ pub(super) const MAX_METHOD_BYTES: usize = 32;
 pub(super) const MAX_HEADER_NAME: usize = 256;
 pub(super) const MAX_HEADER_VALUE: usize = 8192;
 
-/// Borrow a C string without an unbounded strlen. Read at most limit+1 bytes.
-///
-/// # Safety
-/// The pointer must be null or refer to an immutable, NUL-terminated C string
-/// that remains live for the entire returned borrow. The caller supplies a small
-/// constant limit. Bytes beyond the first terminator are never accessed.
-pub(super) unsafe fn bounded_cstr<'a>(
-  ptr: *const std::ffi::c_char,
-  limit: usize,
-) -> Option<&'a [u8]> {
-  if ptr.is_null() {
-    return None;
-  }
-  for length in 0..=limit {
-    // SAFETY: previous bytes were nonzero; the C string includes a terminator.
-    if unsafe { *ptr.add(length) } == 0 {
-      // SAFETY: this prefix belongs to the same live string, by caller contract.
-      return Some(unsafe { std::slice::from_raw_parts(ptr.cast(), length) });
-    }
-  }
-  None
+// Stop before examining a byte after the first terminator or beyond the limit.
+pub(super) fn nul_within(limit: usize, mut byte_at: impl FnMut(usize) -> u8) -> Option<usize> {
+  (0..=limit).find(|&i| byte_at(i) == 0)
 }
 
 #[derive(Default)]
@@ -57,14 +39,12 @@ mod tests {
   use super::*;
 
   #[test]
-  fn borrows_exactly_bounded_nul_terminated_input() {
-    let s = c"abc";
-    // SAFETY: this literal has static lifetime and includes its terminator.
-    unsafe {
-      assert_eq!(bounded_cstr(s.as_ptr(), 3), Some(b"abc".as_slice()));
-      assert_eq!(bounded_cstr(s.as_ptr(), 2), None);
-      assert_eq!(bounded_cstr(std::ptr::null(), 0), None);
-    }
+  fn scans_only_through_the_limit_or_first_terminator() {
+    let terminated = b"abc\0";
+    assert_eq!(nul_within(3, |i| terminated[i]), Some(3));
+    assert_eq!(nul_within(2, |i| terminated[i]), None);
+    assert_eq!(nul_within(99, |i| terminated[i]), Some(3));
+    assert_eq!(nul_within(0, |_| 0), Some(0));
   }
 
   #[test]

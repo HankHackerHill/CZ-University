@@ -21,9 +21,20 @@ use webkit2gtk::{
   URISchemeResponseExt, WebContext, WebContextExt as Webkit2gtkContextExt, WebView, WebViewExt,
 };
 
+/// # Safety
+/// The pointer must be null or refer to an immutable NUL-terminated C string
+/// that stays live for the returned borrow. The caller supplies a small limit.
+unsafe fn bounded_cstr<'a>(ptr: *const std::ffi::c_char, limit: usize) -> Option<&'a [u8]> {
+  if ptr.is_null() { return None; }
+  // SAFETY: prior bytes were nonzero and the live string includes a terminator.
+  let length = super::head::nul_within(limit, |i| unsafe { *ptr.cast::<u8>().add(i) })?;
+  // SAFETY: this prefix belongs to the same live string, by caller contract.
+  Some(unsafe { std::slice::from_raw_parts(ptr.cast(), length) })
+}
+
 fn request_head(request: &URISchemeRequest) -> Option<http::request::Builder> {
   use super::head::{
-    bounded_cstr, HeaderBudget, MAX_HEADER_NAME, MAX_HEADER_VALUE, MAX_METHOD_BYTES, MAX_URI_BYTES,
+    HeaderBudget, MAX_HEADER_NAME, MAX_HEADER_VALUE, MAX_METHOD_BYTES, MAX_URI_BYTES,
   };
   use gtk::glib::translate::ToGlibPtr;
   use std::{mem::MaybeUninit, ptr};
