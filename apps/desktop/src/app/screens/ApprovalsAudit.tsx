@@ -143,7 +143,12 @@ function Actor({ entry }: { entry: AuditEntry }) {
 export function ApprovalsAudit() {
   const today = useToday();
   const client = useIpc();
-  const approvals = useCommand('approvals.list', {});
+  const [cursor, setCursor] = useState<string>();
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const approvals = useCommand('approvals.list', {
+    ...(cursor !== undefined ? { cursor } : {}),
+    ...(pendingOnly ? { state: 'PENDING' } : {}),
+  });
   const audit = useCommand('audit.recent', { limit: AUDIT_LIMIT });
   const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,6 +173,8 @@ export function ApprovalsAudit() {
 
   // Derived values exist only when their read succeeded; a pending or failed read is said in words.
   const list = approvals.data?.approvals ?? null;
+  const nextCursor = approvals.data?.next_cursor;
+  const paged = cursor !== undefined || nextCursor !== undefined;
   const pending = list === null ? [] : list.filter((a) => a.state === 'PENDING');
   const decided = list === null ? [] : list.filter((a) => a.state !== 'PENDING');
   const entries = audit.data?.entries ?? null;
@@ -203,7 +210,7 @@ export function ApprovalsAudit() {
               label="Waiting for you"
               value={pending.length}
               standing={pending.length > 0 ? 'doubt' : 'posted'}
-              foot={pending.length === 1 ? 'approval to decide' : 'approvals to decide'}
+              foot={paged ? 'Waiting requests on this page.' : pending.length === 1 ? 'approval to decide' : 'approvals to decide'}
             />
           )}
         </div>
@@ -247,7 +254,7 @@ export function ApprovalsAudit() {
               ) : null}
               {decision !== null ? (
                 <p className="receipt" role="status" data-testid="decision-receipt">
-                  Request {stateLabel(decision.state).toLowerCase()}: {operationLabel(decision.operation_name)}. It is listed under Decided.
+                  Request {stateLabel(decision.state).toLowerCase()}: {operationLabel(decision.operation_name)}. Its decision has been recorded.
                 </p>
               ) : null}
               {list === null ? (
@@ -257,7 +264,7 @@ export function ApprovalsAudit() {
                   <NoData reason={`Approval requests could not be read (${approvals.error.code}), so nothing can be decided here.`} />
                 )
               ) : pending.length === 0 ? (
-                <p className="muted">Nothing waits for your approval.</p>
+                <p className="muted">{paged ? 'No waiting requests on this page.' : 'Nothing waits for your approval.'}</p>
               ) : (
                 pending.map((a) => (
                   <ApprovalCard
@@ -275,7 +282,7 @@ export function ApprovalsAudit() {
             </div>
           </Panel>
 
-          <Panel title="Decided" note="Requests you approved or rejected, and requests that expired. An approved request is used once, by the operation it covers.">
+          {!pendingOnly && <Panel title="Decided" note="Requests you approved or rejected, and requests that expired. An approved request is used once, by the operation it covers.">
             {list === null ? (
               approvals.error === null ? (
                 <Loading what="decided requests" />
@@ -283,7 +290,7 @@ export function ApprovalsAudit() {
                 <NoData reason={`Decided requests could not be read (${approvals.error.code}).`} />
               )
             ) : decided.length === 0 ? (
-              <NoData title="No decided requests yet" reason="A request appears here once you approve or reject it, or when it expires." />
+              <NoData title={paged ? 'No decided requests on this page' : 'No decided requests yet'} reason="A request appears here once you approve or reject it, or when it expires." />
             ) : (
               <details className="day-group">
                 <summary>
@@ -296,7 +303,19 @@ export function ApprovalsAudit() {
                 </ul>
               </details>
             )}
-          </Panel>
+          </Panel>}
+          {(paged || pendingOnly) && (
+            <nav className="row-actions" aria-label="Approval pages">
+              <label>
+                <input type="checkbox" checked={pendingOnly} onChange={(event) => {
+                  setPendingOnly(event.target.checked);
+                  setCursor(undefined);
+                }} /> Waiting requests only
+              </label>
+              {cursor !== undefined && <button type="button" onClick={() => { setCursor(undefined); }}>Newest requests</button>}
+              {nextCursor !== undefined && <button type="button" disabled={locked} onClick={() => { setCursor(nextCursor); }}>Older requests</button>}
+            </nav>
+          )}
         </div>
 
         {/* The reasons sit beside the requests, the way a ledger carries notes beside its entries. */}

@@ -315,6 +315,7 @@ export interface GradeView {
   total: number;
   pass: boolean;
   gate_failures: string[];
+  gate_review_recorded?: boolean;
   criteria: CriterionResult[];
   reliability_class: ReliabilityClass;
   final: boolean;
@@ -670,7 +671,10 @@ export interface Operations {
 
   'interventions.list': { request: { state?: InterventionState }; response: { interventions: Intervention[] } };
 
-  'approvals.list': { request: { state?: ApprovalState }; response: { approvals: ApprovalRequest[] } };
+  'approvals.list': {
+    request: { state?: ApprovalState; limit?: number; cursor?: Id; approval_id?: Id };
+    response: { approvals: ApprovalRequest[]; next_cursor?: Id };
+  };
   'approvals.decide': { request: { approval_id: Id; decision: 'APPROVE' | 'REJECT' }; response: ApprovalRequest };
 
   'audit.recent': { request: { limit?: number; before?: UtcMillis }; response: { entries: AuditEntry[]; chain_ok: boolean | null } };

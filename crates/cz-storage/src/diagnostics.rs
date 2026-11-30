@@ -89,6 +89,16 @@ pub struct PlanStep {
     pub detail: String,
 }
 
+/// Include trigger subprograms in query plans on a dedicated diagnostics connection.
+#[cfg(feature = "statement-trace")]
+pub fn include_trigger_plans(conn: &Connection) -> StorageResult<()> {
+    conn.set_db_config(
+        rusqlite::config::DbConfig::SQLITE_DBCONFIG_TRIGGER_EQP,
+        true,
+    )?;
+    Ok(())
+}
+
 /// The query plan of `sql`, one query or data change ([`is_plannable`];
 /// anything else is refused with [`StorageError::InvalidInput`] before SQLite
 /// sees it). Parameters stay unbound: the plan does not depend on their values

@@ -354,10 +354,8 @@ pub fn approval_summary(
     // The grade an approval of `assessment.approve_final` would make final is not a stored
     // decision yet: the application layer derives it, read-only, from the criterion results.
     let (subject, facts) = if operation == "curriculum.import" {
-        let preview = crate::commands::curriculum::import_approval_preview(
-            &row,
-            &ctx.svc.binding_key,
-        )?;
+        let preview =
+            crate::commands::curriculum::import_approval_preview(&row, &ctx.svc.binding_key)?;
         (preview.subject, preview.facts)
     } else if row.operation.resource.kind == cz_domain::ResourceKind::GradeDecision {
         let preview = crate::commands::assessment::final_grade_preview(

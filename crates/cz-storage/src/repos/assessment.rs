@@ -1436,9 +1436,8 @@ pub fn assessment_timer_snapshot(
                 kind: enum_from_text(&r.get::<_, String>("kind")?)?,
                 session_id: parse_id(&r.get::<_, String>("session_id")?)?,
                 interval_id: r.get("interval_id")?,
-                elapsed: DurationMs::new(r.get("elapsed_ms")?).map_err(|_| {
-                    StorageError::RowDecode("elapsed_ms negative".to_string())
-                })?,
+                elapsed: DurationMs::new(r.get("elapsed_ms")?)
+                    .map_err(|_| StorageError::RowDecode("elapsed_ms negative".to_string()))?,
                 recorded_at: from_ms(r.get("recorded_at")?),
                 created_at: from_ms(r.get("created_at")?),
             })
@@ -1493,6 +1492,12 @@ struct GateReviewDigest<'a> {
 }
 
 impl AttemptGateReviewRow {
+    fn matches_decision(&self, decision: &GradeDecisionRow) -> bool {
+        self.attempt_id == decision.attempt_id
+            && self.reviewed_by == decision.decided_by
+            && decision.gate_review_sha256.as_deref() == Some(self.record_sha256.as_str())
+    }
+
     /// Build and hash a complete gate review. The time result is derived here, never accepted from
     /// reviewer or IPC input.
     #[allow(clippy::too_many_arguments)]
@@ -1508,16 +1513,17 @@ impl AttemptGateReviewRow {
         reviewed_at: UtcMillis,
         supersedes: Option<String>,
     ) -> StorageResult<Self> {
-        let time_limit_exceeded_without_submission = match (time_limit, elapsed_at_submission) {
-            (Some(limit), Some(elapsed)) => cz_assessment::time_limit_gate(limit, elapsed).is_some(),
-            (None, None) => false,
-            _ => {
-                return Err(StorageError::InvalidInput(
+        let time_limit_exceeded_without_submission =
+            match (time_limit, elapsed_at_submission) {
+                (Some(limit), Some(elapsed)) => {
+                    cz_assessment::time_limit_gate(limit, elapsed).is_some()
+                }
+                (None, None) => false,
+                _ => return Err(StorageError::InvalidInput(
                     "time limit and monotonic submission elapsed must both be present or absent"
                         .to_string(),
-                ))
-            }
-        };
+                )),
+            };
         let mut row = Self {
             id,
             attempt_id,
@@ -1563,8 +1569,7 @@ impl AttemptGateReviewRow {
             unsafe_or_destructive_unauthorized_action: self
                 .unsafe_or_destructive_unauthorized_action,
             fabricated_or_altered_evidence: self.fabricated_or_altered_evidence,
-            time_limit_exceeded_without_submission: self
-                .time_limit_exceeded_without_submission,
+            time_limit_exceeded_without_submission: self.time_limit_exceeded_without_submission,
             time_limit_ms: self.time_limit.map(DurationMs::as_millis),
             elapsed_at_submission_ms: self.elapsed_at_submission.map(DurationMs::as_millis),
             reviewed_by: &self.reviewed_by,
@@ -1680,16 +1685,35 @@ pub fn effective_gate_review(
     )
 }
 
-fn gate_review_by_id(
-    conn: &Connection,
-    id: &str,
-) -> RepoResult<Option<AttemptGateReviewRow>> {
+fn gate_review_by_id(conn: &Connection, id: &str) -> RepoResult<Option<AttemptGateReviewRow>> {
     query_opt(
         conn,
         &format!("SELECT {GATE_REVIEW_COLUMNS} FROM attempt_gate_reviews WHERE id = ?1"),
         &[&id],
         map_gate_review,
     )
+}
+
+/// Review recorded by this particular decision. Legacy decisions have no binding.
+/// A later review of the attempt cannot supply or replace this evidence.
+pub fn gate_review_for_decision(
+    conn: &Connection,
+    decision: &GradeDecisionRow,
+) -> RepoResult<Option<AttemptGateReviewRow>> {
+    if decision.gate_review_id.is_none() && decision.gate_review_sha256.is_none() {
+        return Ok(None);
+    }
+    let review = match &decision.gate_review_id {
+        Some(id) => gate_review_by_id(conn, id)?,
+        None => None,
+    };
+    review
+        .filter(|r| r.matches_decision(decision))
+        .map(Some)
+        .ok_or_else(|| {
+            StorageError::RowDecode("final grade's gate review binding is invalid".to_string())
+                .into()
+        })
 }
 
 /// Reliability class of a grade decision (`grade_decisions.reliability_class`,
@@ -1853,21 +1877,15 @@ pub fn append_grade_decision(conn: &Connection, row: &GradeDecisionRow) -> RepoR
             "final grade decision requires a gate review".to_string(),
         )));
     }
-    if let (Some(id), Some(expected_sha256)) =
-        (row.gate_review_id.as_deref(), row.gate_review_sha256.as_deref())
-    {
+    if let Some(id) = row.gate_review_id.as_deref() {
         let review = gate_review_by_id(conn, id)?.ok_or_else(|| {
             RepoError::Storage(StorageError::InvalidInput(
                 "grade decision gate review does not exist".to_string(),
             ))
         })?;
-        if review.attempt_id != row.attempt_id
-            || review.reviewed_by != row.decided_by
-            || review.record_sha256 != expected_sha256
-        {
+        if !review.matches_decision(row) {
             return Err(RepoError::Storage(StorageError::InvalidInput(
-                "grade decision gate review does not match attempt, reviewer, and hash"
-                    .to_string(),
+                "grade decision gate review does not match attempt, reviewer, and hash".to_string(),
             )));
         }
         if effective_gate_review(conn, &row.attempt_id)?
@@ -2694,6 +2712,17 @@ mod tests {
             "UPDATE grade_decisions SET reliability_class = 'EXTERNAL_REVIEW' WHERE id = 'gd-1'",
         );
         assert_immutable(conn, "DELETE FROM grade_decisions WHERE id = 'gd-1'");
+
+        let mut damaged = row.clone();
+        damaged.gate_review_sha256 = Some("0".repeat(64));
+        assert!(matches!(
+            gate_review_for_decision(conn, &damaged),
+            Err(RepoError::Storage(StorageError::RowDecode(_)))
+        ));
+        damaged.gate_review_sha256 = None;
+        assert!(gate_review_for_decision(conn, &damaged).is_err());
+        damaged.gate_review_id = None;
+        assert!(gate_review_for_decision(conn, &damaged).unwrap().is_none());
 
         // A later gate review makes the earlier review stale for any new decision.
         let review2 = AttemptGateReviewRow::new(

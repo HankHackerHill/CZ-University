@@ -467,13 +467,14 @@ fn checked_import(req: &ImportRequest) -> Result<PreparedImport, CZError> {
 }
 
 fn version_id(manifest: &Manifest) -> Result<CurriculumVersionId, CZError> {
-    CurriculumVersionId::parse(&format!("{}:{}", manifest.curriculum_id, manifest.version))
-        .map_err(|_| {
+    CurriculumVersionId::parse(&format!("{}:{}", manifest.curriculum_id, manifest.version)).map_err(
+        |_| {
             CZError::invalid_input(
                 "curriculum.version_id_invalid",
                 "curriculum id and version do not form a valid version id",
             )
-        })
+        },
+    )
 }
 
 fn approval_context(prepared: &PreparedImport) -> Result<Value, CZError> {
@@ -495,20 +496,15 @@ fn prepared_from_approval(
             "this older approval has no staged curriculum preview; request a new import approval",
         )
     })?;
-    let staged: CurriculumImportContext = serde_json::from_value(context.value.clone()).map_err(
-        |_| {
+    let staged: CurriculumImportContext =
+        serde_json::from_value(context.value.clone()).map_err(|_| {
             CZError::data_corruption(
                 "curriculum.import_preview_unreadable",
                 "the staged curriculum approval context cannot be read",
             )
-        },
-    )?;
-    let context_digest =
-        pipeline::parameters_digest(key, "curriculum.import", &context.value)?;
-    if !cz_policy::binding::ct_str_eq(
-        &context_digest,
-        &row.operation.parameters_sha256,
-    ) {
+        })?;
+    let context_digest = pipeline::parameters_digest(key, "curriculum.import", &context.value)?;
+    if !cz_policy::binding::ct_str_eq(&context_digest, &row.operation.parameters_sha256) {
         return Err(CZError::data_corruption(
             "curriculum.import_preview_digest_mismatch",
             "the staged curriculum does not match the approved operation digest",
@@ -566,7 +562,11 @@ pub(crate) fn import_approval_preview(
             format!("Manifest SHA-256: {}", prepared.checksum.as_str()),
             format!(
                 "Matches the curriculum shipped with this app: {}",
-                if prepared.matches_shipped { "yes" } else { "no" }
+                if prepared.matches_shipped {
+                    "yes"
+                } else {
+                    "no"
+                }
             ),
         ],
     })
@@ -580,27 +580,32 @@ pub fn import(
     payload: &Value,
 ) -> Result<CommandOutcome<Value>, CZError> {
     let req: ImportRequest = decode(payload)?;
-    // Full validation happens before policy, and this normalized representation is staged with
-    // the approval request. The approved retry inserts from that stored representation rather
-    // than trusting a second webview copy of the manifest.
-    let prepared = checked_import(&req)?;
-    let version_id = version_id(&prepared.manifest)?;
-    let staged_context = approval_context(&prepared)?;
-    let resource = ResourceRef::new(ResourceKind::CurriculumVersion, version_id.as_str());
-    let facts_id = version_id.clone();
+    // Bind a valid import to its normalized, backend-staged representation. A semantic
+    // validation failure still travels through the ordinary facts phase, where the
+    // pipeline audits the refusal without storing a manifest or requesting approval.
+    let staged = checked_import(&req).and_then(|prepared| {
+        Ok((
+            version_id(&prepared.manifest)?,
+            approval_context(&prepared)?,
+        ))
+    });
+    let (subject, parameters) = match &staged {
+        Ok((id, context)) => (id.as_str(), context),
+        Err(_) => ("unparsed-manifest", payload),
+    };
+    let resource = ResourceRef::new(ResourceKind::CurriculumVersion, subject);
     pipeline::execute_with_approval_context(
         ctx,
         meta,
         Command {
             spec,
             resource: &resource,
-            // The operation digest binds the exact normalized bytes that are staged, previewed
-            // and inserted. The untrusted payload was fully decoded and validated above.
-            payload: &staged_context,
+            payload: parameters,
         },
-        &staged_context,
+        parameters,
         |conn, _| {
-            if repo::get_version(conn, &facts_id)?.is_some() {
+            let (id, _) = staged.as_ref().map_err(Clone::clone)?;
+            if repo::get_version(conn, id)?.is_some() {
                 return Err(CZError::conflict(
                     "curriculum.version_exists",
                     "this curriculum version is already imported; publish a new version",
@@ -619,17 +624,14 @@ pub fn import(
                     "curriculum import requires its staged approval",
                 )
             })?;
-            let approval = cz_storage::approvals_store::get_request(
-                env.conn,
-                &approval_id.approval_id,
-            )?
-            .ok_or_else(|| {
-                CZError::data_corruption(
-                    "curriculum.import_approval_missing",
-                    "the consumed curriculum import approval is missing",
-                )
-            })?;
-            let staged = prepared_from_approval(&approval, &env.svc.binding_key)?;
+            let approval = env.staged_request.as_ref()
+                .filter(|row| row.id == approval_id.approval_id)
+                .ok_or_else(|| CZError::precondition_failed(
+                    "curriculum.import_preview_missing",
+                    "the consumed approval has no staged curriculum preview; request a new import approval",
+                ))?;
+            let staged = prepared_from_approval(approval, &env.svc.binding_key)?;
+            let version_id = version_id(&staged.manifest)?;
             repo::insert_version(
                 env.conn,
                 &NewCurriculumVersion {

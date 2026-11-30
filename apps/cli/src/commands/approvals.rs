@@ -35,12 +35,27 @@ pub fn reject(
 }
 
 /// `approvals.list`, optionally filtered by state.
-pub fn list(boot: &BootOptions, state: Option<&str>) -> Result<Value, CliError> {
+pub fn list(
+    boot: &BootOptions,
+    state: Option<&str>,
+    limit: Option<u16>,
+    cursor: Option<&str>,
+    approval_id: Option<&str>,
+) -> Result<Value, CliError> {
     let booted = bootstrap::open(boot)?;
     let mut client = Client::new(booted.ctx);
-    let payload = match state {
-        Some(s) => json!({ "state": s }),
-        None => json!({}),
-    };
+    let mut payload = json!({});
+    if let Some(value) = state {
+        payload["state"] = json!(value);
+    }
+    if let Some(value) = limit {
+        payload["limit"] = json!(value);
+    }
+    if let Some(value) = cursor {
+        payload["cursor"] = json!(value);
+    }
+    if let Some(value) = approval_id {
+        payload["approval_id"] = json!(value);
+    }
     Ok(client.call("approvals.list", payload)?)
 }

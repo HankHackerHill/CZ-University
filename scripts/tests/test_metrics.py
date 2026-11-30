@@ -239,6 +239,15 @@ class FixtureTree(unittest.TestCase):
         self.write("crates/cz-app/src/ops.rs", ops)
         self.assertCrossCheckFails("operations.parse")
 
+    def test_local_cargo_patch_is_distinguished_from_unbuilt_rust(self) -> None:
+        self.write("Cargo.toml", FIXTURE["Cargo.toml"] + '\n[patch.crates-io]\nlib = {path = "vendor/lib"}\n')
+        self.write("vendor/lib/src/lib.rs", "pub fn downstream() {}\n")
+        proc = run_gen(self.root, "--write")
+        self.assertEqual(proc.returncode, 0, output(proc))
+        result = (self.root / OUTPUT).read_text()
+        self.assertIn("Local dependency patch excluded from workspace-member counts: `vendor/lib/`", result)
+        self.assertNotIn("- `vendor/lib/src/lib.rs`", result)
+
     def test_missing_registry_is_an_environment_error(self) -> None:
         (self.root / "crates/cz-app/src/ops.rs").unlink()
         proc = run_gen(self.root)

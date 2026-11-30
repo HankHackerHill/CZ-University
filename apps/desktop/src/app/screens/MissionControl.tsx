@@ -264,7 +264,7 @@ export function MissionControl() {
           ) : (
             <Stat
               label="Waiting for you"
-              value={approvals.data.approvals.length}
+              value={approvals.data.next_cursor === undefined ? approvals.data.approvals.length : `${approvals.data.approvals.length}+`}
               standing={approvals.data.approvals.length > 0 ? 'doubt' : 'posted'}
               foot={approvals.data.approvals.length === 1 ? 'approval to decide' : 'approvals to decide'}
             />

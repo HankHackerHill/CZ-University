@@ -48,7 +48,7 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
 
   const refreshApproval = useCallback(
     async (approvalId: string): Promise<void> => {
-      const list = await client.invoke('approvals.list', {});
+      const list = await client.invoke('approvals.list', { approval_id: approvalId });
       if (isCZError(list)) {
         setError(list);
         return;

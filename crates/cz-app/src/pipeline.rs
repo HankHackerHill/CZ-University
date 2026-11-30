@@ -424,6 +424,8 @@ pub struct Env<'a> {
     pub now: UtcMillis,
     /// The approval spent by this command, if any.
     pub consumed: Option<ConsumedApproval>,
+    /// Exact staged bytes read before consuming the bound approval in this transaction.
+    pub(crate) staged_request: Option<approvals_store::ApprovalRequestRow>,
 }
 
 impl std::fmt::Debug for Env<'_> {
@@ -733,6 +735,7 @@ where
         meta,
         now,
         consumed: None,
+        staged_request: None,
     };
     let mutation = handler(&mut env)?;
     schemas::validate_response(cmd.spec.name, &mutation.result)?;
@@ -913,13 +916,8 @@ where
             // operation. The provisional record omits the approval id from its request digest;
             // only the exact id returned by that record may continue under the same key.
             let resumed = if let Some(approval_id) = &meta.approval_id {
-                let initial_hash = request_digest_with_approval(
-                    &svc.binding_key,
-                    meta,
-                    cmd,
-                    None,
-                )
-                .map_err(Refusal::not_evaluated)?;
+                let initial_hash = request_digest_with_approval(&svc.binding_key, meta, cmd, None)
+                    .map_err(Refusal::not_evaluated)?;
                 if stored_request_sha256 == initial_hash {
                     let stored = idempotency::lookup(&tx, &meta.actor.id, &meta.idempotency_key)
                         .map_err(|e| Refusal::not_evaluated(e.into()))?
@@ -984,6 +982,7 @@ where
     let bound_revision = found.current_revision.or(meta.expected_revision);
 
     // Steps 3–4: policy and approval consumption.
+    let mut staged_request = None;
     let (record, consumed) = match &meta.approval_id {
         None => {
             let evaluation = svc.policy.evaluate(&meta.actor, op, &found.context);
@@ -1119,6 +1118,7 @@ where
                             )
                         })?;
                     }
+                    staged_request = stored.filter(|r| r.context.is_some());
                     (authorized.evaluation.record, authorized.consumed)
                 }
                 Err(e) => {
@@ -1178,6 +1178,7 @@ where
         meta,
         now,
         consumed,
+        staged_request,
     };
     let mut mutation = match handler(&mut env) {
         Ok(m) => m,
@@ -1424,7 +1425,7 @@ fn record_refusal(
 ) -> CZError {
     let AppContext { db, svc } = ctx;
     let operator = svc.operator.clone();
-    let result = (|| -> Result<(), CZError> {
+    let result = (|| -> Result<bool, CZError> {
         let tx = db.begin_immediate()?;
         if refusal.expire_approvals {
             approvals_store::expire_due(&tx, now)?;
@@ -1433,6 +1434,10 @@ fn record_refusal(
             }
         }
         if let Some(request) = &refusal.new_approval {
+            if !approvals_store::has_admission_capacity(&tx, &request.requested_by.id, now)? {
+                return Ok(false);
+            }
+            approvals_store::expire_staged_previews(&tx, now)?;
             approvals_store::insert_request_with_context(
                 &tx,
                 &NewApprovalRequest {
@@ -1478,7 +1483,7 @@ fn record_refusal(
         }
         tx.commit().map_err(storage_err)?;
         svc.note_audit(audit.audit_ref);
-        Ok(())
+        Ok(true)
     })();
     // Keep the ledger equal to the database after the rollback/refusal.
     if cmd.resource.kind == cz_domain::ResourceKind::Approval {
@@ -1494,7 +1499,11 @@ fn record_refusal(
         }
     }
     match result {
-        Ok(()) => {
+        Ok(false) => CZError::resource_unavailable(
+            "approval.queue_full",
+            "the approval request limit was reached; resolve an outstanding request or retry later",
+        ),
+        Ok(true) => {
             if let Some(request) = refusal.new_approval {
                 if let Err(e) = svc.approvals.insert_pending(request) {
                     tracing::error!(code = %e.code, "approval ledger insert failed");

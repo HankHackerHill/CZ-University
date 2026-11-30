@@ -40,8 +40,6 @@ use std::path::{Path, PathBuf};
 
 /// Every prior schema version that exercises at least one forward migration. Fresh/current schema
 /// creation is covered by the storage schema tests and needs no committed upgrade fixture.
-/// Every earlier schema version a database can have been written at. The current schema has no
-/// older-build fixture yet and needs no upgrade path; it becomes part of this range next time.
 fn versions() -> std::ops::Range<u32> {
     1..CURRENT_SCHEMA_VERSION
 }
@@ -193,6 +191,49 @@ fn every_stored_fixture_opens_under_this_build_migrated_with_its_data_its_chain_
     for version in versions() {
         upgrade(version);
     }
+}
+
+#[test]
+fn recovery_backs_up_and_migrates_the_premerge_assessment_v16() {
+    let dir = DataDir::new();
+    {
+        let mut conn = Connection::open(dir.live()).unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        Migrator::new("old-build", cz_domain::UtcMillis::from_millis(T0))
+            .migrate_up_to(&mut conn, 15)
+            .unwrap();
+        conn.execute_batch(include_str!(
+            "../../cz-storage/src/migrations/0016_assessment_gate_records.sql"
+        ))
+        .unwrap();
+        conn.execute_batch(
+            "INSERT INTO schema_migrations (version, name, sha256, applied_at, app_version)
+             VALUES (16,'0016_assessment_gate_records','0e47e1c716969a4ca30db37c6def739f689024b7e90637b415849036f8ff3014',100,'old-build')",
+        )
+        .unwrap();
+    }
+    let db = cz_storage::Database::open(dir.live(), cz_app::database_options("new-build")).unwrap();
+    let mut h = Harness::with_database(db, dir.configure()).unwrap();
+    let report = h.ctx().recovery_report().clone();
+    assert!(report.migration_blocked_reason.is_none(), "{report:?}");
+    assert_eq!(
+        report.migrated,
+        (17..=CURRENT_SCHEMA_VERSION).collect::<Vec<_>>()
+    );
+    assert!(report.pending_migrations.is_empty());
+    let backup_id = report.pre_migration_backup.unwrap();
+    // The snapshot must verify against the gate-first v16 reference after the live DB advances.
+    let backup = cz_storage::backup::read_manifest(h.conn(), &backup_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(backup.manifest.schema_version, 16);
+    assert_eq!(backup.manifest.state, BackupState::Checked);
+    assert!(backup.manifest.verification.as_ref().unwrap().ok());
+    assert_eq!(
+        Migrator::applied(h.conn()).unwrap()[16].name,
+        "0017_approval_context"
+    );
+    h.call("notes.create", json!({ "title": "after recovery", "body_markdown": "ok", "classification": "PRIVATE", "domain": "LEARNING" })).unwrap();
 }
 
 fn upgrade(version: u32) {

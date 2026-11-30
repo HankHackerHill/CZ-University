@@ -10,6 +10,7 @@ The workspace manifests currently declare `Apache-2.0` as a **PROPOSED** placeho
 |---|---|---|---|
 | Rust toolchain | 1.97.0 | MIT OR Apache-2.0 | build |
 | tauri / tauri-build | 2.12.5 / 2.7.4 | Apache-2.0 OR MIT | desktop shell (not compiled in the sandbox) |
+| wry (local GTK ingress patch) | 0.57.1 | Apache-2.0 OR MIT | Native Linux WebView. Original license texts and package provenance ship in [the vendor directory](apps/desktop/vendor/wry/PATCH.md). The Linux invoke script adapts the pinned Tauri transport under the same dual license. |
 | rusqlite (+ bundled SQLite) | 0.41.1 | MIT (SQLite: public domain) | storage, Online Backup API |
 | serde / serde_json | 1.x | MIT OR Apache-2.0 | serialization |
 | thiserror | 2.x | MIT OR Apache-2.0 | errors |

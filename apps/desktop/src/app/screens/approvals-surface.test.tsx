@@ -87,6 +87,27 @@ describe('Approvals/Audit requests', () => {
     expect(within(screen.getByRole('region', { name: 'Decided' })).getByText('No decided requests yet')).toBeInTheDocument();
   });
 
+  it('pages through requests without accumulating rows and returns to the inbox', async () => {
+    const harness = createInterceptHarness(async (op, payload, next) => {
+      if (op !== 'approvals.list') return next();
+      const request = payload as { cursor?: string };
+      const outcome = await next() as { result?: ResponseOf<'approvals.list'> };
+      if (request.cursor !== undefined) return { ...outcome, result: { approvals: [] } };
+      const approvals = outcome.result?.approvals ?? [];
+      return { ...outcome, result: { approvals, next_cursor: approvals[0]?.approval_id } };
+    });
+    await pendingApproval(harness);
+    renderWithIpc(<ApprovalsAudit />, harness);
+    expect(await screen.findByTestId('approval-card')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Older requests' }));
+    expect(await screen.findByText('No waiting requests on this page.')).toBeInTheDocument();
+    expect(screen.queryByTestId('approval-card')).toBeNull();
+    expect(harness.calls.some((c) => c.op === 'approvals.list' && typeof (c.payload as {cursor?: string}).cursor === 'string')).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Waiting requests only' }));
+    expect(await screen.findByTestId('approval-card')).toBeInTheDocument();
+    expect(harness.calls.filter((c) => c.op === 'approvals.list').at(-1)?.payload).toEqual({ state: 'PENDING' });
+  });
+
   it('a granted approval leaves the vouchers, is listed under Decided with what it covered, and a receipt says so', async () => {
     const harness = createInterceptHarness((_op, _payload, next) => next());
     await pendingApproval(harness);
@@ -97,7 +118,7 @@ describe('Approvals/Audit requests', () => {
     const fingerprint = within(card).getByTestId('approval-hash').textContent;
     fireEvent.click(within(card).getByRole('button', { name: 'Approve' }));
 
-    expect(await screen.findByTestId('decision-receipt')).toHaveTextContent('Request approved: Make a grade final. It is listed under Decided.');
+    expect(await screen.findByTestId('decision-receipt')).toHaveTextContent('Request approved: Make a grade final. Its decision has been recorded.');
     // The page sent the decision for this request and nothing else.
     const sent = harness.calls.filter((c) => c.op === 'approvals.decide').map((c) => c.payload);
     expect(sent).toHaveLength(1);

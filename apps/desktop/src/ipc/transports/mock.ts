@@ -2144,16 +2144,28 @@ class MockState {
 
   private approvalsList(payload: unknown): ResponseOf<'approvals.list'> {
     const rec = asRecord(payload, 'approvals.list');
-    const only = optStr(rec, 'state', 'approvals.list');
-    for (const a of this.approvals.values()) {
-      this.expireIfDue(a);
+    const op = 'approvals.list';
+    const only = optStr(rec, 'state', op);
+    const id = optStr(rec, 'approval_id', op);
+    const cursor = optStr(rec, 'cursor', op);
+    const limit = optInt(rec, 'limit', op, 1) ?? 50;
+    if (limit > 100 || (id !== undefined && cursor !== undefined)) {
+      throw schemaViolation('payload', 'Invalid approval page request.');
     }
-    return {
-      approvals: [...this.approvals.values()]
-        .filter((a) => only === undefined || a.state === only)
-        .sort((a, b) => b.requested_at - a.requested_at)
-        .map((a) => ({ ...a })),
-    };
+    const anchor = cursor === undefined ? undefined : this.approvals.get(cursor);
+    if (cursor !== undefined && anchor === undefined) {
+      throw schemaViolation('cursor', 'Unknown approval page cursor.');
+    }
+    const newestFirst = (a: ApprovalRequest, b: ApprovalRequest) =>
+      b.requested_at - a.requested_at || compareIds(b.approval_id, a.approval_id);
+    const rows = [...this.approvals.values()].filter((a) => {
+      this.expireIfDue(a);
+      return (id === undefined || a.approval_id === id) && (only === undefined || a.state === only)
+        && (anchor === undefined || newestFirst(a, anchor) > 0);
+    }).sort(newestFirst);
+    const approvals = rows.slice(0, limit).map((a) => ({ ...a }));
+    const last = approvals.at(-1);
+    return last !== undefined && rows.length > limit ? { approvals, next_cursor: last.approval_id } : { approvals };
   }
 
   private approvalsDecide(payload: unknown, meta: CommandMeta): Handled<ApprovalRequest> {

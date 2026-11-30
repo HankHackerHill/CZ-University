@@ -283,6 +283,13 @@ impl Sim {
                     .push(format!("step {step}: {op} -> {}", e.code));
                 Ok(Outcome::NotRun)
             }
+            (Expect::Ok, Err(e)) if e.code == "idempotency.key_reused" => {
+                let halt = self.fail(op, &e.category_str(), &e.code, state_after);
+                self.failures.push(
+                    "hint: this simulation key was used for a different request in this data directory; use a fresh --data-dir".to_string(),
+                );
+                Err(halt)
+            }
             (Expect::Ok, Err(e)) => Err(self.fail(op, &e.category_str(), &e.code, state_after)),
             (Expect::Category(c), Ok(_)) => Err(self.fail(
                 op,

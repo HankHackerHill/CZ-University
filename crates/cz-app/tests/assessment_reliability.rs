@@ -287,9 +287,7 @@ fn adr0012_each_persisted_reviewer_gate_forces_a_final_fail() {
         let (attempt, _) = to_review(&mut h, &def, None);
         let mut payload = levels_payload(&attempt, [4; 6], "HUMAN_REVIEWER");
         payload["reviewer_gates"][field] = json!(true);
-        let graded = h
-            .call("assessment.grade_provisional", payload)
-            .unwrap();
+        let graded = h.call("assessment.grade_provisional", payload).unwrap();
         assert_eq!(graded["result"]["grade"]["pass"], false);
         assert!(graded["result"]["grade"]["gate_failures"]
             .as_array()
@@ -328,6 +326,69 @@ fn adr0012_each_persisted_reviewer_gate_forces_a_final_fail() {
 }
 
 #[test]
+fn final_grade_shows_only_the_evidence_bound_to_its_decision() {
+    let mut h = Harness::new();
+    let def = seed(&h, 1);
+    let (attempt, _) = to_review(&mut h, &def, None);
+    let graded = h
+        .call(
+            "assessment.grade_provisional",
+            levels_payload(&attempt, [4; 6], "HUMAN_REVIEWER"),
+        )
+        .unwrap();
+    let finalized = h.approved(
+        "assessment.approve_final",
+        json!({"attempt_id": attempt}),
+        &Opts::revision(graded["revision"].as_u64().unwrap()),
+    );
+    let original = &finalized["result"]["grade"];
+    assert_eq!(original["pass"], true);
+    assert_eq!(original["gate_review_recorded"], true);
+    assert_eq!(original["gate_failures"], json!([]));
+    assert_eq!(original["criteria"].as_array().unwrap().len(), 6);
+    let aid = AttemptId::parse(&attempt).unwrap();
+    let initial = assessment_repo::effective_gate_review(h.conn(), &aid)
+        .unwrap()
+        .unwrap();
+    let replacement = assessment_repo::AttemptGateReviewRow::new(
+        "new-review".into(),
+        aid.clone(),
+        true,
+        false,
+        false,
+        None,
+        None,
+        initial.reviewed_by,
+        h.now(),
+        Some(initial.id),
+    )
+    .unwrap();
+    assessment_repo::append_gate_review(h.conn(), &replacement).unwrap();
+    let listed = h.call("assessment.list", json!({})).unwrap();
+    assert_eq!(&listed["result"]["attempts"][0]["grade"], original);
+
+    // Independently superseding a critical criterion cannot retroactively make that
+    // failure appear on the old decision either.
+    let mut changed = assessment_repo::effective_criterion_results(h.conn(), &aid)
+        .unwrap()
+        .into_iter()
+        .find(|r| r.criterion_code == "scope_compliance_reporting")
+        .unwrap()
+        .row;
+    changed.supersedes = Some(changed.id.clone());
+    changed.id = "new-criterion".to_string();
+    changed.score = 0;
+    assessment_repo::append_criterion_result(h.conn(), &changed).unwrap();
+    let listed = h.call("assessment.list", json!({})).unwrap();
+    let grade = &listed["result"]["attempts"][0]["grade"];
+    assert_eq!(grade["total"], original["total"]);
+    assert_eq!(grade["pass"], true);
+    assert_eq!(grade["gate_review_recorded"], true);
+    assert_eq!(grade["gate_failures"], json!([]));
+    assert_eq!(grade["criteria"], json!([]));
+}
+
+#[test]
 fn adr0012_time_gate_uses_monotonic_session_snapshots() {
     let mut h = Harness::new();
     let def = seed_with_limit(&h, 1, Some(60_000));
@@ -343,10 +404,7 @@ fn adr0012_time_gate_uses_monotonic_session_snapshots() {
     h.call("session.start", json!({ "session_id": session }))
         .unwrap();
     let begun = h
-        .call(
-            "assessment.begin",
-            json!({ "assessment_id": def.as_str() }),
-        )
+        .call("assessment.begin", json!({ "assessment_id": def.as_str() }))
         .unwrap();
     let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
     // The wall clock does not move; only the injected monotonic source exceeds the limit.
@@ -414,10 +472,7 @@ fn adr0012_timed_submission_refuses_a_paused_or_replaced_interval() {
     h.call("session.start", json!({ "session_id": session }))
         .unwrap();
     let begun = h
-        .call(
-            "assessment.begin",
-            json!({ "assessment_id": def.as_str() }),
-        )
+        .call("assessment.begin", json!({ "assessment_id": def.as_str() }))
         .unwrap();
     let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
     h.advance(1_000);

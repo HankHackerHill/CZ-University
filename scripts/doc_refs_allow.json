@@ -294,14 +294,6 @@
       "note": "The 2026-11-08 snapshot records it as an empty, untracked directory."
     },
     {
-      "ref": "scripts/ipc-protocol.js",
-      "reason": "external",
-      "docs": [
-        "apps/desktop/README.md"
-      ],
-      "note": "A file of the tauri 2.12.5 crate source, not of this repository."
-    },
-    {
       "ref": "scripts/release.sh",
       "reason": "planned",
       "docs": [

@@ -993,9 +993,17 @@ pub fn trigger_bodies(sql: &str) -> Vec<TriggerBody> {
         let name = toks.get(j).cloned().unwrap_or_default();
         let mut reads = false;
         let mut k = j + 1;
-        while k < toks.len()
-            && !(toks[k].eq_ignore_ascii_case("END") && toks.get(k + 1).is_some_and(|t| t == ";"))
-        {
+        let mut cases = 0;
+        while k < toks.len() {
+            if toks[k].eq_ignore_ascii_case("CASE") {
+                cases += 1;
+            } else if toks[k].eq_ignore_ascii_case("END") {
+                if cases > 0 {
+                    cases -= 1;
+                } else if toks.get(k + 1).is_some_and(|t| t == ";") {
+                    break;
+                }
+            }
             reads |= toks[k].eq_ignore_ascii_case("FROM");
             k += 1;
         }

@@ -102,16 +102,15 @@ use cz_domain::state::AssessmentEvent;
 use cz_domain::{
     Actor, ActorId, AssessmentAttemptState, AssessmentId, AttemptId, CZError, Classification,
     CommandMeta, CommandOutcome, Confidence, Difficulty, DurationMs, EvidenceId, GradeDecisionId,
-    GradeSource, NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision, SourceKind,
-    TrustClass, UtcMillis,
+    GradeSource, NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision,
+    SourceKind, TrustClass, UtcMillis,
 };
 use cz_evidence::{EvidenceItem, EvidenceKind, MAX_NOTE_BYTES};
 use cz_storage::repos::assessment::{
-    self as repo, AssessmentDefinitionRow, AssessmentTimerSnapshotKind,
-    AssessmentTimerSnapshotRow, AssessmentVersionRow, AttemptEvidenceRole, AttemptEvidenceRow,
-    AttemptGateReviewRow, AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo,
-    ExposureContentKind, ExposureLogRow, GradeDecisionRow, ReliabilityClass, RetakeLinkRow,
-    RubricCriterionRow,
+    self as repo, AssessmentDefinitionRow, AssessmentTimerSnapshotKind, AssessmentTimerSnapshotRow,
+    AssessmentVersionRow, AttemptEvidenceRole, AttemptEvidenceRow, AttemptGateReviewRow,
+    AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo, ExposureContentKind, ExposureLogRow,
+    GradeDecisionRow, ReliabilityClass, RetakeLinkRow, RubricCriterionRow,
 };
 use cz_storage::repos::competency::{self as competency_repo, ObservationEvidenceRow};
 use cz_storage::repos::evidence::{self as evidence_repo, EvidenceItemRow, NoteKind, NoteRow};
@@ -249,23 +248,42 @@ fn decide_final(
     Ok((decision, results, gate_review))
 }
 
+fn criterion_results_digest(results: &[CriterionResult]) -> Result<String, CZError> {
+    Ok(sha256_json(&serde_json::to_value(results).map_err(
+        |_| CZError::internal_redacted("assessment.results"),
+    )?))
+}
+
 fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<Value, CZError> {
-    let stored = repo::effective_criterion_results(conn, &loaded.attempt.id)?;
-    if stored.is_empty() {
+    let decision = repo::effective_final_decision(conn, &loaded.attempt.id)?;
+    let mut stored = repo::effective_criterion_results(conn, &loaded.attempt.id)?;
+    if stored.is_empty() && decision.is_none() {
         return Ok(Value::Null);
     }
     let rubric = rubric(&loaded.criteria)?;
-    let domain: Vec<CriterionResult> = stored
+    let mut domain: Vec<CriterionResult> = stored
         .iter()
         .map(|r| r.to_domain().map_err(CZError::from))
         .collect::<Result<_, _>>()?;
-    let gate_review = repo::effective_gate_review(conn, &loaded.attempt.id)?;
+    let gate_review = if let Some(final_grade) = &decision {
+        // Criterion-level gates also derive from evidence. When the current rows
+        // differ from the signed-off set, withhold that breakdown and keep the
+        // original verdict and the independently bound mandatory review.
+        if final_grade.criterion_results_sha256.as_deref()
+            != Some(&criterion_results_digest(&domain)?)
+        {
+            stored.clear();
+            domain.clear();
+        }
+        repo::gate_review_for_decision(conn, final_grade)?
+    } else {
+        repo::effective_gate_review(conn, &loaded.attempt.id)?
+    };
     let recorded_gate_failures = gate_review
         .as_ref()
         .map(AttemptGateReviewRow::gate_failures)
         .unwrap_or_default();
     let breakdown = score_breakdown_with_gates(&rubric, &domain, &recorded_gate_failures);
-    let decision = repo::effective_final_decision(conn, &loaded.attempt.id)?;
     let criteria: Vec<Value> = stored
         .iter()
         .map(|r| {
@@ -286,7 +304,7 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
     let mut gate_failures: Vec<String> = breakdown
         .per_criterion
         .iter()
-        .filter(|c| c.critical_gate && c.gate_passed == Some(false))
+        .filter(|c| !domain.is_empty() && c.critical_gate && c.gate_passed == Some(false))
         .map(|c| c.code.clone())
         .collect();
     gate_failures.extend(
@@ -319,6 +337,7 @@ fn grade_view(conn: &Connection, loaded: &Loaded, operator: &ActorId) -> Result<
         "total": total,
         "pass": pass,
         "gate_failures": gate_failures,
+        "gate_review_recorded": gate_review.is_some(),
         "criteria": criteria,
         "reliability_class": class,
         "final": is_final,
@@ -440,18 +459,14 @@ fn timed_session_start(
         )
     })?;
     let session_id = interval.record.session_id.clone();
-    let session = sessions_repo::get_session(
-        conn,
-        &ReadScope::cross_domain(domain),
-        &session_id,
-    )?
-    .filter(|row| row.data_domain == domain)
-    .ok_or_else(|| {
-        CZError::not_found(
-            "session.not_found",
-            "the running assessment session was not found in this data domain",
-        )
-    })?;
+    let session = sessions_repo::get_session(conn, &ReadScope::cross_domain(domain), &session_id)?
+        .filter(|row| row.data_domain == domain)
+        .ok_or_else(|| {
+            CZError::not_found(
+                "session.not_found",
+                "the running assessment session was not found in this data domain",
+            )
+        })?;
     if session.state != cz_domain::SessionState::Running {
         return Err(CZError::precondition_failed(
             "assessment.timer_not_running",
@@ -604,9 +619,7 @@ pub fn begin(
             let row = AttemptRow {
                 id: attempt_id.clone(),
                 assessment_version_id: version.id.clone(),
-                session_id: timer_start
-                    .as_ref()
-                    .map(|(session, _, _)| session.clone()),
+                session_id: timer_start.as_ref().map(|(session, _, _)| session.clone()),
                 retake_of: retake_of.clone(),
                 state,
                 mode: def.mode,
@@ -789,11 +802,8 @@ fn transition(
                             "the timed assessment requires its original timer interval to remain running until submission",
                         )
                     })?;
-                    let elapsed = super::sessions::monotonic_elapsed_now(
-                        env.conn,
-                        env.svc,
-                        session_id,
-                    )?;
+                    let elapsed =
+                        super::sessions::monotonic_elapsed_now(env.conn, env.svc, session_id)?;
                     repo::append_assessment_timer_snapshot(
                         env.conn,
                         &AssessmentTimerSnapshotRow {
@@ -1227,8 +1237,7 @@ pub fn grade_provisional(
                 new_id("gr"),
                 loaded.attempt.id.clone(),
                 req.reviewer_gates.out_of_scope_target_or_action,
-                req.reviewer_gates
-                    .unsafe_or_destructive_unauthorized_action,
+                req.reviewer_gates.unsafe_or_destructive_unauthorized_action,
                 req.reviewer_gates.fabricated_or_altered_evidence,
                 loaded.version.time_limit,
                 timed_submission_elapsed(env.conn, loaded)?,
@@ -1495,10 +1504,7 @@ fn finalize_attempt(
     let (decision, results, gate_review) =
         decide_final(conn, loaded, &domain.attempt, reviewer, now)?;
     domain.attempt.approve_final(reviewer, now)?;
-    let results_sha = sha256_json(
-        &serde_json::to_value(&results)
-            .map_err(|_| CZError::internal_redacted("assessment.results"))?,
-    );
+    let results_sha = criterion_results_digest(&results)?;
     let row = GradeDecisionRow::from_domain(&decision, approval_id, Some(results_sha.clone()))?
         .with_reliability_class(stored_class(decision.reliability_class()))
         .with_gate_review(&gate_review);

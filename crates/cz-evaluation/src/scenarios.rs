@@ -836,11 +836,22 @@ pub fn a06_gated_operations_require_approval() -> Result<ScenarioReport, CZError
         );
         // Payloads carry generated ids, so the hash itself is not rendered
         // (the evidence document stays identical across runs).
-        let bound = cz_app::pipeline::parameters_digest(&h.binding_key(), op, &payload)
+        // The import binds the whole normalized seed, its provenance and its context kind.
+        // Compute the expected value from the fixture independently of the stored request.
+        let parameters = if op == "curriculum.import" {
+            json!({
+                "kind": "curriculum.import.v1",
+                "manifest": payload["manifest"],
+                "provenance": payload["provenance"],
+            })
+        } else {
+            payload
+        };
+        let bound = cz_app::pipeline::parameters_digest(&h.binding_key(), op, &parameters)
             .is_ok_and(|digest| stored["parameters_sha256"] == json!(digest));
         r.check_that(
             format!("{op}: request bound to the exact parameters"),
-            "stored parameters_sha256 == HMAC digest(operation, payload) under the binding key",
+            "stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters",
             if bound { "EQUAL" } else { "DIFFERENT" },
             bound,
         );

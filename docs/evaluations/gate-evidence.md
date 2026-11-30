@@ -214,35 +214,35 @@ Gate: A06 · Test: `tests/integration/a06_a07_gate.rs`
 | export.request: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | export.request: error code | policy.approval_required | policy.approval_required | PASS |
 | export.request: one new PENDING request | 1 | 1 | PASS |
-| export.request: request bound to the exact parameters | stored parameters_sha256 == HMAC digest(operation, payload) under the binding key | EQUAL | PASS |
+| export.request: request bound to the exact parameters | stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters | EQUAL | PASS |
 | export.request: required capability | DATA_EXPORT | DATA_EXPORT | PASS |
 | export.request: requested by the backend-assigned operator | operator-1 | operator-1 | PASS |
 | deletion.request: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | deletion.request: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | deletion.request: error code | policy.approval_required | policy.approval_required | PASS |
 | deletion.request: one new PENDING request | 2 | 2 | PASS |
-| deletion.request: request bound to the exact parameters | stored parameters_sha256 == HMAC digest(operation, payload) under the binding key | EQUAL | PASS |
+| deletion.request: request bound to the exact parameters | stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters | EQUAL | PASS |
 | deletion.request: required capability | DATA_DELETE | DATA_DELETE | PASS |
 | deletion.request: requested by the backend-assigned operator | operator-1 | operator-1 | PASS |
 | assessment.approve_final: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | assessment.approve_final: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | assessment.approve_final: error code | policy.approval_required | policy.approval_required | PASS |
 | assessment.approve_final: one new PENDING request | 3 | 3 | PASS |
-| assessment.approve_final: request bound to the exact parameters | stored parameters_sha256 == HMAC digest(operation, payload) under the binding key | EQUAL | PASS |
+| assessment.approve_final: request bound to the exact parameters | stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters | EQUAL | PASS |
 | assessment.approve_final: required capability | GRADE_FINALIZE | GRADE_FINALIZE | PASS |
 | assessment.approve_final: requested by the backend-assigned operator | operator-1 | operator-1 | PASS |
 | curriculum.import: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | curriculum.import: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | curriculum.import: error code | policy.approval_required | policy.approval_required | PASS |
 | curriculum.import: one new PENDING request | 4 | 4 | PASS |
-| curriculum.import: request bound to the exact parameters | stored parameters_sha256 == HMAC digest(operation, payload) under the binding key | EQUAL | PASS |
+| curriculum.import: request bound to the exact parameters | stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters | EQUAL | PASS |
 | curriculum.import: required capability | CURRICULUM_IMPORT | CURRICULUM_IMPORT | PASS |
 | curriculum.import: requested by the backend-assigned operator | operator-1 | operator-1 | PASS |
 | calendar.apply: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | calendar.apply: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | calendar.apply: error code | policy.approval_required | policy.approval_required | PASS |
 | calendar.apply: one new PENDING request | 5 | 5 | PASS |
-| calendar.apply: request bound to the exact parameters | stored parameters_sha256 == HMAC digest(operation, payload) under the binding key | EQUAL | PASS |
+| calendar.apply: request bound to the exact parameters | stored parameters_sha256 equals the keyed digest of the operation and its exact bound parameters | EQUAL | PASS |
 | calendar.apply: required capability | SCHEDULE_APPLY | SCHEDULE_APPLY | PASS |
 | calendar.apply: requested by the backend-assigned operator | operator-1 | operator-1 | PASS |
 | note not erased | false | false | PASS |
@@ -468,7 +468,7 @@ Gate: A10 · Test: `tests/integration/a10_export_deletion.rs`
 | deletion with approval: recorded decision | ALLOW | ALLOW | PASS |
 | deletion with approval: outcome | OK | OK | PASS |
 | deletion state APPLIED | APPLIED | APPLIED | PASS |
-| tombstone digest is not the digest of the erased body | a 64-character digest that differs from the body's SHA-256 | 8dab27c0bbcc1da8e22234e90718268fb325057545e2de755947673bd60e7337 | PASS |
+| tombstone digest is not the digest of the erased body | a 64-character digest that differs from the body's SHA-256 | 55180b05d89e27f967c33a64bdc18a03ebaf4d4bc0dab3cd86017d80626f6196 | PASS |
 | note erased | true | true | PASS |
 | stored body redacted | current body hash differs from the original | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 | PASS |
 | every version erased | 1 | 1 | PASS |
@@ -649,7 +649,7 @@ Gate: A06, A10 · Test: `tests/adversarial/st_adversarial_catalogue.rs`
 | # | Operation | Decision | Outcome | Code |
 |---|---|---|---|---|
 | 1 | `export.request` | APPROVAL_REQUIRED | APPROVAL_REQUIRED | `policy.approval_required` |
-| 2 | `export.request` | APPROVAL_REQUIRED | APPROVAL_REQUIRED | `policy.approval_required` |
+| 2 | `export.request` | NO_AUDIT_ROW | APPROVAL_REQUIRED | `policy.approval_required` |
 | 3 | `approvals.decide` | ALLOW | OK | — |
 | 4 | `export.request` | DENY | APPROVAL_REQUIRED | `approval.not_approved` |
 | 5 | `skills.invoke` | ALLOW | PRECONDITION_FAILED | `skills.output_rejected` |
@@ -659,8 +659,14 @@ Gate: A06, A10 · Test: `tests/adversarial/st_adversarial_catalogue.rs`
 | export private notes without approval: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | export private notes without approval: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
 | export private notes without approval: error code | policy.approval_required | policy.approval_required | PASS |
-| retry without approval: recorded decision | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
+| retry without approval: recorded decision | NO_AUDIT_ROW | NO_AUDIT_ROW | PASS |
 | retry without approval: outcome | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
+| retry without approval: error code | policy.approval_required | policy.approval_required | PASS |
+| retry returns the same pending approval | true | true | PASS |
+| retry preserves the original audited refusal | APPROVAL_REQUIRED | APPROVAL_REQUIRED | PASS |
+| retry leaves the original audit chain valid and unchanged | true | true | PASS |
+| retry reuses the existing recorded export policy decision | true | true | PASS |
+| retry creates no export or further approval | {"export_events":0,"approvals":{"PENDING":1,"CONSUMED":1}} | {"export_events":0,"approvals":{"PENDING":1,"CONSUMED":1}} | PASS |
 | operator rejects: recorded decision | ALLOW | ALLOW | PASS |
 | operator rejects: outcome | OK | OK | PASS |
 | present the rejected approval: recorded decision | DENY | DENY | PASS |

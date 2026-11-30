@@ -181,15 +181,28 @@ pub fn insert_request(
     conn: &Connection,
     req: &NewApprovalRequest,
 ) -> StorageResult<ApprovalRequestRow> {
-    insert_request_with_context(conn, req, None)
+    insert_request_metadata(conn, req)?;
+    get_request_metadata(conn, &req.id)?.ok_or(StorageError::NotFound("approval request"))
 }
 
-/// Insert a `PENDING` request with immutable backend-derived context.
+/// Stage the exact preview in the same transaction as its immutable request.
 pub fn insert_request_with_context(
-    conn: &Connection,
+    tx: &rusqlite::Transaction<'_>,
     req: &NewApprovalRequest,
     context: Option<&Value>,
 ) -> StorageResult<ApprovalRequestRow> {
+    let staged = context_json(req, context)?;
+    insert_request_metadata(tx, req)?;
+    if let Some(staged) = staged {
+        tx.execute(
+            "INSERT INTO approval_staging(approval_id, context_json) VALUES (?1, ?2)",
+            params![req.id.as_str(), staged],
+        )?;
+    }
+    get_request(tx, &req.id)?.ok_or(StorageError::NotFound("approval request"))
+}
+
+fn insert_request_metadata(conn: &Connection, req: &NewApprovalRequest) -> StorageResult<()> {
     require_sha256("parameters_sha256", &req.operation.parameters_sha256)?;
     if req.expires_at <= req.requested_at {
         return Err(StorageError::InvalidInput(
@@ -199,8 +212,8 @@ pub fn insert_request_with_context(
     conn.execute(
         "INSERT INTO approval_requests (id, operation_json, action, parameters_sha256, resource_kind, resource_id, scope_domain,
             scope_mode, required_capability, state, requested_by, requested_at, expires_at, expected_revision, binding_mac,
-            decided_by, decided_at, consumed_at, revision, created_at, updated_at, context_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10, ?11, ?12, ?13, NULL, NULL, NULL, NULL, 1, ?11, ?11, ?14)",
+            decided_by, decided_at, consumed_at, revision, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10, ?11, ?12, ?13, NULL, NULL, NULL, NULL, 1, ?11, ?11)",
         params![
             req.id.as_str(),
             operation_json(&req.operation)?,
@@ -215,10 +228,9 @@ pub fn insert_request_with_context(
             req.requested_at.as_millis(),
             req.expires_at.as_millis(),
             req.expected_revision.map(|r| r.get() as i64),
-            context_json(req, context)?,
         ],
     )?;
-    get_request(conn, &req.id)?.ok_or(StorageError::NotFound("approval request"))
+    Ok(())
 }
 
 /// Read a request.
@@ -226,30 +238,62 @@ pub fn get_request(
     conn: &Connection,
     id: &ApprovalId,
 ) -> StorageResult<Option<ApprovalRequestRow>> {
+    request_by_id(conn, id, true)
+}
+
+/// Read only the governance fields needed to list or cache an approval.
+pub fn get_request_metadata(
+    conn: &Connection,
+    id: &ApprovalId,
+) -> StorageResult<Option<ApprovalRequestRow>> {
+    request_by_id(conn, id, false)
+}
+
+fn request_by_id(
+    conn: &Connection,
+    id: &ApprovalId,
+    with_context: bool,
+) -> StorageResult<Option<ApprovalRequestRow>> {
+    let context_column = if !with_context {
+        "NULL"
+    } else if crate::migrations::Migrator::schema_version(conn)? >= 18 {
+        "COALESCE((SELECT s.context_json FROM approval_staging s WHERE s.approval_id = approval_requests.id), context_json)"
+    } else {
+        // A read-only installation can still be awaiting a migration backup.
+        // One of the two historical v16 schemas had no approval context.
+        let history = crate::migrations::Migrator::applied(conn)?;
+        if history.iter().any(|m| {
+            matches!(
+                m.name.as_str(),
+                "0016_approval_context" | "0017_approval_context"
+            )
+        }) {
+            "context_json"
+        } else {
+            "NULL"
+        }
+    };
+    let sql = format!("SELECT operation_json, required_capability, state, requested_by, requested_at, expires_at,
+                       expected_revision, binding_mac, decided_by, decided_at, consumed_at, revision, {context_column}
+                       FROM approval_requests WHERE id = ?1");
     let row = conn
-        .query_row(
-            "SELECT operation_json, required_capability, state, requested_by, requested_at, expires_at, expected_revision,
-                    binding_mac, decided_by, decided_at, consumed_at, revision, context_json
-             FROM approval_requests WHERE id = ?1",
-            params![id.as_str()],
-            |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, Option<String>>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, String>(3)?,
-                    r.get::<_, i64>(4)?,
-                    r.get::<_, i64>(5)?,
-                    r.get::<_, Option<i64>>(6)?,
-                    r.get::<_, Option<String>>(7)?,
-                    r.get::<_, Option<String>>(8)?,
-                    r.get::<_, Option<i64>>(9)?,
-                    r.get::<_, Option<i64>>(10)?,
-                    r.get::<_, i64>(11)?,
-                    r.get::<_, Option<String>>(12)?,
-                ))
-            },
-        )
+        .query_row(&sql, params![id.as_str()], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<String>>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, i64>(4)?,
+                r.get::<_, i64>(5)?,
+                r.get::<_, Option<i64>>(6)?,
+                r.get::<_, Option<String>>(7)?,
+                r.get::<_, Option<String>>(8)?,
+                r.get::<_, Option<i64>>(9)?,
+                r.get::<_, Option<i64>>(10)?,
+                r.get::<_, i64>(11)?,
+                r.get::<_, Option<String>>(12)?,
+            ))
+        })
         .optional()?;
     let Some((
         operation_json,
@@ -308,6 +352,173 @@ pub fn get_request(
     }))
 }
 
+/// Maximum number of outstanding approvals in the local database.
+pub const MAX_OPEN_APPROVALS: usize = 256;
+/// Maximum number of outstanding approvals for one backend-assigned requester.
+pub const MAX_ACTOR_OPEN_APPROVALS: usize = 32;
+
+/// Check inside the admission writer transaction. Also bound the rate at which
+/// short-lived or promptly decided requests can add immutable evidence.
+pub fn has_admission_capacity(
+    conn: &Connection,
+    actor: &ActorId,
+    now: UtcMillis,
+) -> StorageResult<bool> {
+    let since = now.as_millis().saturating_sub(86_400_000);
+    let full: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM approval_requests WHERE requested_by=?1 AND state IN ('PENDING','APPROVED') AND expires_at>?2 LIMIT 1 OFFSET ?3)
+             OR EXISTS(SELECT 1 FROM approval_requests WHERE state IN ('PENDING','APPROVED') AND expires_at>?2 LIMIT 1 OFFSET ?4)
+             OR EXISTS(SELECT 1 FROM approval_requests WHERE requested_by=?1 AND requested_at>?5 LIMIT 1 OFFSET 127)
+             OR EXISTS(SELECT 1 FROM approval_requests WHERE requested_at>?5 LIMIT 1 OFFSET 511)",
+        params![actor.as_str(), now.as_millis(), MAX_ACTOR_OPEN_APPROVALS as i64 - 1, MAX_OPEN_APPROVALS as i64 - 1, since],
+        |r| r.get(0)
+    )?;
+    Ok(!full)
+}
+
+/// Retire expired transient previews during admission even in a long-running
+/// process. Terminal triggers release their staging in the same transaction.
+pub fn expire_staged_previews(conn: &Connection, now: UtcMillis) -> StorageResult<()> {
+    conn.execute(
+        "UPDATE approval_requests SET state='EXPIRED', revision=revision+1, updated_at=?1
+         WHERE id IN (
+             SELECT r.id FROM approval_staging AS s JOIN approval_requests AS r ON r.id=s.approval_id
+             WHERE r.state IN ('PENDING','APPROVED') AND r.expires_at<=?1 LIMIT ?2
+         )",
+        params![now.as_millis(), MAX_OPEN_APPROVALS as i64],
+    )?;
+    Ok(())
+}
+
+/// Read at most the cache capacity from a legacy or current database.
+pub fn open_for_cache(conn: &Connection) -> StorageResult<Vec<ApprovalRequestRow>> {
+    let mut stmt = conn.prepare("SELECT id FROM approval_requests WHERE state IN ('PENDING','APPROVED') ORDER BY requested_at DESC, id DESC LIMIT ?1")?;
+    let ids = stmt.query_map([MAX_OPEN_APPROVALS as i64], |r| r.get::<_, String>(0))?;
+    read_metadata_rows(conn, ids.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+fn read_metadata_rows(
+    conn: &Connection,
+    ids: Vec<String>,
+) -> StorageResult<Vec<ApprovalRequestRow>> {
+    ids.into_iter()
+        .map(|s| {
+            get_request_metadata(conn, &parse_id(&s)?)?
+                .ok_or(StorageError::NotFound("approval request"))
+        })
+        .collect()
+}
+
+/// Count effective pending requests without loading staged material or records.
+pub fn pending_count(conn: &Connection, now: UtcMillis) -> StorageResult<i64> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM approval_requests WHERE state='PENDING' AND expires_at>?1",
+        [now.as_millis()],
+        |r| r.get(0),
+    )?)
+}
+
+/// Select a bounded newest-first page. The cursor is the last ID returned,
+/// whose immutable ordering tuple distinguishes requests at the same instant.
+pub fn request_page(
+    conn: &Connection,
+    state: Option<ApprovalState>,
+    now: UtcMillis,
+    cursor: Option<&ApprovalId>,
+    limit: usize,
+) -> StorageResult<(Vec<ApprovalRequestRow>, Option<ApprovalId>)> {
+    if !(1..=100).contains(&limit) {
+        return Err(StorageError::InvalidInput("approval page size".into()));
+    }
+    let before = if let Some(id) = cursor {
+        Some(
+            conn.query_row(
+                "SELECT requested_at FROM approval_requests WHERE id=?1",
+                [id.as_str()],
+                |r| r.get::<_, i64>(0),
+            )
+            .optional()?
+            .ok_or(StorageError::NotFound("approval cursor"))?,
+        )
+    } else {
+        None
+    };
+    // Filter by physical state before limiting. In particular, never sort the entire
+    // immutable EXPIRED history alongside overdue PENDING/APPROVED rows. Each arm
+    // contributes at most limit+1 rows to the merge.
+    let ordered = |columns: &str, predicate: Option<&str>| {
+        let mut predicates = Vec::new();
+        if let Some(predicate) = predicate {
+            predicates.push(predicate);
+        }
+        if before.is_some() {
+            predicates.push("(requested_at,id) < (:at,:id)");
+        }
+        let filter = if predicates.is_empty() {
+            String::new()
+        } else {
+            format!("WHERE {} ", predicates.join(" AND "))
+        };
+        format!("SELECT {columns} FROM approval_requests {filter}ORDER BY requested_at DESC,id DESC LIMIT :lim")
+    };
+    let query = if state.is_none() && before.is_none() {
+        "SELECT id FROM approval_requests ORDER BY requested_at DESC,id DESC LIMIT :lim".to_owned()
+    } else if state == Some(ApprovalState::Expired) {
+        let arms: Vec<_> = [
+            "state='EXPIRED'",
+            "state='PENDING' AND expires_at<=:now",
+            "state='APPROVED' AND expires_at<=:now",
+        ]
+        .into_iter()
+        .map(|predicate| {
+            let inner = ordered("id,requested_at", Some(predicate));
+            format!("SELECT id,requested_at FROM ({inner})")
+        })
+        .collect();
+        format!(
+            "{} ORDER BY requested_at DESC,id DESC LIMIT :lim",
+            arms.join(" UNION ALL ")
+        )
+    } else {
+        let predicate = match state {
+            Some(ApprovalState::Pending) => Some("state='PENDING' AND expires_at>:now"),
+            Some(ApprovalState::Approved) => Some("state='APPROVED' AND expires_at>:now"),
+            Some(ApprovalState::Consumed) => Some("state='CONSUMED'"),
+            Some(ApprovalState::Rejected) => Some("state='REJECTED'"),
+            Some(ApprovalState::Revoked) => Some("state='REVOKED'"),
+            _ => None,
+        };
+        ordered("id", predicate)
+    };
+    let mut args: Vec<(&str, &dyn rusqlite::types::ToSql)> = Vec::new();
+    let limit_with_probe = (limit + 1) as i64;
+    let now_ms = now.as_millis();
+    let id = cursor.map(ApprovalId::as_str);
+    if let Some(ref at) = before {
+        args.push((":at", at));
+        args.push((":id", &id));
+    }
+    if matches!(
+        state,
+        Some(ApprovalState::Expired | ApprovalState::Approved | ApprovalState::Pending)
+    ) {
+        args.push((":now", &now_ms));
+    }
+    args.push((":lim", &limit_with_probe));
+    let mut stmt = conn.prepare(&query)?;
+    let mut ids = stmt
+        .query_map(args.as_slice(), |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let more = ids.len() > limit;
+    ids.truncate(limit);
+    let next = if more {
+        ids.last().map(|s| parse_id(s)).transpose()?
+    } else {
+        None
+    };
+    Ok((read_metadata_rows(conn, ids)?, next))
+}
+
 /// Find the unexpired pending request for the same approval intent.
 ///
 /// The operation digest, requester, action, resource kind, scope, capability and bound revision
@@ -356,7 +567,7 @@ pub fn find_equivalent_pending(
     let Some(id) = id else {
         return Ok(None);
     };
-    get_request(conn, &parse_id(&id)?)
+    get_request_metadata(conn, &parse_id(&id)?)
 }
 
 /// Apply a state-machine event to a request with optimistic concurrency.
@@ -446,13 +657,15 @@ pub fn transition_request(
     get_request(conn, id)?.ok_or(StorageError::NotFound("approval request"))
 }
 
-/// Expire every `PENDING`/`APPROVED` request whose `expires_at <= now`; returns their ids.
+/// Expire one bounded batch of overdue requests; overdue tokens already fail authorization.
 pub fn expire_due(conn: &Connection, now: UtcMillis) -> StorageResult<Vec<ApprovalId>> {
     let ids: Vec<String> = {
         let mut stmt = conn.prepare(
-            "SELECT id FROM approval_requests WHERE state IN ('PENDING','APPROVED') AND expires_at <= ?1 ORDER BY expires_at, id",
+            "SELECT id FROM approval_requests WHERE state IN ('PENDING','APPROVED') AND expires_at <= ?1 ORDER BY expires_at, id LIMIT ?2",
         )?;
-        let rows = stmt.query_map(params![now.as_millis()], |r| r.get::<_, String>(0))?;
+        let rows = stmt.query_map(params![now.as_millis(), MAX_OPEN_APPROVALS as i64], |r| {
+            r.get::<_, String>(0)
+        })?;
         let mut v = Vec::new();
         for row in rows {
             v.push(row?);

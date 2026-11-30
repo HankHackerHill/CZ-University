@@ -27,7 +27,7 @@
 //! |---|---|
 //! | the SQL literals of cz-storage the workload does not reach, planned from the source (complete statements; a literal with a `format!` placeholder cannot be planned alone and stays uncovered) | `unreached_sql_literals_are_planned_from_the_source` |
 //! | foreign-key lookups SQLite runs internally on a parent change: every foreign key of a large table has a child-side index | `every_foreign_key_of_a_large_table_has_a_lookup_index` |
-//! | trigger programs (traced as one `-- TRIGGER` line each): no trigger body reads a table | `trigger_programs_read_no_table` |
+//! | trigger programs (traced as one `-- TRIGGER` line each): trigger queries use indexed point lookups | `trigger_programs_use_indexed_point_lookups` |
 //! | the gate bites: a dropped index, a query that stops using its index (`+session_id`) and a MIN/MAX lookup that stops using its index (`+note_id`) all fail it | `the_gate_fails_when_*` |
 //! | which literals the workload reached, per file | `coverage_of_the_storage_sql_is_reported` (printed) |
 //! | the tables the fixture leaves empty: classified by growth, written by no code, or listed as not classified | `only_listed_growth_tables_lack_a_fixture_writer` (printed) |
@@ -42,7 +42,7 @@ use cz_cli::perf::workload;
 use cz_domain::{CZError, UtcMillis};
 use cz_storage::diagnostics::{self, StatementCapture};
 use cz_storage::{Database, OpenOptions};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -80,6 +80,8 @@ const LARGE_TABLES: &[(&str, u64)] = &[
     ("attempts", 500),
     ("exposure_log", 500),
     ("grade_decisions", 500),
+    // One review per finalized attempt in fixture.rs; 20 directly observed at 1/25.
+    ("attempt_gate_reviews", 500),
 ];
 
 /// Tables the PERF-1 fixture leaves empty that grow with use, classified as
@@ -142,7 +144,16 @@ const ELIGIBILITY_SQL: &str = concat!(
 /// Whole-table reads of large tables that are accepted, each with its reason.
 /// A reason that starts with `FINDING` is debt recorded by PERF-3, not a
 /// judgement that the read is fine: each names the change that removes it.
+const FIRST_APPROVAL_PAGE: &str =
+    "SELECT id FROM approval_requests ORDER BY requested_at DESC,id DESC LIMIT :lim";
+
 const ALLOWED: &[Allowed] = &[
+    Allowed {
+        table: "approval_requests",
+        sql: FIRST_APPROVAL_PAGE,
+        reason: "The unfiltered newest-first page takes at most 101 adjacent entries from the ordered covering index. approval_page_requires_ordered_index proves the plan has no sort and fails without the composite ordering index.",
+        shape: None,
+    },
     Allowed {
         table: "time_intervals",
         sql: concat!(
@@ -817,35 +828,89 @@ fn allowances_name_storage_sql() {
 }
 
 #[test]
-fn trigger_programs_read_no_table() {
-    let dir = storage_src().join("migrations");
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
-        .unwrap()
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "sql"))
-        .collect();
-    files.sort();
-    assert!(!files.is_empty());
-    let mut triggers = 0;
-    let mut reading = Vec::new();
-    for file in &files {
-        for t in plans::trigger_bodies(&std::fs::read_to_string(file).unwrap()) {
-            triggers += 1;
-            if t.reads_a_table {
-                reading.push(format!("{}: {}", file.display(), t.name));
+fn trigger_programs_use_indexed_point_lookups() {
+    let db = scratch();
+    diagnostics::include_trigger_plans(db.conn()).unwrap();
+    let mut expected = BTreeSet::new();
+    assert!(workload()
+        .triggers
+        .contains_key("-- TRIGGER trg_grade_decisions_require_gate_review"));
+    for entry in std::fs::read_dir(storage_src().join("migrations")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "sql") {
+            for trigger in plans::trigger_bodies(&std::fs::read_to_string(path).unwrap()) {
+                if trigger.reads_a_table {
+                    expected.insert(trigger.name);
+                }
             }
         }
     }
-    println!(
-        "{triggers} CREATE TRIGGER statements in {} migrations; trigger programs traced by the workload: {:?}",
-        files.len(),
-        workload().triggers
+    // SQLite compiles these against the actual triggers, without executing the DML.
+    let writes = [
+        "INSERT INTO attempt_gate_reviews DEFAULT VALUES",
+        "INSERT INTO grade_decisions DEFAULT VALUES",
+        "INSERT INTO approval_staging DEFAULT VALUES",
+        "DELETE FROM approval_staging WHERE approval_id=?1",
+        "UPDATE approval_requests SET state=?1 WHERE id=?2",
+    ];
+    let inspect = || {
+        let mut seen = BTreeSet::new();
+        let mut unsafe_steps = Vec::new();
+        for write in writes {
+            let mut trigger = String::new();
+            for step in diagnostics::explain_query_plan(db.conn(), write).unwrap() {
+                if let Some(name) = step.detail.strip_prefix("-- TRIGGER ") {
+                    trigger = name.to_owned();
+                } else if expected.contains(&trigger) {
+                    if step.detail.starts_with("SEARCH ")
+                        && step.detail.contains("=?")
+                        && !step.detail.contains("AUTOMATIC")
+                    {
+                        seen.insert(trigger.clone());
+                    } else {
+                        unsafe_steps.push(format!("{trigger}: {}", step.detail));
+                    }
+                }
+            }
+        }
+        (seen, unsafe_steps)
+    };
+    let (checked, problems) = inspect();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(
+        checked, expected,
+        "each trigger that reads a table needs a compiled indexed lookup"
     );
-    assert!(triggers > 50, "the trigger scan found {triggers}");
+    db.conn()
+        .execute_batch("DROP INDEX idx_attempt_gate_reviews_attempt")
+        .unwrap();
+    let (_, problems) = inspect();
     assert!(
-        reading.is_empty(),
-        "trigger bodies that read a table (their statements are not captured; plan them by hand or extend the gate): {reading:?}"
+        problems
+            .iter()
+            .any(|p| p.contains("trg_attempt_gate_reviews_linear_history") && p.contains("SCAN")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn approval_page_requires_ordered_index() {
+    let db = scratch();
+    let uses_ordered_index = || {
+        let steps = diagnostics::explain_query_plan(db.conn(), FIRST_APPROVAL_PAGE).unwrap();
+        steps.len() == 1
+            && steps[0].detail == "SCAN approval_requests USING COVERING INDEX idx_approval_page"
+    };
+    assert!(
+        uses_ordered_index(),
+        "the limit must stop a single ordered index traversal"
+    );
+    db.conn()
+        .execute_batch("DROP INDEX idx_approval_page")
+        .unwrap();
+    assert!(
+        !uses_ordered_index(),
+        "an unordered scan or partial sort cannot satisfy this allowance"
     );
 }
 

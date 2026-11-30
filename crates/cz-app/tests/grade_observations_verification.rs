@@ -20,6 +20,7 @@ use cz_domain::{
 };
 use cz_storage::repos::assessment as assessment_repo;
 use cz_storage::repos::competency as competency_repo;
+use cz_storage::{Migrator, CURRENT_SCHEMA_VERSION};
 use pretty_assertions::assert_eq;
 use serde_json::{json, Value};
 
@@ -312,7 +313,10 @@ fn database_at_version_12(path: &std::path::Path) -> cz_storage::Database {
     seed_version_12(db.conn());
     drop(db);
     let db = cz_storage::Database::open(path, options).unwrap();
-    assert_eq!(db.pending_migrations(), &[13, 14, 15, 16]);
+    assert_eq!(
+        db.pending_migrations(),
+        (13..=CURRENT_SCHEMA_VERSION).collect::<Vec<_>>()
+    );
     db
 }
 
@@ -339,23 +343,26 @@ fn migration_0013_applies_to_a_version_12_database_that_holds_assessment_data() 
         "migration was blocked: {report:?}"
     );
     assert!(report.pending_migrations.is_empty(), "{report:?}");
-    assert_eq!(report.migrated, vec![13, 14, 15, 16], "{report:?}");
+    assert_eq!(
+        report.migrated,
+        (13..=CURRENT_SCHEMA_VERSION).collect::<Vec<_>>(),
+        "{report:?}"
+    );
     assert!(report.pre_migration_backup.is_some());
 
-    // schema: the registry row carries the embedded checksum; the database is sound
-    let (version, name): (i64, String) = h
-        .conn()
-        .query_row(
-            "SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .unwrap();
+    let applied: Vec<_> = Migrator::applied(h.conn())
+        .unwrap()
+        .into_iter()
+        .filter(|m| matches!(m.version, 16 | 17))
+        .map(|m| (m.version, m.name))
+        .collect();
     assert_eq!(
-        (version, name.as_str()),
-        (16, "0016_assessment_gate_records")
+        applied,
+        vec![
+            (16, "0016_approval_context".to_string()),
+            (17, "0017_assessment_gate_records".to_string()),
+        ]
     );
-    assert_eq!((version, name.as_str()), (16, "0016_approval_context"));
     let applied_13: i64 = h
         .conn()
         .query_row(
@@ -384,6 +391,18 @@ fn migration_0013_applies_to_a_version_12_database_that_holds_assessment_data() 
         .unwrap()
         .unwrap();
     assert_eq!(version.difficulty, None);
+    let listed = h.call("assessment.list", json!({})).unwrap();
+    let old = listed["result"]["attempts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["attempt_id"] == "attempt-v12-final")
+        .unwrap();
+    assert_eq!(old["grade"]["pass"], true);
+    assert_eq!(old["grade"]["total"], json!(100.0));
+    assert_eq!(old["grade"]["gate_review_recorded"], false);
+    assert_eq!(old["grade"]["gate_failures"], json!([]));
+    assert_eq!(old["grade"]["criteria"], json!([]));
     assert_eq!(count(&h, "grade_decisions"), 1);
     assert_eq!(count(&h, "competency_observations"), 0);
     assert_eq!(count(&h, "competency_observation_evidence"), 0);

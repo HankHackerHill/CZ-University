@@ -840,6 +840,7 @@ dependencies = [
  "cz-storage",
  "getrandom 0.4.3",
  "gtk",
+ "percent-encoding",
  "serde",
  "serde_json",
  "tauri",
@@ -5140,8 +5141,6 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "wry"
 version = "0.57.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "759c50ddad0ef9913bb5496cb9d509a50433a3b78cb0238d61105526589cf0e9"
 dependencies = [
  "base64 0.23.1",
  "block2",
@@ -5166,6 +5165,8 @@ dependencies = [
  "objc2-web-kit",
  "percent-encoding",
  "raw-window-handle",
+ "serde",
+ "serde_json",
  "sha2",
  "soup3",
  "tao-macros",

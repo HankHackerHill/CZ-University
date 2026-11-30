@@ -147,6 +147,10 @@
               "pass": {
                 "type": "boolean"
               },
+              "gate_review_recorded": {
+                "type": "boolean",
+                "description": "Whether the grade has a recorded mandatory gate review. Final grades use only the review bound to their decision."
+              },
               "gate_failures": {
                 "type": "array",
                 "items": {

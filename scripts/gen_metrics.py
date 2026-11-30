@@ -291,7 +291,14 @@ def norm(parts: list[str]) -> str:
 def crates(root: Path, files: list[str]) -> dict:
     if not (root / "Cargo.toml").is_file():
         raise Fail("Cargo.toml: no such file")
-    ws = load_toml(root, "Cargo.toml").get("workspace", {})
+    project = load_toml(root, "Cargo.toml")
+    ws = project.get("workspace", {})
+    # Local dependency patches are built by Cargo but are not first-party workspace members.
+    patches = sorted(
+        norm(spec["path"].split("/"))
+        for spec in project.get("patch", {}).get("crates-io", {}).values()
+        if isinstance(spec, dict) and "path" in spec
+    )
     members = ws.get("members", [])
     defaults = set(ws.get("default-members", members))
     rs_files = [f for f in files if f.endswith(".rs")]
@@ -335,7 +342,8 @@ def crates(root: Path, files: list[str]) -> dict:
         "members": len(members),
         "defaults": len([m for m in members if m in defaults]),
         "under_crates": len([m for m in members if m.startswith("crates/")]),
-        "unbuilt": sorted(set(rs_files) - claimed),
+        "local_patches": patches,
+        "unbuilt": sorted(f for f in set(rs_files) - claimed if not any(f.startswith(p + "/") for p in patches)),
     }
 
 
@@ -516,6 +524,9 @@ def render(root: Path) -> str:
         )
     w(f"| Total | | | {sum(r['files'] for r in rows)} | {fmt(src)} | {fmt(tst)} | {fmt(oth)} | {fmt(attrs)} |")
     w("")
+    for path in c["local_patches"]:
+        w(f"Local dependency patch excluded from workspace-member counts: `{path}/`.")
+        w("")
     if c["unbuilt"]:
         w("Rust files that no member builds (no member directory, no `[[test]]`, `[[bin]]`, `[[example]]` or `[[bench]]` path):")
         w("")

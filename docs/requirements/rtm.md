@@ -4,7 +4,7 @@ Source: handoff v6.0 §4 (R-001–R-018) and §18 (A01–A12, B01–B06). Status
 
 | Req | Priority | Requirement / invariant | Acceptance gate(s) | Where enforced | Test ids (pattern) | Status |
 |---|---|---|---|---|---|---|
-| R-001 | P0 | Works offline without mandatory account/cloud access | A09, A12 | `deny.toml` bans HTTP stacks; policy denies `Connect`; Tauri CSP `connect-src 'none'`; no account concept | `a06_*` (Connect denied), CI `cargo deny` | IMPLEMENTED (runtime), BLOCKED (egress test on host NOT RUN) |
+| R-001 | P0 | Works offline without mandatory account/cloud access | A09, A12 | `deny.toml` bans HTTP stacks; policy denies `Connect`; Tauri CSP `connect-src ipc://localhost` (in-process desktop IPC only); no account concept | `a06_*` (Connect denied), CI `cargo deny` | IMPLEMENTED (runtime), BLOCKED (egress test on host NOT RUN) |
 | R-002 | P0 | Core calendar, records, exams, export and restore work when model unavailable | A09 | `cz-ai-adapter::NullRuntime`; UI model-down states; command pipeline never requires inference | `a09_null_runtime_*`, `a09_backend_unavailable_*`, UI `MissionControl model-unavailable` | IMPLEMENTED (adapter/UI), PARTIAL (E2E model-down regression NOT RUN) |
 | R-003 | P0 | Historical evidence and grades not silently overwritten | A04, A05 | `AssessmentAttemptState::ApprovedFinal` terminal; SQL triggers; observations append-only with `supersedes` | `a04_*` (assessment, storage), `a05_correction_supersedes_*` | IMPLEMENTED |
 | R-004 | P0 | 12×6×3 curriculum structure, 28,800 planned minutes | A01 | `cz_domain::CURRICULUM_INVARIANTS`; `cz_curriculum::validate`; `scripts/check_curriculum_seed.py` | `a01_*`, `invariants_are_arithmetically_consistent` | IMPLEMENTED; canonical promotion BLOCKED pending original manifest |

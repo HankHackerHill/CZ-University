@@ -44,6 +44,24 @@ function err<K extends OperationName>(r: InvokeResult<K>) {
 }
 
 describe('mock transport: pipeline', () => {
+  it('finds a request by ID outside the newest approval page', async () => {
+    const { client } = harness();
+    const op = 'assessment.approve_final';
+    const target = { attempt_id: 'mock-attempt-prev' };
+    expect(err(await client.invoke(op, target)).category).toBe('APPROVAL_REQUIRED');
+    const original = ok(await client.invoke('approvals.list', {})).result.approvals[0];
+    if (!original) throw new Error('expected an approval request');
+    ok(await client.invoke('approvals.decide', { approval_id: original.approval_id, decision: 'REJECT' }));
+    expect(err(await client.invoke(op, target)).category).toBe('APPROVAL_REQUIRED');
+    const page = ok(await client.invoke('approvals.list', { limit: 1 })).result;
+    expect(page.approvals).toHaveLength(1);
+    if (!page.next_cursor) throw new Error('expected a second approval page');
+    const older = ok(await client.invoke('approvals.list', { limit: 1, cursor: page.next_cursor })).result;
+    expect(older.approvals.map((a) => a.approval_id)).toEqual([original.approval_id]);
+    expect(older.next_cursor).toBeUndefined();
+    expect(ok(await client.invoke('approvals.list', { approval_id: original.approval_id })).result.approvals).toEqual(older.approvals);
+  });
+
   it('refuses metadata that carries an actor (Addendum A.8) and assigns the operator itself', async () => {
     const { transport } = harness();
     const meta: ClientCommandMeta & { actor: unknown } = {
