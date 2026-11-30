@@ -28,8 +28,8 @@ use crate::context::AppContext;
 use crate::ops::OpSpec;
 use crate::pipeline::{self, Command, Facts, Mutation};
 use cz_domain::{
-    ApprovalState, BackupState, CZError, Classification, CommandMeta, CommandOutcome, DataDomain,
-    ResourceKind, ResourceRef, Revision, SchemaVersion,
+    BackupState, CZError, Classification, CommandMeta, CommandOutcome, DataDomain, ResourceKind,
+    ResourceRef, Revision, SchemaVersion,
 };
 use cz_storage::approvals_store;
 use cz_storage::{backup, deletion, Migrator};
@@ -64,10 +64,7 @@ pub fn handle(
                 Some(model) => json!({ "available": true, "model_id": model.model_id }),
                 None => json!({ "available": false, "reason": "NO_RUNTIME_CONFIGURED" }),
             };
-            let pending = approvals_store::list_by_state(env.conn, ApprovalState::Pending)?
-                .iter()
-                .filter(|r| r.expires_at > env.now)
-                .count();
+            let pending = approvals_store::pending_count(env.conn, env.now)?;
             let migrations_applied = Migrator::applied(env.conn)?.len();
             let storage_state = match svc.recovery.write_block_reason() {
                 Some(_) => "READ_ONLY",

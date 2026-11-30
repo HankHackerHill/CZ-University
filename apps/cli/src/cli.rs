@@ -79,6 +79,15 @@ pub enum Command {
         /// Filter by state (PENDING, APPROVED, REJECTED, EXPIRED, CONSUMED, REVOKED).
         #[arg(long, value_name = "STATE")]
         state: Option<String>,
+        /// Number of requests per page (default 50).
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=100))]
+        limit: Option<u16>,
+        /// Continue from next_cursor returned by the previous page.
+        #[arg(long, conflicts_with = "approval_id")]
+        cursor: Option<String>,
+        /// Retrieve one request by ID.
+        #[arg(long)]
+        approval_id: Option<String>,
     },
     /// curriculum.validate then curriculum.import of the seed manifest as PROPOSED_SEED.
     ImportSeed {
@@ -428,8 +437,29 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
-        match parse(&["cz", "approvals", "--state", "PENDING"]).command {
-            Command::Approvals { state } => assert_eq!(state.as_deref(), Some("PENDING")),
+        match parse(&[
+            "cz",
+            "approvals",
+            "--state",
+            "PENDING",
+            "--limit",
+            "2",
+            "--cursor",
+            "row-3",
+        ])
+        .command
+        {
+            Command::Approvals {
+                state,
+                limit,
+                cursor,
+                approval_id,
+            } => {
+                assert_eq!(state.as_deref(), Some("PENDING"));
+                assert_eq!(limit, Some(2));
+                assert_eq!(cursor.as_deref(), Some("row-3"));
+                assert!(approval_id.is_none());
+            }
             other => panic!("unexpected {other:?}"),
         }
         assert!(matches!(

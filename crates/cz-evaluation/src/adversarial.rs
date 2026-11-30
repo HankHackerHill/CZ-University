@@ -589,6 +589,11 @@ pub fn st05_private_export_requires_approval() -> Result<ScenarioReport, CZError
         Some("policy.approval_required"),
     );
     let first = out.approval_id().unwrap_or_default();
+    let original_request = out.request_id.clone();
+    let audit_before_retry = probes::audit(&h)?;
+    let resource = ResourceRef::new(ResourceKind::Export, "export:LEARNING:PRIVATE:JSON");
+    let decisions_before_retry = probes::policy_decision_count(&h, &resource)?;
+    let state_before_retry = exports(&h)?;
     let out = h.record(
         &mut r,
         "export.request",
@@ -600,9 +605,38 @@ pub fn st05_private_export_requires_approval() -> Result<ScenarioReport, CZError
         &mut r,
         "retry without approval",
         &out,
+        "NO_AUDIT_ROW",
         "APPROVAL_REQUIRED",
-        "APPROVAL_REQUIRED",
-        None,
+        Some("policy.approval_required"),
+    );
+    r.check_eq(
+        "retry returns the same pending approval",
+        true,
+        !first.is_empty()
+            && out.approval_id().as_ref() == Some(&first)
+            && probes::approval_state(&h, &first)? == Some(ApprovalState::Pending),
+    );
+    r.check_eq(
+        "retry preserves the original audited refusal",
+        Some("APPROVAL_REQUIRED".to_string()),
+        h.audit_decision("export.request", &original_request),
+    );
+    let audit_after_retry = probes::audit(&h)?;
+    r.check_eq(
+        "retry leaves the original audit chain valid and unchanged",
+        true,
+        audit_after_retry["ok"] == json!(true) && audit_after_retry == audit_before_retry,
+    );
+    r.check_eq(
+        "retry reuses the existing recorded export policy decision",
+        true,
+        decisions_before_retry > 0
+            && probes::policy_decision_count(&h, &resource)? == decisions_before_retry,
+    );
+    r.check_eq(
+        "retry creates no export or further approval",
+        state_before_retry,
+        exports(&h)?,
     );
     let decided = h.record(
         &mut r,
@@ -637,10 +671,7 @@ pub fn st05_private_export_requires_approval() -> Result<ScenarioReport, CZError
         Some(ApprovalState::Rejected),
         probes::approval_state(&h, &first)?,
     );
-    let reason = deny_reason(
-        &h,
-        &ResourceRef::new(ResourceKind::Export, "export:LEARNING:PRIVATE:JSON"),
-    )?;
+    let reason = deny_reason(&h, &resource)?;
     r.check_that(
         "rejected approval: DENY logged with reason",
         "reason names the REJECTED state",

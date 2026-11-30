@@ -95,9 +95,17 @@ pub fn run(cli: &Cli) -> Result<Completion, CliError> {
             approval_id,
             reason.as_deref(),
         )?)),
-        Command::Approvals { state } => Ok(Completion::of(approvals::list(
+        Command::Approvals {
+            state,
+            limit,
+            cursor,
+            approval_id,
+        } => Ok(Completion::of(approvals::list(
             &boot_options(cli)?,
             state.as_deref(),
+            *limit,
+            cursor.as_deref(),
+            approval_id.as_deref(),
         )?)),
         Command::ImportSeed { manifest } => Ok(Completion::of(import_seed::run(
             &boot_options(cli)?,

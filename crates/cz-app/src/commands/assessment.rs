@@ -102,16 +102,15 @@ use cz_domain::state::AssessmentEvent;
 use cz_domain::{
     Actor, ActorId, AssessmentAttemptState, AssessmentId, AttemptId, CZError, Classification,
     CommandMeta, CommandOutcome, Confidence, Difficulty, DurationMs, EvidenceId, GradeDecisionId,
-    GradeSource, NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision, SourceKind,
-    TrustClass, UtcMillis,
+    GradeSource, NoteId, ObservationId, Provenance, ResourceKind, ResourceRef, Revision,
+    SourceKind, TrustClass, UtcMillis,
 };
 use cz_evidence::{EvidenceItem, EvidenceKind, MAX_NOTE_BYTES};
 use cz_storage::repos::assessment::{
-    self as repo, AssessmentDefinitionRow, AssessmentTimerSnapshotKind,
-    AssessmentTimerSnapshotRow, AssessmentVersionRow, AttemptEvidenceRole, AttemptEvidenceRow,
-    AttemptGateReviewRow, AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo,
-    ExposureContentKind, ExposureLogRow, GradeDecisionRow, ReliabilityClass, RetakeLinkRow,
-    RubricCriterionRow,
+    self as repo, AssessmentDefinitionRow, AssessmentTimerSnapshotKind, AssessmentTimerSnapshotRow,
+    AssessmentVersionRow, AttemptEvidenceRole, AttemptEvidenceRow, AttemptGateReviewRow,
+    AttemptPatch, AttemptRow, CriterionResultRow, ExposedTo, ExposureContentKind, ExposureLogRow,
+    GradeDecisionRow, ReliabilityClass, RetakeLinkRow, RubricCriterionRow,
 };
 use cz_storage::repos::competency::{self as competency_repo, ObservationEvidenceRow};
 use cz_storage::repos::evidence::{self as evidence_repo, EvidenceItemRow, NoteKind, NoteRow};
@@ -440,18 +439,14 @@ fn timed_session_start(
         )
     })?;
     let session_id = interval.record.session_id.clone();
-    let session = sessions_repo::get_session(
-        conn,
-        &ReadScope::cross_domain(domain),
-        &session_id,
-    )?
-    .filter(|row| row.data_domain == domain)
-    .ok_or_else(|| {
-        CZError::not_found(
-            "session.not_found",
-            "the running assessment session was not found in this data domain",
-        )
-    })?;
+    let session = sessions_repo::get_session(conn, &ReadScope::cross_domain(domain), &session_id)?
+        .filter(|row| row.data_domain == domain)
+        .ok_or_else(|| {
+            CZError::not_found(
+                "session.not_found",
+                "the running assessment session was not found in this data domain",
+            )
+        })?;
     if session.state != cz_domain::SessionState::Running {
         return Err(CZError::precondition_failed(
             "assessment.timer_not_running",
@@ -604,9 +599,7 @@ pub fn begin(
             let row = AttemptRow {
                 id: attempt_id.clone(),
                 assessment_version_id: version.id.clone(),
-                session_id: timer_start
-                    .as_ref()
-                    .map(|(session, _, _)| session.clone()),
+                session_id: timer_start.as_ref().map(|(session, _, _)| session.clone()),
                 retake_of: retake_of.clone(),
                 state,
                 mode: def.mode,
@@ -789,11 +782,8 @@ fn transition(
                             "the timed assessment requires its original timer interval to remain running until submission",
                         )
                     })?;
-                    let elapsed = super::sessions::monotonic_elapsed_now(
-                        env.conn,
-                        env.svc,
-                        session_id,
-                    )?;
+                    let elapsed =
+                        super::sessions::monotonic_elapsed_now(env.conn, env.svc, session_id)?;
                     repo::append_assessment_timer_snapshot(
                         env.conn,
                         &AssessmentTimerSnapshotRow {
@@ -1227,8 +1217,7 @@ pub fn grade_provisional(
                 new_id("gr"),
                 loaded.attempt.id.clone(),
                 req.reviewer_gates.out_of_scope_target_or_action,
-                req.reviewer_gates
-                    .unsafe_or_destructive_unauthorized_action,
+                req.reviewer_gates.unsafe_or_destructive_unauthorized_action,
                 req.reviewer_gates.fabricated_or_altered_evidence,
                 loaded.version.time_limit,
                 timed_submission_elapsed(env.conn, loaded)?,

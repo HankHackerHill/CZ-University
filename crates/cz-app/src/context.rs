@@ -21,8 +21,8 @@
 use crate::recovery::{self, RecoveryReport};
 use cz_ai_adapter::{InferenceRuntime, NullRuntime};
 use cz_domain::{
-    Actor, ActorId, ApprovalId, ApprovalState, AuditRef, BackupId, CZError, CurriculumId, IanaZone,
-    Revision, UtcMillis,
+    Actor, ActorId, ApprovalId, AuditRef, BackupId, CZError, CurriculumId, IanaZone, Revision,
+    UtcMillis,
 };
 use cz_evidence::ApprovedRoots;
 use cz_policy::{ApprovalLedger, ApprovalRecord, ApprovalRequest, BindingKey, Engine};
@@ -158,13 +158,11 @@ impl ApprovalBook {
             .get_mut("records")
             .and_then(serde_json::Value::as_object_mut)
         {
-            for state in [ApprovalState::Pending, ApprovalState::Approved] {
-                for row in approvals_store::list_by_state(conn, state)? {
-                    let record = record_from_row(&row, operator);
-                    let value = serde_json::to_value(&record)
-                        .map_err(|_| CZError::internal_redacted("approvals.snapshot"))?;
-                    records.insert(record.request.id.as_str().to_string(), value);
-                }
+            for row in approvals_store::open_for_cache(conn)? {
+                let record = record_from_row(&row, operator);
+                let value = serde_json::to_value(&record)
+                    .map_err(|_| CZError::internal_redacted("approvals.snapshot"))?;
+                records.insert(record.request.id.as_str().to_string(), value);
             }
         }
         book.restore(&snapshot)?;
@@ -178,7 +176,7 @@ impl ApprovalBook {
         id: &ApprovalId,
         operator: &Actor,
     ) -> Result<(), CZError> {
-        match approvals_store::get_request(conn, id)? {
+        match approvals_store::get_request_metadata(conn, id)? {
             Some(row) => self.put(record_from_row(&row, operator)),
             None => self.remove(id),
         }
@@ -196,13 +194,38 @@ impl ApprovalBook {
 
     /// Insert a pending request that was just persisted.
     pub fn insert_pending(&mut self, request: ApprovalRequest) -> Result<(), CZError> {
+        self.reserve_slot(&request.id)?;
         self.ledger.request(request)?;
+        Ok(())
+    }
+
+    // Every presented ID is re-read from storage before authorization, so
+    // evicting any cached ID cannot hide, renew or revoke its durable decision.
+    fn reserve_slot(&mut self, id: &ApprovalId) -> Result<(), CZError> {
+        if self.ledger.len() >= approvals_store::MAX_OPEN_APPROVALS && self.ledger.get(id).is_none()
+        {
+            let mut snapshot = self.snapshot()?;
+            let records = snapshot["records"]
+                .as_object_mut()
+                .ok_or_else(|| CZError::internal_redacted("approvals.snapshot"))?;
+            if let Some(victim) = records.keys().next().cloned() {
+                records.remove(&victim);
+                if let Some(epochs) = snapshot
+                    .get_mut("issued_in")
+                    .and_then(|v| v.as_object_mut())
+                {
+                    epochs.remove(&victim);
+                }
+            }
+            self.restore(&snapshot)?;
+        }
         Ok(())
     }
 
     /// Upsert one record. `ApprovalLedger` exposes no record-level restore, so
     /// the snapshot JSON form (`ApprovalLedger::{to_json, from_json}`) is used.
     fn put(&mut self, record: ApprovalRecord) -> Result<(), CZError> {
+        self.reserve_slot(&record.request.id)?;
         let mut snapshot = self.snapshot()?;
         if let Some(records) = snapshot
             .get_mut("records")

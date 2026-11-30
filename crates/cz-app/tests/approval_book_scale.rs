@@ -65,8 +65,8 @@ fn opening_a_database_with_many_approval_requests_builds_the_ledger_once() {
 
     assert_eq!(
         h.ctx().approvals().len(),
-        STORED + 1,
-        "every stored request is in the ledger after the open"
+        approvals_store::MAX_OPEN_APPROVALS,
+        "legacy open requests exceed the bounded authorization cache"
     );
     assert!(
         took < Duration::from_secs(10),

@@ -153,6 +153,13 @@ describe('Assessments reviewer grading', () => {
     expect(grade).toBeDisabled();
     await choosePassingGates(user);
     expect(grade).toBeEnabled();
+    const firstGate = screen.getByLabelText(GATE_LABELS[0]);
+    await user.selectOptions(firstGate, '');
+    expect(grade).toBeDisabled();
+    await user.click(grade);
+    expect(harness.calls.some((c) => c.op === 'assessment.grade_provisional')).toBe(false);
+    await user.selectOptions(firstGate, 'FAIL');
+    expect(grade).toBeEnabled();
     // Choosing again replaces the level: one level per criterion, the latest choice.
     await user.click(level(firstTitle, 0));
     expect(level(firstTitle, 0)).toBeChecked();

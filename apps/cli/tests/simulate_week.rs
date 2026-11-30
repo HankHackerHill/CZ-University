@@ -203,9 +203,10 @@ fn rerunning_the_same_week_in_the_same_data_dir_fails_with_a_hint() {
             assert_eq!(report["result"], "FAIL");
             let failures = report["failures"].as_array().unwrap();
             assert!(
-                failures
-                    .iter()
-                    .any(|f| f.as_str().unwrap().contains("session.illegal_transition")),
+                failures.iter().any(|f| f
+                    .as_str()
+                    .unwrap()
+                    .contains("session.prepare -> CONFLICT idempotency.key_reused")),
                 "{failures:?}"
             );
             assert!(
@@ -218,9 +219,8 @@ fn rerunning_the_same_week_in_the_same_data_dir_fails_with_a_hint() {
                 report["steps"][1]["decision"], "PRESENT",
                 "curriculum already imported"
             );
-            // The first run imported the seed in-process (12 extra ids), so the
-            // re-run's keys are offset and nothing is replayed: the sessions are
-            // really re-attempted and refused by the state machine.
+            // Skipping the seed import changes the deterministic request sequence.
+            // Reusing a key for a different request is a conflict and executes nothing.
             assert!(
                 !report["steps"]
                     .as_array()

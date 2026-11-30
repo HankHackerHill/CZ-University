@@ -130,6 +130,10 @@ const TABLES: &[(&str, Scope)] = &[
     ("app_settings", own()),
     ("audit_metadata", SYSTEM),
     ("approval_requests", SYSTEM),
+    (
+        "approval_staging",
+        Scope::Excluded("private transient material for native approval previews"),
+    ),
     ("approval_decisions", SYSTEM),
     ("policy_decisions", SYSTEM),
     ("data_retention_rules", own()),
@@ -323,21 +327,13 @@ const LINKS: &[(&str, &str, &str)] = &[
     ),
     ("practical_transfer_checks", "attempt_id", "attempts"),
     ("exposure_log", "attempt_id", "attempts"),
-    (
-        "assessment_timer_snapshots",
-        "session_id",
-        "study_sessions",
-    ),
+    ("assessment_timer_snapshots", "session_id", "study_sessions"),
     (
         "assessment_timer_snapshots",
         "interval_id",
         "time_intervals",
     ),
-    (
-        "grade_decisions",
-        "gate_review_id",
-        "attempt_gate_reviews",
-    ),
+    ("grade_decisions", "gate_review_id", "attempt_gate_reviews"),
     ("method_experiments", "intervention_id", "interventions"),
     ("calibration_observations", "attempt_id", "attempts"),
     (
@@ -933,10 +929,19 @@ mod tests {
     fn every_filter_is_valid_sql_on_the_migrated_schema() {
         let db = db();
         let data = collect(db.conn(), &all()).unwrap();
+        let expected: BTreeSet<_> = TABLES
+            .iter()
+            .map(|(name, _)| *name)
+            .filter(|name| !matches!(*name, "approval_staging" | "idempotency_records"))
+            .collect();
+        let exported: BTreeSet<_> = data
+            .tables
+            .iter()
+            .map(|table| table.name.as_str())
+            .collect();
         assert_eq!(
-            data.tables.len(),
-            TABLES.len() - 1,
-            "all but the excluded table"
+            exported, expected,
+            "private preview and replay records stay local"
         );
         let none = collect(
             db.conn(),
@@ -1000,11 +1005,7 @@ mod tests {
         );
         assert_eq!(
             selected_ids(&selection(DataDomain::Learning, true)),
-            vec![
-                "learning-internal",
-                "learning-private",
-                "learning-public"
-            ]
+            vec!["learning-internal", "learning-private", "learning-public"]
         );
     }
 

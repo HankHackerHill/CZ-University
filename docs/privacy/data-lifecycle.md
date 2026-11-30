@@ -13,7 +13,8 @@ Every content-bearing record carries `data_domain` (LEARNING, BUSINESS, PERSONAL
 | Record class | Default retention | Notes |
 |---|---|---|
 | Authoritative evidence (attempts, criterion results, grade decisions, observations) | indefinite | immutable; corrections supersede |
-| Audit metadata, policy decisions, approval decisions | indefinite | hash-chained; tamper-evident |
+| Staged approval previews | until rejection, revocation, expiry sweep or consumption | The terminal transition drops the new preview in the same transaction. A backup taken while open can retain it. Pre-upgrade immutable context remains in its original request row. |
+| Audit metadata, policy decisions, approval requests and decisions | indefinite | hash-chained; tamper-evident |
 | Notes, note versions, attachments | until operator deletion | erasure via `deletion_requests` (the tombstone identifies the erased row and keeps no digest of its content; the file is removed) |
 | Opt-in reflections, capacity self-reports | 365 days default, configurable | PERSONAL domain; excluded from exports by default |
 | Skill invocation records | 180 days | metadata only |
@@ -21,6 +22,8 @@ Every content-bearing record carries `data_domain` (LEARNING, BUSINESS, PERSONAL
 | Backups | per `data_retention_rules` (daily 14, weekly 8, monthly 12 proposed) | NOT encrypted by the application: a snapshot and every copy (`cz copy-backup`, attachment files) is a plain SQLite file or plain file, mode 0600, protected only by the host's full-disk encryption (ADR-0015). A copy on a USB drive or a synced folder is readable by whoever holds it. Application-level encryption is PROPOSED (row below) |
 
 Retention is enforced by a deterministic maintenance command (`system.retention_sweep`, Stage 03) that requires an approval per run and writes a `domain_events` row summarizing counts.
+
+Distinct protected requests share an admission limit of 32 open requests per backend-assigned actor and 256 across the database. A rolling 24-hour window admits at most 128 new requests per actor and 512 in total. Equivalent pending intents replay before these checks. Saturation returns `approval.queue_full` without writing another refusal or idempotency record. Operators can still decide existing requests. Legacy rows remain usable by ID. The in-memory authorization cache holds at most 256 entries. List pages default to 50 entries and accept up to 100. Terminal request identities, keyed operation bindings and decisions remain immutable for replay detection.
 
 ## Deletion model (A10)
 

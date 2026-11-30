@@ -79,6 +79,9 @@ pub(crate) fn view(row: &ApprovalRequestRow, now: UtcMillis) -> Value {
 #[derive(Debug, Deserialize)]
 struct ListRequest {
     state: Option<ApprovalState>,
+    limit: Option<usize>,
+    cursor: Option<ApprovalId>,
+    approval_id: Option<ApprovalId>,
 }
 
 /// `approvals.list`.
@@ -105,18 +108,31 @@ pub fn list(
             ))
         },
         |env| {
-            let mut rows = Vec::new();
-            for state in ApprovalState::ALL {
-                rows.extend(approvals_store::list_by_state(env.conn, *state)?);
+            let (rows, next) = if let Some(id) = &req.approval_id {
+                if req.cursor.is_some() {
+                    return Err(CZError::invalid_input(
+                        "approval.cursor_with_id",
+                        "choose a cursor or an exact approval ID",
+                    ));
+                }
+                let row = approvals_store::get_request_metadata(env.conn, id)?
+                    .filter(|r| req.state.is_none_or(|s| effective_state(r, env.now) == s));
+                (row.into_iter().collect(), None)
+            } else {
+                approvals_store::request_page(
+                    env.conn,
+                    req.state,
+                    env.now,
+                    req.cursor.as_ref(),
+                    req.limit.unwrap_or(50),
+                )?
+            };
+            let approvals: Vec<_> = rows.iter().map(|row| view(row, env.now)).collect();
+            let mut result = json!({ "approvals": approvals });
+            if let Some(cursor) = next {
+                result["next_cursor"] = json!(cursor);
             }
-            let mut views: Vec<(UtcMillis, String, Value)> = rows
-                .iter()
-                .filter(|r| req.state.is_none_or(|s| effective_state(r, env.now) == s))
-                .map(|r| (r.requested_at, r.id.as_str().to_string(), view(r, env.now)))
-                .collect();
-            views.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-            let approvals: Vec<Value> = views.into_iter().map(|v| v.2).collect();
-            Ok(Mutation::new(json!({ "approvals": approvals }), None))
+            Ok(Mutation::new(result, None))
         },
     )
 }

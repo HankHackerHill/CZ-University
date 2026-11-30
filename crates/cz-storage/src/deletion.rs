@@ -812,8 +812,8 @@ fn pending_erasure_cleanup_ids(conn: &Connection) -> StorageResult<Vec<String>> 
 
 fn require_truncated_checkpoint(conn: &Connection) -> StorageResult<()> {
     let checkpoint = checkpoint_truncate(conn)?;
-    let uncheckpointed = checkpoint.log_frames >= 0
-        && checkpoint.checkpointed_frames < checkpoint.log_frames;
+    let uncheckpointed =
+        checkpoint.log_frames >= 0 && checkpoint.checkpointed_frames < checkpoint.log_frames;
     if checkpoint.busy != 0 || uncheckpointed {
         return Err(StorageError::Busy(
             "erasure WAL cleanup is incomplete".to_string(),

@@ -268,9 +268,10 @@ fn a_curriculum_import_confirmation_describes_and_applies_the_same_staged_manife
     assert!(shown.facts.iter().any(|fact| fact.starts_with(
         "Curriculum name: CZ-University/CT9 480-hour cybersecurity and AI-security program"
     )));
-    assert!(shown.facts.iter().any(|fact| {
-        fact == "Curriculum ID and version: cz-ct9-480:1.0.0-draft1"
-    }));
+    assert!(shown
+        .facts
+        .iter()
+        .any(|fact| { fact == "Curriculum ID and version: cz-ct9-480:1.0.0-draft1" }));
     assert!(shown
         .facts
         .iter()
@@ -300,19 +301,16 @@ fn a_curriculum_import_confirmation_describes_and_applies_the_same_staged_manife
         "{dialog_text}"
     );
     assert!(
-        dialog_text.contains(
-            "Fact: Matches the curriculum shipped with this app: yes\n"
-        ),
+        dialog_text.contains("Fact: Matches the curriculum shipped with this app: yes\n"),
         "{dialog_text}"
     );
 
     let stored_request = cz_storage::approvals_store::get_request(h.conn(), &requested_id)
         .unwrap()
         .unwrap();
-    let substituted_stored =
-        cz_storage::approvals_store::get_request(h.conn(), &substituted_id)
-            .unwrap()
-            .unwrap();
+    let substituted_stored = cz_storage::approvals_store::get_request(h.conn(), &substituted_id)
+        .unwrap()
+        .unwrap();
     assert_ne!(
         stored_request.operation.parameters_sha256,
         substituted_stored.operation.parameters_sha256
@@ -338,6 +336,19 @@ fn a_curriculum_import_confirmation_describes_and_applies_the_same_staged_manife
         )
         .unwrap_err();
     assert!(tamper.to_string().contains("IMMUTABLE"), "{tamper}");
+
+    for sql in [
+        "UPDATE approval_staging SET context_json='{}' WHERE approval_id=?1",
+        "DELETE FROM approval_staging WHERE approval_id=?1",
+        "INSERT OR REPLACE INTO approval_staging (approval_id,context_json) VALUES (?1,'{}')",
+    ] {
+        assert!(h
+            .conn()
+            .execute(sql, [requested_id.as_str()])
+            .unwrap_err()
+            .to_string()
+            .contains("IMMUTABLE"));
+    }
 
     h.decide(requested_id.as_str(), "APPROVE");
     let mismatch = h
@@ -368,6 +379,15 @@ fn a_curriculum_import_confirmation_describes_and_applies_the_same_staged_manife
         .unwrap()
         .unwrap();
     assert_eq!(stored.manifest_sha256, expected_checksum.as_str());
+    let retained: i64 = h
+        .conn()
+        .query_row(
+            "SELECT COUNT(*) FROM approval_staging WHERE approval_id=?1",
+            [requested_id.as_str()],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(retained, 0, "an applied import retires its staged preview");
 }
 
 fn note(h: &mut Harness, title: &str, classification: &str) -> String {
@@ -605,10 +625,9 @@ fn the_confirmation_of_a_final_grade_says_which_assessment_and_which_grade() {
         shown.subject
     );
     assert!(
-        shown
-            .subject
-            .contains("; the grade that would become final: ")
-            && shown.subject.ends_with(" of 100, fail"),
+        shown.subject.ends_with(
+            "; the grade that would become final: 25.0 of 100, fail, all mandatory gates passed"
+        ),
         "{}",
         shown.subject
     );

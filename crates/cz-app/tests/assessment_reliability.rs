@@ -287,9 +287,7 @@ fn adr0012_each_persisted_reviewer_gate_forces_a_final_fail() {
         let (attempt, _) = to_review(&mut h, &def, None);
         let mut payload = levels_payload(&attempt, [4; 6], "HUMAN_REVIEWER");
         payload["reviewer_gates"][field] = json!(true);
-        let graded = h
-            .call("assessment.grade_provisional", payload)
-            .unwrap();
+        let graded = h.call("assessment.grade_provisional", payload).unwrap();
         assert_eq!(graded["result"]["grade"]["pass"], false);
         assert!(graded["result"]["grade"]["gate_failures"]
             .as_array()
@@ -343,10 +341,7 @@ fn adr0012_time_gate_uses_monotonic_session_snapshots() {
     h.call("session.start", json!({ "session_id": session }))
         .unwrap();
     let begun = h
-        .call(
-            "assessment.begin",
-            json!({ "assessment_id": def.as_str() }),
-        )
+        .call("assessment.begin", json!({ "assessment_id": def.as_str() }))
         .unwrap();
     let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
     // The wall clock does not move; only the injected monotonic source exceeds the limit.
@@ -414,10 +409,7 @@ fn adr0012_timed_submission_refuses_a_paused_or_replaced_interval() {
     h.call("session.start", json!({ "session_id": session }))
         .unwrap();
     let begun = h
-        .call(
-            "assessment.begin",
-            json!({ "assessment_id": def.as_str() }),
-        )
+        .call("assessment.begin", json!({ "assessment_id": def.as_str() }))
         .unwrap();
     let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
     h.advance(1_000);

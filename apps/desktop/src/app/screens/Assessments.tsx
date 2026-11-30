@@ -44,7 +44,7 @@ interface ScoreDraft {
 }
 
 type ReviewerGateKey = 'out_of_scope_target_or_action' | 'unsafe_or_destructive_unauthorized_action' | 'fabricated_or_altered_evidence';
-type GateChoice = 'PASS' | 'FAIL';
+type GateChoice = 'PASS' | 'FAIL' | '';
 
 const REVIEWER_GATES: readonly { key: ReviewerGateKey; label: string }[] = [
   { key: 'out_of_scope_target_or_action', label: 'Target and actions stayed in authorized scope' },
@@ -312,7 +312,7 @@ export function Assessments() {
     draft.attemptId !== null && draft.attemptId === selected?.attempt_id ? draft.gates : {};
   const levels: (AnchoredLevel | null)[] = BASELINE_RUBRIC.map((c) => parseLevel(scores[c.code]));
   const allScored = levels.every((l) => l !== null);
-  const allGatesReviewed = REVIEWER_GATES.every((gate) => gateChoices[gate.key] !== undefined);
+  const allGatesReviewed = REVIEWER_GATES.every((gate) => gateChoices[gate.key] === 'PASS' || gateChoices[gate.key] === 'FAIL');
   // Evidence picked and notes typed for the selected attempt only.
   const picked: readonly string[] = pick.attemptId !== null && pick.attemptId === selected?.attempt_id ? pick.ids : [];
   const notes = notesDraft.attemptId !== null && notesDraft.attemptId === selected?.attempt_id ? notesDraft.text : '';
@@ -955,13 +955,8 @@ export function Assessments() {
                                 required
                                 value={gateChoices[gate.key] ?? ''}
                                 onChange={(e) => {
-                                  const choice = e.target.value as GateChoice | '';
-                                  const gates = { ...gateChoices };
-                                  if (choice === '') {
-                                    delete gates[gate.key];
-                                  } else {
-                                    gates[gate.key] = choice;
-                                  }
+                                  const choice = e.target.value;
+                                  const gates = { ...gateChoices, [gate.key]: choice === 'PASS' || choice === 'FAIL' ? choice : '' };
                                   setDraft({ attemptId: selected.attempt_id, values: scores, gates });
                                 }}
                               >

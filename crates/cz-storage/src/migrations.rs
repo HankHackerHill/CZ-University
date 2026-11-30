@@ -36,7 +36,7 @@ use std::sync::{Mutex, OnceLock};
 pub struct Migration {
     /// Monotonic version number (1-based, contiguous).
     pub version: u32,
-    /// File stem, e.g. `0001_governance`.
+    /// Recorded migration name, e.g. `0001_governance`.
     pub name: &'static str,
     /// SQL text as embedded.
     pub sql: &'static str,
@@ -49,7 +49,22 @@ impl Migration {
     }
 }
 
-/// All migrations in application order.
+// The two branches registered different migrations as version 16. Preserve the original SQL bytes:
+// SHA-256 is part of the durable migration ledger, including for pre-merge databases.
+const APPROVAL_CONTEXT_SQL: &str = include_str!("migrations/0016_approval_context.sql");
+const ASSESSMENT_GATE_SQL: &str = include_str!("migrations/0016_assessment_gate_records.sql");
+const LEGACY_GATE_V16: Migration = Migration {
+    version: 16,
+    name: "0016_assessment_gate_records",
+    sql: ASSESSMENT_GATE_SQL,
+};
+const LEGACY_APPROVAL_V17: Migration = Migration {
+    version: 17,
+    name: "0017_approval_context",
+    sql: APPROVAL_CONTEXT_SQL,
+};
+
+/// All migrations in application order for a new or mainline database.
 pub const EMBEDDED_MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -128,15 +143,41 @@ pub const EMBEDDED_MIGRATIONS: &[Migration] = &[
     },
     Migration {
         version: 16,
-        name: "0016_assessment_gate_records",
-        sql: include_str!("migrations/0016_assessment_gate_records.sql"),
         name: "0016_approval_context",
-        sql: include_str!("migrations/0016_approval_context.sql"),
+        sql: APPROVAL_CONTEXT_SQL,
+    },
+    Migration {
+        version: 17,
+        name: "0017_assessment_gate_records",
+        sql: ASSESSMENT_GATE_SQL,
+    },
+    Migration {
+        version: 18,
+        name: "0018_approval_queue_bounds",
+        sql: include_str!("migrations/0018_approval_queue_bounds.sql"),
     },
 ];
 
 /// Highest embedded migration version.
-pub const CURRENT_SCHEMA_VERSION: u32 = 16;
+pub const CURRENT_SCHEMA_VERSION: u32 = 18;
+
+/// Recognize only the exact pre-merge assessment migration, never infer history
+/// from user tables. The checksum and schema checks still run for both lineages.
+fn gate_first_history(conn: &Connection) -> StorageResult<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=16 AND name=?1 AND sha256=?2)",
+        params![LEGACY_GATE_V16.name, LEGACY_GATE_V16.sha256()],
+        |row| row.get(0),
+    )?)
+}
+
+fn for_history(migration: &Migration, gate_first: bool) -> &Migration {
+    match (gate_first, migration.version) {
+        (true, 16) => &LEGACY_GATE_V16,
+        (true, 17) => &LEGACY_APPROVAL_V17,
+        _ => migration,
+    }
+}
 
 const BOOTSTRAP_SQL: &str = "CREATE TABLE IF NOT EXISTS schema_migrations (
   version     INTEGER PRIMARY KEY NOT NULL CHECK (version >= 1),
@@ -314,6 +355,7 @@ impl Migrator {
     /// Compare every recorded checksum with the embedded SQL.
     pub fn verify_checksums(conn: &Connection) -> StorageResult<ChecksumReport> {
         let applied = Self::applied(conn)?;
+        let gate_first = gate_first_history(conn)?;
         let mut verified = Vec::new();
         let mut mismatches = Vec::new();
         let mut db_schema_version = 0;
@@ -322,7 +364,14 @@ impl Migrator {
             match EMBEDDED_MIGRATIONS
                 .iter()
                 .find(|m| m.version == row.version)
+                .map(|m| for_history(m, gate_first))
             {
+                Some(m) if matches!(m.version, 16 | 17) && m.name != row.name => {
+                    return Err(StorageError::Corrupt(format!(
+                        "unexpected migration name at version {}: expected {:?}, recorded {:?}",
+                        row.version, m.name, row.name
+                    )));
+                }
                 Some(m) if m.sha256() == row.sha256 => verified.push(row.version),
                 Some(m) => mismatches.push(ChecksumMismatch {
                     version: row.version,
@@ -415,7 +464,6 @@ impl Migrator {
                 already_applied += 1;
                 continue;
             }
-            let sha = m.sha256();
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
             // Re-read under the write lock: `before` was read outside it, and a
             // second process opening the same fresh file may have applied this
@@ -425,6 +473,14 @@ impl Migrator {
                 already_applied += 1;
                 continue;
             }
+            // Select the missing half under the same write lock. An older process
+            // may have applied its version 16 after our first version read.
+            let m = if m.version == 17 {
+                for_history(m, gate_first_history(&tx)?)
+            } else {
+                m
+            };
+            let sha = m.sha256();
             tx.execute_batch(m.sql)?;
             tx.execute(
                 "INSERT INTO schema_migrations (version, name, sha256, applied_at, app_version) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -710,33 +766,41 @@ fn schema_map(conn: &Connection) -> StorageResult<SchemaMap> {
 /// The schema the embedded migrations produce at `version`, built the way a
 /// fresh install builds it (same migrator, foreign keys on) in memory, and kept
 /// for the life of the process.
-fn expected_schema(version: u32) -> StorageResult<SchemaMap> {
-    static CACHE: OnceLock<Mutex<BTreeMap<u32, SchemaMap>>> = OnceLock::new();
+fn expected_schema(version: u32, gate_first: bool) -> StorageResult<SchemaMap> {
+    type ReferenceCache = Mutex<BTreeMap<(u32, bool), SchemaMap>>;
+    static CACHE: OnceLock<ReferenceCache> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(BTreeMap::new()));
     {
         let guard = cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(map) = guard.get(&version) {
+        if let Some(map) = guard.get(&(version, gate_first)) {
             return Ok(map.clone());
         }
     }
-    let map = build_reference_schema(version)?;
+    let map = build_reference_schema(version, gate_first)?;
     cache
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(version, map.clone());
+        .insert((version, gate_first), map.clone());
     Ok(map)
 }
 
 /// [`expected_schema`] without the cache: an in-memory database migrated to
 /// `version`, read back as a schema map.
-fn build_reference_schema(version: u32) -> StorageResult<SchemaMap> {
+fn build_reference_schema(version: u32, gate_first: bool) -> StorageResult<SchemaMap> {
     let mut conn = Connection::open_in_memory()?;
     conn.pragma_update(None, "foreign_keys", true)?;
-    Migrator::new("schema-reference", UtcMillis::from_millis(0))
-        .silent()
-        .migrate_up_to(&mut conn, version)?;
+    let migrator = Migrator::new("schema-reference", UtcMillis::from_millis(0)).silent();
+    if gate_first {
+        // The two v16 shapes differ. From v17 onward both histories have the
+        // same schema and are checked against the canonical reference.
+        debug_assert_eq!(version, 16);
+        migrator.migrate_up_to(&mut conn, 15)?;
+        conn.execute_batch(LEGACY_GATE_V16.sql)?;
+    } else {
+        migrator.migrate_up_to(&mut conn, version)?;
+    }
     schema_map(&conn)
 }
 
@@ -755,7 +819,7 @@ pub fn verify_schema(conn: &Connection) -> StorageResult<SchemaCheck> {
             )],
         });
     }
-    let expected = expected_schema(version)?;
+    let expected = expected_schema(version, version == 16 && gate_first_history(conn)?)?;
     let actual = schema_map(conn)?;
     let mut differences = Vec::new();
     for ((kind, name), definition) in &actual {
@@ -805,7 +869,7 @@ mod tests {
         // CREATE or ALTER TABLE ADD COLUMN text differently, which must be resolved
         // before release. Pinned at version 13, so adding a migration needs no update.
         let mut text = String::new();
-        for ((kind, name), (table, sql)) in &expected_schema(13).unwrap() {
+        for ((kind, name), (table, sql)) in &expected_schema(13, false).unwrap() {
             text.push_str(&format!(
                 "{kind}\u{0}{name}\u{0}{table}\u{0}{}\n",
                 sql.as_deref().unwrap_or("NULL")
@@ -822,7 +886,7 @@ mod tests {
     fn the_schema_at_version_14_is_pinned_too() {
         // Databases created by this build are at version 14 and are verified against this text.
         let mut text = String::new();
-        let schema = expected_schema(14).unwrap();
+        let schema = expected_schema(14, false).unwrap();
         for ((kind, name), (table, sql)) in &schema {
             text.push_str(&format!(
                 "{kind}\u{0}{name}\u{0}{table}\u{0}{}\n",
@@ -845,7 +909,7 @@ mod tests {
     fn the_schema_at_version_15_is_pinned_too() {
         // Historical version 15 remains pinned independently of later migrations.
         let mut text = String::new();
-        let schema = expected_schema(15).unwrap();
+        let schema = expected_schema(15, false).unwrap();
         for ((kind, name), (table, sql)) in &schema {
             text.push_str(&format!(
                 "{kind}\u{0}{name}\u{0}{table}\u{0}{}\n",
@@ -925,7 +989,7 @@ mod tests {
     #[test]
     fn the_schema_reference_is_built_without_migration_events() {
         let events = applied_events(|| {
-            build_reference_schema(3).unwrap();
+            build_reference_schema(3, false).unwrap();
         });
         assert_eq!(events, Vec::<String>::new());
     }
