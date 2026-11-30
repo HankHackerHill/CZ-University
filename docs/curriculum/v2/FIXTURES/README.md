@@ -34,11 +34,12 @@ Kinds of fixture used in the plan:
 
 | Location | Holds | Learner-visible |
 |---|---|---|
-| `docs/curriculum/v2/WEEKS/W<nn>/LABS/fixtures/` with a `MANIFEST.md` | the week's fixtures that the learner uses, as text files | yes |
-| `docs/curriculum/v2/WEEKS/W<nn>/ANSWER_KEYS/` (`LABS_KEY.md`, `ASSESSMENT_KEY.md`) | fixture maps, the planted-fault lists, generation profiles of unsolved items, and expected hashes of generated files | no: instructor only |
+| `docs/curriculum/v2/WEEKS/W<nn>/LABS/fixtures/` with a `MANIFEST.md` | public baselines, worked examples and formative rehearsals; never a concrete live blind draw | yes; every tracked fixture is `PUBLIC_SOURCE_DECLARED` |
+| `docs/curriculum/v2/WEEKS/W<nn>/ANSWER_KEYS/` (`LABS_KEY.md`, `ASSESSMENT_KEY.md`) | formative maps and generic scoring guidance; no exact key, draw, profile or repair map for a live blind item | instructor-facing, but tracked and therefore `PUBLIC_SOURCE_DECLARED` |
 | `docs/curriculum/v2/FIXTURES/` (this folder) | these rules and the register; course-level sets used by more than one week, each in its own subfolder with its own `MANIFEST.md` | yes; no instructor material here |
-| `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR` | the instructor side of course-level sets (midpoint, final) | no: instructor only |
+| `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR` | formative instructor references for course-level sets; no exact live midpoint or final map | instructor-facing, but tracked and therefore `PUBLIC_SOURCE_DECLARED` |
 | the owner's private evidence folder | outputs of the owner's own runs, captures and images | the owner's |
+| separately access-controlled instructor store outside the repository and source archives | exact live keys, profiles, concrete draws, seeded bundles, expected observations and repair maps | no; retrieved only after submission |
 
 What the courseware build check enforces for a week's fixtures. VERIFIED by reading `scripts/build_curriculum_v2.py::check_fixtures` and the function that checks every other file of a week, on 2026-11-18; the check itself was NOT RUN for this file:
 
@@ -92,12 +93,13 @@ Every timestamp is explicit and carries an offset or a named zone: UTC, plus `Am
 | Rule | Detail |
 |---|---|
 | Neutral names | file names, field names, comments and metadata do not say what is wrong: `sample_0001.log`, not `weak_acl.txt`. No comment points at a fault |
-| Fixture map | which fixture holds which fault, which are benign, and the expected observations, live only in the instructor key (`ANSWER_KEYS/`), never beside the question |
-| Generation of unsolved items | the learner-visible manifest of an independent lab, a Friday practical, the midpoint or the capstone names the generator, its version and the seed, and says "profile: instructor-held". The profile that selects the planted faults is instructor-only. A catalogue of fault classes is allowed in the learner file; a list of the faults in this instance is not |
+| Fixture map | a tracked formative fixture may have a public example map in `ANSWER_KEYS/`; the exact map of a live blind item exists only in the external instructor store, never in source, history, archives or beside the question |
+| Generation of unsolved items | the learner-visible manifest names the public generator contract and an opaque external variant id, but no live seed or profile. The profile, concrete draw and expected output remain in the external instructor store. A catalogue of fault classes is allowed in the learner file; a list of faults in the live instance is not |
 | Guided fixtures | a fixture solved in the guided lab may carry a learner-visible recipe, because it is the worked example |
-| Unseen or modified | an independent or Friday fixture differs from every guided fixture (plan section 9.3: "unseen or modified"). A guided fixture is never reused as a scored one |
-| Commitment | for an unseen practical the instructor side gives the SHA-256 of its fixture map before the attempt and opens it after submission (`docs/curriculum/v2/INSTRUCTOR_GUIDE.md`). The hash is written on the scorecard, not in a manifest (rule 3 above) |
-| Limit | the learner and the instructor are one person, so a fixture the owner built earlier is not unseen in the strict sense. The practical is drawn or parameterized at attempt time where possible, and the limit is stated on the scorecard (plan section 5, week 12: do not pretend an environment you seeded is truly unseen) |
+| Unseen or modified | a blind Friday fixture differs from every guided, formative and tracked fixture and is generated only after the learner artifact is sealed. A tracked or previously disclosed fixture is never reused as a blind scored one |
+| Commitment | for an unseen practical the external instructor store gives the opaque variant id and SHA-256 of its map before the attempt and releases the map after submission (`docs/curriculum/v2/INSTRUCTOR_GUIDE.md`). The id and hash are written on the scorecard, not in a manifest |
+| Exposure | every tracked fixture is family-scoped `PUBLIC_SOURCE_DECLARED`. A display or model-context disclosure permanently retires that variant and starts the sibling cooldown; blind use requires an equivalent from an unexposed family or an eligible sibling after cooldown |
+| Limit | the learner and the instructor are one person, so a fixture the owner built earlier is not unseen in the strict sense. A self-prepared practical is labelled modified and self-adjudicated, never blind (plan section 5, week 12: do not pretend an environment you seeded is truly unseen) |
 | Negative controls | every exercise that claims "verified success" has a negative fixture or variant that would distinguish apparent success from verified success (`docs/curriculum/v2/AUTHORING.md`, evidence section) |
 
 ## 4. Generating each kind

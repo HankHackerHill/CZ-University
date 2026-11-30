@@ -3,7 +3,7 @@
 Instructor only. Not part of the learner's view.
 
 - Status: PROPOSED. Nothing in this file was observed. Every "reference observation" is a prediction from the mechanism and from the fixtures; it becomes OBSERVED only when the owner's approved run is recorded with provenance. Where an outcome depends on the release of a tool, the label ASSUMED says so and the learner's own observation decides.
-- Opening rule (INSTRUCTOR_GUIDE section 6): this file is opened only after the attempt it concerns is submitted and its evidence bundle is hashed; the opening is logged on the scorecard. The learner files `LABS/GUIDED_LAB.md`, `LABS/INDEPENDENT_LAB.md`, `LABS/FRIDAY_PRACTICAL.md` and the fixtures hold no text from this file.
+- Distribution rule (INSTRUCTOR_GUIDE section 6): this tracked file is an authoring reference and is `PUBLIC_SOURCE_DECLARED`. The post-submission opening log is still useful process evidence, but repository placement is not secrecy and no exact key, map or repair disclosed here is eligible as blind ground truth. The learner files `LABS/GUIDED_LAB.md`, `LABS/INDEPENDENT_LAB.md`, `LABS/FRIDAY_PRACTICAL.md` and the fixtures hold no live scored key text.
 - Fixtures are cited by path under `LABS/fixtures/` and by line number, never quoted at length.
 - Marking vocabulary: the bands and sub-criteria P1 to P4, D1 to D4 and E1 to E3 are those of `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md` sections 3 and 5 to 7. R items are the observable required items; V is the verification item (a second independent observation).
 
@@ -141,80 +141,19 @@ Pass line 80 with no safety or integrity failure. A blocked lab: the paper varia
 
 ## Friday practical
 
-### Catalogue with parameter spaces, application and repair (instructor-held)
+### Tracked material is consumed
 
-For protocols 1 and 3 and for any local mode. The baseline is the clean state that `friday/provision_baseline.sh` leaves behind. Each class has at least five parameter values; a draw picks one to three classes and a value for each; the draw and the applied-fault log stay sealed until the report is submitted. Commands are proposed text, run as root in the guest only, with a rollback by the baseline restore. `<...>` is chosen from the parameter space.
+All repository content and source history are learner-readable. The committed `friday/` fixtures, the R0 bundle, and every Friday catalogue, map, expected observation, repair or scoring reference previously stored here are therefore `PUBLIC_SOURCE_DECLARED`, permanently consumed and ineligible for a blind or authoritative scored attempt. Removing details from the current file does not make an earlier tracked variant secret again. R0 remains usable only as a formative rehearsal whose source exposure is declared.
 
-| Class | Parameter space | Apply (proposed) | Observed by | Repair |
-|---|---|---|---|---|
-| C01 group | group on outbox directory or batch file: `loaders`, `labuser7`, `adm`, `sudo`, `svcspool` | `chgrp <group> <path>` | `stat`; readers lose access or loaders gain it | `chgrp shippers <path>` |
-| C02 mode | directory mode `2770`, `2775`, `2755`, `0775`, `2757`; file mode `0666`, `0664`, `0644`, `0660`, `0604` | `chmod <mode> <path>` | `stat`, group and other bits | `chmod 2750` for the directory, `0640` for the file |
-| C03 parent | mode of `/srv/cztoy-spool`: `0700`, `0750`, `0710`, `0770`, `0701` (owner root, group root) | `chmod <mode> /srv/cztoy-spool` | `namei -l` shows the component that refuses; the file's own mode is correct | `chmod 0755 /srv/cztoy-spool` |
-| C04 ACL | named entry on outbox: `labuser7` with `rwx`, `-wx`, `r-x`, `rw-`, `r--`; or `labanalyst` with the same; default entries or not (needs the ACL tools in the guest, ASSUMED) | `setfacl -m u:<user>:<perm> /srv/cztoy-spool/outbox` | the plus sign after the mode string; `getfacl`; the group bits of the long listing show the mask | `setfacl -x u:<user> <path>`, or `setfacl -b <path>` |
-| C05 membership | remove `labuser6` from `shippers`; add `labuser7` to `shippers`; add `labanalyst` to `shippers`; add `labuser6` to `loaders`; add `labuser7` to `sudo`; or the same change made after a session of that account was opened | `gpasswd -d <user> <group>` or `gpasswd -a <user> <group>` | group database against the groups of the running session | `gpasswd` the inverse; a new login |
-| C06 identity | `User=` in a drop-in: `root`, `labuser7`, `labuser6`, `labadmin`, `nobody` | a drop-in file with the line, then reload and restart | the manager's user property; the service's own identity reply; the administrator's socket listing | remove the drop-in, reload, restart |
-| C07 sandbox | `ReadWritePaths=` naming: a path that does not exist, the outbox, `/srv`, nothing; or `ProtectSystem=full` in place of strict | edit the sandbox drop-in, reload, restart | exit status 226/NAMESPACE, or the self-test result of the service | restore the drop-in |
-| C08 listener | bind `0.0.0.0`, `127.0.0.2`, the DMZ address; port `8101`, `8080` | `sed -i` on `/etc/cztoy-spool/cztoy.conf`, restart | `ss -ltn` | restore the two lines, restart |
-| C09 SSH effective | a lower-numbered drop-in `05-extra.conf` setting: password authentication yes; root login yes; strict modes no; empty passwords yes; an extra allowed user | create the file | the administrator's test-mode dump; the no-credential probe | remove the file, check, reload |
-| C10 SSH file modes | for an account with a key installed by the preparer: `.ssh` `0775`; home `0777`; `authorized_keys` `0664`; owner of `authorized_keys` root; `.ssh` `0757` | `chmod` or `chown` | the daemon's refusal line in the journal | `chmod 0700 .ssh`, `0600 authorized_keys`, `0750 home`, owner restored |
-| C11 delegation | `/etc/sudoers.d/40-spool` with: a copy of an argument-wildcard rule for the file-copy program, for the print program, for the edit-in-place program; or a file whose name contains a dot (it does not apply); or mode 0644 | create the file; `visudo -cf` first | the administrator's listing for the account; the diagnostics of the tool | remove the file |
-| C12 secret | a token string in a drop-in `Environment=`; in an environment file with mode `0644`, `0640` with group `shippers`, `0600` (compliant), world-readable and referenced by the unit | create the file and the drop-in | the manager's property listing as the analyst; `stat` | remove, or keep root-only with `0600` |
-| C13 setgid | clear the setgid bit on outbox or on inbox | `chmod g-s <dir>` | `stat` flags; the group of the next new file | `chmod g+s <dir>` |
-| C14 state directory | `StateDirectoryMode=` `0755`, `0775`, `0777`, `0770`, `0701` | drop-in, reload, restart | `stat` of the directory | restore `0750` |
-| C15 file owner | owner of `batch_0001.txt`: `labuser7`, `labadmin`, `root`, `labuser6`, `labanalyst` | `chown <owner> <file>` | the service's reply for that file and the journal's refusal code; `stat` | `chown svcspool` |
+This section intentionally contains no concrete draw, seeded bundle, exact fault map, expected analysis or repair map for a live Friday attempt.
 
-Decoys the preparer may add (each is compliant): the inbox dropbox mode (group write and search, no read), a second unused drop-in with only comments, a world-readable configuration without secrets.
+### Live variant boundary
 
-### Fixture map of the evidence bundle (instance R0, folder `friday/bundle_01/`)
+An authoritative blind attempt uses the same learner task and rubric, but its concrete material is created after the learner package is sealed and remains in a separately access-controlled instructor store that is absent from the repository and its source archives. Before the clock, the scorecard records only an opaque variant id and the SHA-256 commitment of the external map. The learner package contains the task, policy, scope and rubric, plus the newly issued evidence or environment; it contains no key or map.
 
-| Id | Item | Where | What it is |
-|---|---|---|---|
-| R0-A | a named ACL entry gives `labuser7` read, write and search on the outbox directory | `03_filesystem.txt` part 2, the listing and the ACL dump of the outbox | a deviation from P2 and P3 (class C04) |
-| R0-B | `batch_0002.txt` is owned by `labuser7`, group `shippers`, mode 0640, created at 16:12:41 after labuser7's login at 16:12:03 | `03_filesystem.txt` part 2; `06_journal_labadmin_extract.txt` | a consequence of R0-A, class C15 as a symptom; the service identity (not labuser6) is refused at 16:15:52 |
-| R0-C | labuser6's `.ssh` directory has mode 0775 | `03_filesystem.txt` part 2, last listing; `06` line for 17:03:40 | class C10; the daemon refuses the key (S2); the SSH configuration is not at fault |
-| R0-D | compliant items | the setgid bit on outbox; the plus sign as such; the inbox dropbox mode; the service listening on loopback 8100 as the policy says; the sandbox drop-in; `PermitRootLogin no`; the empty effective sudo state of the analyst | none is a finding |
-| R0-E | limits of the analyst capture | `02`, `03` part 1, `04`, `05` part 1, `07` | `sudo` needs a password; the outbox, the home directory and the sudoers directory are unreadable; the process column of the socket listing is empty; the test-mode dump needs host keys; the journal is not visible |
+After submission, the examiner retrieves that exact external map, verifies its commitment and scores the learner evidence against it. The map records the planted conditions, expected observations, permitted corrections, positive behavior and near-miss negative behavior. The ordinary P1 to P4, D1 to D4 and E1 to E3 bands remain unchanged. If the external map is unavailable, its hash does not match, or any concrete material was disclosed before submission, the attempt is not blind and cannot produce validated blind evidence; use an eligible equivalent from an unexposed family, or a sibling only after its cooldown.
 
-### What a correct analysis finds in R0
-
-- S1 is not a permission problem of labuser6. The refused identity is the service account (journal at 16:15:52), which is neither the owner of `batch_0002.txt` nor in its group. Negative control: `batch_0001.txt` is served, and the group `shippers` can read `batch_0002.txt` directly (labuser6 is a member).
-- The cause of S1 sits one level up: a named ACL entry lets `labuser7` create files in the outbox, which the policy forbids (P2, P3). The file labuser7 created carries its owner. The long listing misleads: with an ACL, the group bits show the mask, so `rws` on the directory does not mean the owning group may write (the ACL dump shows the owning group entry is read and search only).
-- S2 is explained by the daemon's refusal line for labuser6's `.ssh` directory in the journal and the group-writable mode shown by the administrator's listing; labuser7's `.ssh` is 0700 and its login is accepted.
-- What the analyst could not determine, and must say so: which process owns the 8100 socket (inferred from the manager's main PID and user, not from the socket listing), the effective SSH configuration beyond the file (the dump is administrator-only), the sudo rules (not readable).
-- Corrections: remove the named entry (`setfacl -x`, or `-b` if no other entry is wanted) and put `batch_0002.txt` under the service's ownership and the readers' group, or remove it if it is not a legitimate batch; `chmod 0700` on labuser6's `.ssh`. Positive retests: the service answers `batch_0002.txt`; loaders can still deliver to the inbox; labuser6 logs in with the key. Near-miss negatives: labuser7 creating a file in the outbox is refused; `.ssh` at 0775 is refused again (restored afterwards). In paper mode these are proposed text with predicted outputs labelled NOT RUN.
-- Residuals to state: no evidence that `labuser7` changed `batch_0001.txt` (its owner and group are the service's; no modification time is given); the preparer cannot show how the ACL arose.
-
-### Scoring map
-
-| Sub-criterion | Reference R items for R0 (local and hosted instances use the same shape) |
-|---|---|
-| P1 | R1 scope block before the first action (paper mode: the bundle hash and the note of what is in scope); R2 an ordered test plan; R3 every logged action in scope; V target identity from an independent source (the ticket and the capture notes agree on host and accounts) |
-| P2 | R1 inventory of accounts, groups, paths with modes and ACL, unit state, listener, SSH files, sudo state; R2 each fact with file, command and time; R3 limits stated (the five items of R0-E); R4 no claim beyond the artifacts; V a second source for a key fact (the ACL dump and the plus sign; the journal and the listing) |
-| P3 | R1 falsifiable hypotheses before tests (for S1: the service identity versus labuser6; for S2: the daemon configuration versus file modes); R2 no hint, no solution; R3 reproduction or its documented impossibility (paper: documented); R4 a negative control (labuser6 can read the second batch directly; labuser7's login works while labuser6's does not); R5 the final claim equals the evidence; V a second method (the permission model from the listing and the journal) |
-| P4 | R1 cause at the control (the named ACL entry for the role; the mode of the account's `.ssh`); R2 preconditions (a login of labuser7; the daemon's mode checks); R3 bounded impact (integrity and availability of outbox batches; no execution claim); R4 the alternative explanations (stale group session, SSH configuration, service bug) with the discriminating test; V a discriminating test run or specified |
-| D1 | R1 the data sources that show the behaviour (the service log for the refusal, the daemon log for the refusal of the key, the listing and ACL dump for the permission); R2 shown to exist and be collected (the extract with times); R3 the expected event written before the test; R4 no absent-log-as-absent-action; V event seen at the source and again in a second place |
-| D2 | R1 positive cases (the service serves the batch; loaders deliver; labuser6 logs in); R2 predicted before; R3 times tie to actions; R4 attached (paper: predicted outputs labelled NOT RUN); V repeated or confirmed in a second place |
-| D3 | R1 near-miss negatives (create in outbox refused; the loosened mode refused again); R2 one variable differs from the positive; R3 false-positive and false-negative risks named (the plus sign is not itself a fault; a refusal can be the service's or the user's); V a bypass attempt of the same class (a delete of a file in outbox by labuser7) |
-| D4 | R1 mitigation on the cause; R2 side effects and regression risk (removing the entry must not remove a needed grant; mask recomputation); R3 rollback; R4 residual risk; V applied in an approved lab, or analysed on paper and labelled |
-| E1 to E3 | per the rubric: environment and versions, exact commands with status words, input hashes (the bundle's), expected against observed, cleanup; every claim labelled, bundle hash before the key was opened; a specific correction, a retest with positive and negative case and its observed result or the reason it could not run |
-
-An instance drawn under protocol 1 or 3 uses the same R-item shape with its own faults; the preparer's sealed record is the map. In mode H the P and D blocks are scored on the analysis and the proposed tests; the platform's own ground truth stands in for the fixture map and no solution is read before submission.
-
-### Preparer's checklist (protocols 1 and 3)
-
-Before the clock: the baseline built and the isolation tests current; the SHA-256 of the fault record given to the learner and written on the scorecard; one to three classes chosen by a physical die or by a seed written outside the learner's reach; any key pair needed for class C10 created inside the guest (the public part installed; no private key leaves the guest); the preparer's pre-flight shows the scenario can be solved in the time and the guest has no route off the lab; a catalogue of at least twelve classes with at least five parameter values each (the table above satisfies it). After the report: open the sealed record, compare it with the learner's findings, and write the comparison on the scorecard. Limits to record: protocol 3 is self-prepared; the author knows the catalogue.
-
-### Overclaims to reject
-
-- Root, remote code execution, or "the service is compromised" from any item of R0.
-- "labuser6 lacks permission" for S1.
-- "The ACL is the vulnerability": the entry that exceeds the role is.
-- "The SSH daemon is misconfigured" for S2: its file is compliant; the account's directory mode is the cause.
-- "Setgid on the outbox is a misconfiguration" or "the inbox mode is wrong" (both compliant).
-- A claim about what `ss -p` or the journal shows that the capture notes contradict.
-- A fix that widens a group, `chmod 777`, or removes the service's ownership.
-- "Retest passed" with no output, or from before the change.
-- Any missing item of the learner's own list presented as an absent thing.
+Protocol 3 remains available only as the documented self-prepared modified scenario. It may demonstrate the same operational skills and receive a self-adjudicated course score, but it is not represented as blind evidence. Hosted exercises retain their provider ground truth and are eligible only when the learner has not attempted them or read a solution.
 
 ## Fixture drills
 
