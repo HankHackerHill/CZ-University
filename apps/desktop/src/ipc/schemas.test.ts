@@ -125,6 +125,16 @@ describe('schemas/ipc house rules', () => {
     }
   });
 
+  it('approvals.list accepts pages and exact lookups as separate request forms', () => {
+    const validate = validator('approvals.list.request.schema.json');
+    for (const valid of [{}, { state: 'PENDING', limit: 100, cursor: 'last-id' }, { approval_id: 'exact-id' }]) {
+      expect(validate(valid), JSON.stringify(valid)).toBe(true);
+    }
+    for (const invalid of [{ cursor: 'last-id', approval_id: 'exact-id' }, { limit: 101 }, { cursor: '' }]) {
+      expect(validate(invalid), JSON.stringify(invalid)).toBe(false);
+    }
+  });
+
   it('cz-error accepts exactly the 13 categories', () => {
     const validate = validator('cz-error.schema.json');
     expect(validate({ category: 'TIMEOUT', code: 'a.b', message: 'm' })).toBe(true);

@@ -36,10 +36,11 @@
     }
   },
   "required": [],
-  "not": {
-    "required": [
-      "cursor",
-      "approval_id"
-    ]
+  "dependentSchemas": {
+    "cursor": {
+      "properties": {
+        "approval_id": false
+      }
+    }
   }
 }
