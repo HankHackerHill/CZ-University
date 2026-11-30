@@ -5,13 +5,13 @@
  *    additionalProperties false and explicit required, and contains no $ref anywhere;
  *  - every operation in the TypeScript registry has a request and a response schema and vice versa;
  *  - the mock transport's responses validate against the response schemas (>= 8 operations);
- *  - the client's wire metadata validates against command-meta; errors against g9-error.
+ *  - the client's wire metadata validates against command-meta; errors against cz-error.
  */
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildMeta, createClient, isG9Error, type InvokeOptions } from './client';
+import { buildMeta, createClient, isCZError, type InvokeOptions } from './client';
 import { OPERATION_NAMES, type OperationName } from './operations';
 import { IPC_LIMITS, payloadCap, type JsonValue } from './types';
 import { createMockClock, createMockTransport } from './transports/mock';
@@ -82,9 +82,9 @@ describe('schemas/ipc house rules', () => {
   it('has the three envelope schemas and a request+response pair for every registered operation (and nothing else)', () => {
     const files = [...schemas.keys()];
     expect(files).toContain('command-meta.schema.json');
-    expect(files).toContain('g9-error.schema.json');
+    expect(files).toContain('cz-error.schema.json');
     expect(files).toContain('command-outcome.schema.json');
-    const expected = new Set<string>(['command-meta.schema.json', 'g9-error.schema.json', 'command-outcome.schema.json']);
+    const expected = new Set<string>(['command-meta.schema.json', 'cz-error.schema.json', 'command-outcome.schema.json']);
     for (const op of OPERATION_NAMES) {
       expected.add(`${op}.request.schema.json`);
       expected.add(`${op}.response.schema.json`);
@@ -97,7 +97,7 @@ describe('schemas/ipc house rules', () => {
     expect(schemas.size).toBeGreaterThan(0);
     for (const [file, doc] of schemas) {
       expect(doc.$schema, file).toBe('https://json-schema.org/draft/2020-12/schema');
-      expect(doc.$id, file).toBe(`https://g9.local/schemas/ipc/${file.replace(/\.schema\.json$/, '')}`);
+      expect(doc.$id, file).toBe(`https://cz.local/schemas/ipc/${file.replace(/\.schema\.json$/, '')}`);
       expect(typeof doc.title, file).toBe('string');
       expect(doc.type, file).toBe('object');
       expect(doc.additionalProperties, file).toBe(false);
@@ -125,8 +125,8 @@ describe('schemas/ipc house rules', () => {
     }
   });
 
-  it('g9-error accepts exactly the 13 categories', () => {
-    const validate = validator('g9-error.schema.json');
+  it('cz-error accepts exactly the 13 categories', () => {
+    const validate = validator('cz-error.schema.json');
     expect(validate({ category: 'TIMEOUT', code: 'a.b', message: 'm' })).toBe(true);
     expect(validate({ category: 'APPROVAL_REQUIRED', code: 'a.b', message: 'm', approval_id: 'ap-1', details: { x: 1 } })).toBe(true);
     expect(validate({ category: 'FATAL', code: 'a.b', message: 'm' })).toBe(false);
@@ -178,7 +178,7 @@ describe('mock responses validate against the response schemas', () => {
 
   async function check<K extends OperationName>(op: K, payload: Parameters<typeof client.invoke<K>>[1], options?: InvokeOptions) {
     const r = await client.invoke(op, payload, options);
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       throw new Error(`${op} failed: ${r.category} ${r.code}`);
     }
     expect(outcomeValidator(r), `${op} envelope ${JSON.stringify(outcomeValidator.errors)}`).toBe(true);
@@ -220,8 +220,8 @@ describe('mock responses validate against the response schemas', () => {
   });
   it('approvals.list after an APPROVAL_REQUIRED', async () => {
     const r = await client.invoke('assessment.approve_final', { attempt_id: 'mock-attempt-prev' });
-    expect(isG9Error(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
-    const errValidate = validator('g9-error.schema.json');
+    expect(isCZError(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
+    const errValidate = validator('cz-error.schema.json');
     expect(errValidate(r), JSON.stringify(errValidate.errors)).toBe(true);
     const approvals = await check('approvals.list', {});
     expect(approvals.approvals.length).toBeGreaterThan(0);
@@ -274,7 +274,7 @@ describe('mock responses validate against the response schemas', () => {
   /** Ask, approve (the mock confirms natively) and return the approval id. */
   async function approved<K extends OperationName>(op: K, payload: Parameters<typeof client.invoke<K>>[1], options: InvokeOptions = {}): Promise<string> {
     const r = await client.invoke(op, payload, options);
-    if (!isG9Error(r) || r.category !== 'APPROVAL_REQUIRED' || r.approval_id === undefined) {
+    if (!isCZError(r) || r.category !== 'APPROVAL_REQUIRED' || r.approval_id === undefined) {
       throw new Error(`${op}: expected APPROVAL_REQUIRED`);
     }
     await check('approvals.decide', { approval_id: r.approval_id, decision: 'APPROVE' });
@@ -341,7 +341,7 @@ describe('mock responses of a new install validate against the response schemas'
 
   async function check<K extends OperationName>(op: K, payload: Parameters<typeof client.invoke<K>>[1], options?: InvokeOptions) {
     const r = await client.invoke(op, payload, options);
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       throw new Error(`${op} failed: ${r.category} ${r.code}`);
     }
     expect(outcomeValidator(r), `${op} envelope ${JSON.stringify(outcomeValidator.errors)}`).toBe(true);
@@ -354,9 +354,9 @@ describe('mock responses of a new install validate against the response schemas'
     const empty = await check('curriculum.program', {});
     expect(empty).toEqual({ curriculum: null, program_start: null, competencies: { loaded: 0, available: 64 } });
 
-    const manifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../../../data/curriculum/g9-ct9-480.seed.v0.json', import.meta.url)), 'utf8')) as JsonValue;
+    const manifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../../../data/curriculum/cz-ct9-480.seed.v0.json', import.meta.url)), 'utf8')) as JsonValue;
     const asked = await client.invoke('curriculum.import', { manifest, provenance: 'PROPOSED_SEED' });
-    if (!isG9Error(asked) || asked.approval_id === undefined) {
+    if (!isCZError(asked) || asked.approval_id === undefined) {
       throw new Error('curriculum.import: expected APPROVAL_REQUIRED');
     }
     await check('approvals.decide', { approval_id: asked.approval_id, decision: 'APPROVE' });
@@ -395,7 +395,7 @@ describe('the response schemas require the structure fields of ADR-0023', () => 
 
   async function check<K extends OperationName>(op: K, payload: Parameters<typeof client.invoke<K>>[1], options?: InvokeOptions) {
     const r = await client.invoke(op, payload, options);
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       throw new Error(`${op} failed: ${r.category} ${r.code}`);
     }
     expect(outcomeValidator(r), `${op} envelope ${JSON.stringify(outcomeValidator.errors)}`).toBe(true);
@@ -414,7 +414,7 @@ describe('the response schemas require the structure fields of ADR-0023', () => 
   it('walks a v2 program: import, program, a Monday, a Friday, a Saturday and a Sunday, plan_day; every answer validates', async () => {
     const manifest = asJson(v2Manifest());
     const asked = await client.invoke('curriculum.import', { manifest, provenance: 'PROPOSED_SEED' });
-    if (!isG9Error(asked) || asked.approval_id === undefined) {
+    if (!isCZError(asked) || asked.approval_id === undefined) {
       throw new Error('curriculum.import: expected APPROVAL_REQUIRED');
     }
     await check('approvals.decide', { approval_id: asked.approval_id, decision: 'APPROVE' });

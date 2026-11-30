@@ -1,4 +1,4 @@
-//! Shared helpers of the CLI integration tests: the `g9` binary runner and the
+//! Shared helpers of the CLI integration tests: the `cz` binary runner and the
 //! key-material scan used to prove that no output carries the binding key.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -61,8 +61,8 @@ pub fn assert_no_key_material(key_file: &Path, outputs: &[&str]) {
     }
 }
 
-pub fn g9(args: &[&str]) -> (i32, Value, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_g9"))
+pub fn cz(args: &[&str]) -> (i32, Value, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cz"))
         .args(args)
         .output()
         .unwrap();

@@ -1,6 +1,6 @@
 //! PERF-2: latency at the IPC boundary on the PERF-1 fixture.
 //!
-//! Every sample is the wall time of one `g9_app::dispatch` call, measured with
+//! Every sample is the wall time of one `cz_app::dispatch` call, measured with
 //! `std::time::Instant` around the call (metadata and payload are built
 //! before the clock starts): operation lookup, metadata and payload checks,
 //! policy (and the persisted policy-decision row every command writes, reads
@@ -11,7 +11,7 @@
 //! as JSON on stdout.
 //!
 //! Reads: the budget list of `docs/ui/performance-budgets.md` with the UI's
-//! payloads (`g9_cli::perf::workload::budget_reads`), measured first, on the
+//! payloads (`cz_cli::perf::workload::budget_reads`), measured first, on the
 //! fixture as built. Writes: the most used writes of the fixture, ranked by
 //! the fixture's own audit rows (one per mutating command): every operation
 //! whose count reaches the fifth-highest count (ties included), plus
@@ -27,21 +27,21 @@
 //! directory it is given: point it at a copy of a fixture, never at operator
 //! data (`--scratch` confirms that).
 //!
-//! It is a measurement tool, not a test and not part of the shipped `g9`
-//! binary: numbers measured anywhere but the G9 host are not a verdict on the
+//! It is a measurement tool, not a test and not part of the shipped `cz`
+//! binary: numbers measured anywhere but the CZ-University host are not a verdict on the
 //! budgets of `docs/ui/performance-budgets.md`.
 //!
 //! Usage (release build):
-//! `cargo run --release -p g9-cli --example perf_ipc -- --data-dir <fixture copy> --scratch`
+//! `cargo run --release -p cz-cli --example perf_ipc -- --data-dir <fixture copy> --scratch`
 
-use g9_app::AppContext;
-use g9_cli::bootstrap::{self, BootOptions};
-use g9_cli::clock::SimClock;
-use g9_cli::meta::{build_meta, IdSource, MetaOptions};
-use g9_cli::perf::fixture::{Targets, PROGRAM_START, ZONE};
-use g9_cli::perf::workload::{self, Call};
-use g9_domain::{G9Error, IanaZone};
-use g9_storage::diagnostics::{self, Cell};
+use cz_app::AppContext;
+use cz_cli::bootstrap::{self, BootOptions};
+use cz_cli::clock::SimClock;
+use cz_cli::meta::{build_meta, IdSource, MetaOptions};
+use cz_cli::perf::fixture::{Targets, PROGRAM_START, ZONE};
+use cz_cli::perf::workload::{self, Call};
+use cz_domain::{CZError, IanaZone};
+use cz_storage::diagnostics::{self, Cell};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -90,7 +90,7 @@ impl Harness {
     fn timed(&mut self, op: &str, payload: Value) -> (Duration, Value) {
         let meta = build_meta(op, &MetaOptions::default(), &mut self.ids, self.clock.now());
         let start = Instant::now();
-        let out = g9_app::dispatch(&mut self.ctx, op, meta, payload);
+        let out = cz_app::dispatch(&mut self.ctx, op, meta, payload);
         let elapsed = start.elapsed();
         match out {
             Ok(v) => (elapsed, v),
@@ -254,12 +254,12 @@ fn main() {
         fail("the harness writes notes, sessions and reviews into the data directory; pass --scratch to confirm it is a disposable copy of a fixture");
     }
     let zone = IanaZone::parse(ZONE).unwrap_or_else(|_| fail("zone"));
-    let start = workload::after_fixture().unwrap_or_else(|e: G9Error| fail(&e.code));
+    let start = workload::after_fixture().unwrap_or_else(|e: CZError| fail(&e.code));
     let clock = SimClock::new(start);
     let mut boot = BootOptions::new(PathBuf::from(&data_dir));
     boot.skills_dir = None;
     boot.zone = Some(zone);
-    boot.program_start = g9_cli::seed::parse_date(PROGRAM_START).ok();
+    boot.program_start = cz_cli::seed::parse_date(PROGRAM_START).ok();
     boot.clock = Some(clock.clone());
     boot.native_confirmation = false;
     boot.event_log = true;
@@ -413,7 +413,7 @@ fn main() {
 
     let report = json!({
         "harness": "perf_ipc",
-        "label": "SANDBOX NUMBERS: measured where the harness ran, not on the G9 host; not a verdict on docs/ui/performance-budgets.md",
+        "label": "SANDBOX NUMBERS: measured where the harness ran, not on the CZ-University host; not a verdict on docs/ui/performance-budgets.md",
         "build": if cfg!(debug_assertions) { "debug" } else { "release" },
         "host": host(),
         "fixture": {
@@ -427,7 +427,7 @@ fn main() {
             "first_ten": ranked.iter().take(10).map(|(op, c)| json!({ "op": op, "audit_rows": c })).collect::<Vec<_>>(),
         },
         "method": {
-            "clock": "std::time::Instant around g9_app::dispatch (metadata and payload built before the clock starts)",
+            "clock": "std::time::Instant around cz_app::dispatch (metadata and payload built before the clock starts)",
             "warmup_per_op": WARMUP,
             "samples_per_op": SAMPLES,
             "percentile": "nearest rank",

@@ -14,7 +14,7 @@ The scale of the rating: 10 = complete with no known material gap, kept that way
 | Code | Who | What it proves | Highest score it supports |
 |---|---|---|---|
 | A | an agent session in the sandbox (no display, no GPU, no access to your data directory) | complete and gated | 8.5 |
-| H | you on the G9 host (display, GPU, the real data directory) | it works where it is used | 9 |
+| H | you on the CZ-University host (display, GPU, the real data directory) | it works where it is used | 9 |
 | O | you as owner: a decision or a review that needs no host | the decision is yours and recorded | unblocks other steps |
 | X | an independent reviewer: a person who did not build it; for security, someone who has not read the audit reports first | the builder's blind spots | 9.5 |
 | T | elapsed real use: the 12-week run | it holds up | 10 |
@@ -43,8 +43,8 @@ Found while grounding this plan. No score changes; the wording was wrong or inco
 
 | The rating said | Fact (VERIFIED 2026-11-15) |
 |---|---|
-| Area 21: "one crate declares a bench target" | False match on the word "criterion" in the description of `crates/g9-assessment/Cargo.toml`. No bench target exists. `crates/g9-ai-adapter/src/bench.rs` describes the model benchmark protocol and holds no measurement |
-| Areas 11, 16: the single-writer rule is "documented, not verified as enforced" | Enforced: `crates/g9-app/src/lock.rs` holds an exclusive OS lock on `<database>.lock`; a second process is refused with `RESOURCE_UNAVAILABLE app.data_in_use` |
+| Area 21: "one crate declares a bench target" | False match on the word "criterion" in the description of `crates/cz-assessment/Cargo.toml`. No bench target exists. `crates/cz-ai-adapter/src/bench.rs` describes the model benchmark protocol and holds no measurement |
+| Areas 11, 16: the single-writer rule is "documented, not verified as enforced" | Enforced: `crates/cz-app/src/lock.rs` holds an exclusive OS lock on `<database>.lock`; a second process is refused with `RESOURCE_UNAVAILABLE app.data_in_use` |
 | Areas 14, 20: no advisory result recorded | The audit of 2026-11-13 recorded an offline RustSec scan (database of 2026-11-06, 486 packages: 0 vulnerable, 2 informational) and `npm audit` (production 0, development 7 moderate). Not run: `cargo deny` with a current database (licences, bans, sources) |
 | Area 22: "no axe-style scanner" | True for runtime scanning. Static accessibility lint is on: `eslint-plugin-jsx-a11y`, strict configuration |
 | Area 10: "never compiled" | Type-checked and linted with a stub `pkg-config` (audit of 2026-11-13, section 4). Never linked, built or run; its tests NOT RUN |
@@ -89,7 +89,7 @@ Expected score after each kind of work, if its steps pass (a forecast, ASSUMED).
 
 | # | Decision | Options | Recommended | Blocks |
 |---|---|---|---|---|
-| D1 | Who reviews independently (X) | a G9 colleague; an outside reviewer; nobody | a colleague for security (X1) and for double grading (LEARN-7); section 6 lists the four engagements | every step from 9 to 9.5 |
+| D1 | Who reviews independently (X) | a CZ-University colleague; an outside reviewer; nobody | a colleague for security (X1) and for double grading (LEARN-7); section 6 lists the four engagements | every step from 9 to 9.5 |
 | D2 | How the model runtime is reached | in-process llama.cpp binding; a child process over a Unix socket or stdio; loopback HTTP (needs an exception to the `reqwest`/`hyper` ban of `deny.toml`) | decide by `docs/evaluations/model-benchmark-protocol.md` and the trade-off summary PLT-05, as an ADR; do not weaken `deny.toml` outside that ADR | area 9 |
 | D3 | Source of the 12 Saturday blind practicals | (a) a colleague prepares 12 sealed briefs; (b) an agent prepares sealed briefs that you do not open before the day; (c) external pre-built targets chosen by id only | (a) if D1 gives you a colleague, else (b) | areas 6, 7; the first Saturday |
 | D4 | Weights of the 296 objective-to-competency links | one declared rule (equal weight per objective); weights set by hand; links stay unstored | the declared rule, recorded in an ADR as a rule, not as a measurement | areas 5, 7 |
@@ -149,20 +149,20 @@ sudo apt install ./<the .deb named at the end of the build>
 #    docs/audit/security-audit-2026-11-13.md section 4 (SHELL-4, POL-3). Keep the screenshots.
 
 # 7. In the window: Settings, Backups: Create backup, Verify, Test restore. Then close the window.
-cargo build -p g9-cli
-G9=target/debug/g9; D="$HOME/.local/share/com.g9.mentor"
-$G9 status --data-dir "$D"                   # note last_backup.backup_id
-$G9 copy-backup --backup-id <id> --to /media/usb/g9-backups --data-dir "$D"
+cargo build -p cz-cli
+CZ=target/debug/cz; D="$HOME/.local/share/com.cz.mentor"
+$CZ status --data-dir "$D"                   # note last_backup.backup_id
+$CZ copy-backup --backup-id <id> --to /media/usb/cz-backups --data-dir "$D"
 
 # 8. Scratch restore from the copy; the live data is not touched (REL-1)
-$G9 restore --snapshot <the snapshot file copy-backup wrote> \
-  --expect-sha256 <sha256 in /media/usb/g9-backups/<id>.manifest.json> \
-  --data-dir /tmp/g9-drill --confirm-replace-live-database
-$G9 init --data-dir /tmp/g9-drill            # expect audit_chain_ok: true
+$CZ restore --snapshot <the snapshot file copy-backup wrote> \
+  --expect-sha256 <sha256 in /media/usb/cz-backups/<id>.manifest.json> \
+  --data-dir /tmp/cz-drill --confirm-replace-live-database
+$CZ init --data-dir /tmp/cz-drill            # expect audit_chain_ok: true
 
 # 9. Once, while the data is a day old: the live restore (docs/runbooks/backup-restore.md, "Procedure" steps 1 to 6)
-$G9 restore --backup-id <id> --data-dir "$D"                                      # prints the plan, changes nothing
-$G9 restore --backup-id <id> --data-dir "$D" --confirm-replace-live-database     # old database goes to quarantine/
+$CZ restore --backup-id <id> --data-dir "$D"                                      # prints the plan, changes nothing
+$CZ restore --backup-id <id> --data-dir "$D" --confirm-replace-live-database     # old database goes to quarantine/
 ```
 
 Failure signatures: a blank window on the NVIDIA driver (record the override of register row TEC-36 with the driver and WebKitGTK versions); `restore.database_in_use` (the window is still open); `app.data_in_use` (a second process holds the lock); `desktop-shell` SKIPPED in step 4 (a package of step 2 is missing).
@@ -175,11 +175,11 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| ARCH-1 | A | Write the layering test planned as IMP-M05 at `crates/g9-evaluation/tests/layering.rs`: run `cargo metadata --format-version 1 --locked --offline`, keep the workspace-internal edges, compare them with an allow-list in the test (one line per crate, from `ARCHITECTURE.md` section 2 rules 1 to 5 and 7), and assert that `g9-ai-adapter` and the pure domain crates have no `rusqlite` in their dependency closure. Today the preflight only counts the dependency tree | Fail-first: a scratch copy in which `g9-storage` depends on `g9-app` fails and names the edge; the real tree passes |
-| ARCH-2 | A | IPC drift gate (IMP-M01, register row TEC-38). First, with no new dependency: one recorded request and response per routed operation (53, recorded through `apps/cli/examples/bridge_stdio.rs`), validated against the schemas in a Rust test and in vitest (`ajv` is already a development dependency), and an assertion that every operation of `g9 ops` has a fixture. Generating schemas and TypeScript from the Rust types is a second step, by ADR only | A field renamed on one side only fails `cargo test` or `npm test`; the assertion prints 53 of 53 |
-| ARCH-3 | A, O | ADR "module boundaries of `g9-storage`" (30% of the Rust source): lines per module, modules over 2,000 lines, split or no split with the reason. A split needs your edit of the root `Cargo.toml` and of `ARCHITECTURE.md` | ADR accepted by you; if split, ARCH-1 covers the new crates |
+| ARCH-1 | A | Write the layering test planned as IMP-M05 at `crates/cz-evaluation/tests/layering.rs`: run `cargo metadata --format-version 1 --locked --offline`, keep the workspace-internal edges, compare them with an allow-list in the test (one line per crate, from `ARCHITECTURE.md` section 2 rules 1 to 5 and 7), and assert that `cz-ai-adapter` and the pure domain crates have no `rusqlite` in their dependency closure. Today the preflight only counts the dependency tree | Fail-first: a scratch copy in which `cz-storage` depends on `cz-app` fails and names the edge; the real tree passes |
+| ARCH-2 | A | IPC drift gate (IMP-M01, register row TEC-38). First, with no new dependency: one recorded request and response per routed operation (53, recorded through `apps/cli/examples/bridge_stdio.rs`), validated against the schemas in a Rust test and in vitest (`ajv` is already a development dependency), and an assertion that every operation of `cz ops` has a fixture. Generating schemas and TypeScript from the Rust types is a second step, by ADR only | A field renamed on one side only fails `cargo test` or `npm test`; the assertion prints 53 of 53 |
+| ARCH-3 | A, O | ADR "module boundaries of `cz-storage`" (30% of the Rust source): lines per module, modules over 2,000 lines, split or no split with the reason. A split needs your edit of the root `Cargo.toml` and of `ARCHITECTURE.md` | ADR accepted by you; if split, ARCH-1 covers the new crates |
 | ARCH-4 | H | Run the shell: SHELL-1 to SHELL-4 | SHELL-4 evidence |
-| ARCH-5 | X | Engagement X2: read `ARCHITECTURE.md` and ADR-0001 to ADR-0022, then trace `notes.create`, `assessment.approve_final` and `curriculum.promote` from `g9_command` to the audit row | Signed entry in `docs/release/review-log.md`; every HIGH or MEDIUM finding closed with a test |
+| ARCH-5 | X | Engagement X2: read `ARCHITECTURE.md` and ADR-0001 to ADR-0022, then trace `notes.create`, `assessment.approve_final` and `curriculum.promote` from `cz_command` to the audit row | Signed entry in `docs/release/review-log.md`; every HIGH or MEDIUM finding closed with a test |
 | ARCH-6 | T | Every change during the run passes `scripts/ci_preflight.sh --only rust` | No layering failure merged in 12 weeks |
 
 ### 5.2 Storage and data integrity (8.5 to 10)
@@ -188,13 +188,13 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| STOR-1 | A | Crash matrix with named fault points behind a cargo feature `fault-injection` (off by default) at the boundaries of: `evidence.attach_file` (file written, row not committed); `backup.create` (snapshot written, manifest row not written; attachments half copied); an approved `deletion.request` (files removed, rows not yet redacted); `export.request` (directory half written); a migration (pre-migration backup taken, migration not committed); `g9 restore` (the three points `restore::tests` simulates). A driver runs `g9` once per point, selected by an environment variable, lets the process abort, then runs `g9 init` | For every point `g9 init` reports `audit_chain_ok: true` and a consistent state or a named warning; the matrix is committed; "NOT RUN: a real `SIGKILL` of the CLI" in `docs/runbooks/backup-restore.md` becomes TESTED; a test proves the feature is absent from the default build |
+| STOR-1 | A | Crash matrix with named fault points behind a cargo feature `fault-injection` (off by default) at the boundaries of: `evidence.attach_file` (file written, row not committed); `backup.create` (snapshot written, manifest row not written; attachments half copied); an approved `deletion.request` (files removed, rows not yet redacted); `export.request` (directory half written); a migration (pre-migration backup taken, migration not committed); `cz restore` (the three points `restore::tests` simulates). A driver runs `cz` once per point, selected by an environment variable, lets the process abort, then runs `cz init` | For every point `cz init` reports `audit_chain_ok: true` and a consistent state or a named warning; the matrix is committed; "NOT RUN: a real `SIGKILL` of the CLI" in `docs/runbooks/backup-restore.md` becomes TESTED; a test proves the feature is absent from the default build |
 | STOR-2 | A | `backup.verify` and `backup.restore_test` hash the attachment files (PROPOSED in the runbook) | Fail-first: one flipped byte under `<data>/backups/attachments/` is reported |
-| STOR-3 | O, A | D6. Recommended: `g9 copy-backup` already writes `<id>.manifest.json`; add the audit head (sequence and row hash, keyed under a new digest domain) and compare it in `g9 restore` and in a new `g9 verify-anchor --manifest <file>` | Fail-first on a scratch database: the attack the runbook lists as undetected (tail rewritten, counter reset, manifests rewritten) is detected with the anchor file; ADR accepted |
+| STOR-3 | O, A | D6. Recommended: `cz copy-backup` already writes `<id>.manifest.json`; add the audit head (sequence and row hash, keyed under a new digest domain) and compare it in `cz restore` and in a new `cz verify-anchor --manifest <file>` | Fail-first on a scratch database: the attack the runbook lists as undetected (tail rewritten, counter reset, manifests rewritten) is detected with the anchor file; ADR accepted |
 | STOR-4 | A | Disk full: the proposed free-space threshold for `backup.create` (runbook: twice the database size; your choice) and a test of `SQLITE_FULL` with `PRAGMA max_page_count` on a scratch database | The command answers `RETRYABLE_STORAGE`, nothing is half written, the audit chain verifies |
 | STOR-5 | H | Restore drill: REL-1 | REL-1 evidence |
 | STOR-6 | X | Engagement X1, on a scratch copy: `UPDATE` and `DELETE` with the `sqlite3` tool on every immutable table; open a database with a planted schema object | Every attempt refused; outputs in the review log |
-| STOR-7 | T | Weekly: Settings, Backups: Create, Verify, Test restore, then `g9 copy-backup`. Monthly: section 4.1 step 8 from the copy | 12 weekly and 3 monthly rows; no `DATA_CORRUPTION` |
+| STOR-7 | T | Weekly: Settings, Backups: Create, Verify, Test restore, then `cz copy-backup`. Monthly: section 4.1 step 8 from the copy | 12 weekly and 3 monthly rows; no `DATA_CORRUPTION` |
 
 ### 5.3 Policy, approvals and authority (8.5 to 10)
 
@@ -202,11 +202,11 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| POL-1 | A | Property tests in `crates/g9-policy` (`proptest` is already a workspace dependency): for random actor, action, resource kind, mode and domain the decision is Deny unless a built-in rule matches; model and skill actors never receive an operator-only capability; changing any one field of an approved `OperationDescriptor` yields a refusal | Tests pass; TEST-2 leaves no unexplained surviving mutant in the engine and the binding |
-| POL-2 | A | Registry completeness test over `crates/g9-app/src/ops.rs`: each operation has a policy rule, a derived interaction mode, an audit row on success and a decision row on refusal; each approval-expected operation refuses without an approval. Confirm first what `crates/g9-policy/tests/a06_policy_matrix.rs` already covers; add what is missing. Closes RTM R-005 "PARTIAL (`g9-app` wiring per command)" | The test iterates the registry: a new operation without a rule fails the build; R-005 row updated |
+| POL-1 | A | Property tests in `crates/cz-policy` (`proptest` is already a workspace dependency): for random actor, action, resource kind, mode and domain the decision is Deny unless a built-in rule matches; model and skill actors never receive an operator-only capability; changing any one field of an approved `OperationDescriptor` yields a refusal | Tests pass; TEST-2 leaves no unexplained surviving mutant in the engine and the binding |
+| POL-2 | A | Registry completeness test over `crates/cz-app/src/ops.rs`: each operation has a policy rule, a derived interaction mode, an audit row on success and a decision row on refusal; each approval-expected operation refuses without an approval. Confirm first what `crates/cz-policy/tests/a06_policy_matrix.rs` already covers; add what is missing. Closes RTM R-005 "PARTIAL (`cz-app` wiring per command)" | The test iterates the registry: a new operation without a rule fails the build; R-005 row updated |
 | POL-3 | H | The native dialog (audit of 2026-11-13, section 4): raise an approval; the dialog names the record; "Approve" does nothing for about 1.5 s; decline once; raise two requests | Screenshots; `audit.recent` shows one metadata-only row for the declined confirmation; two dialogs do not stack |
 | POL-4 | X | Engagement X1, black box through the CLI and the installed window, before reading `tests/adversarial`: replay, parameter swap, stale revision, expired approval, approval for another operation, replaced `binding.key` | No bypass; every scenario not in the ST catalogue becomes a fixture |
-| POL-5 | T | At weeks 4, 8 and 12 count approvals requested, approved, expired and refused (`g9 approvals`); explain every `approval.mac_invalid` and `approval.operation_mismatch` | Three dated rows; none unexplained |
+| POL-5 | T | At weeks 4, 8 and 12 count approvals requested, approved, expired and refused (`cz approvals`); explain every `approval.mac_invalid` and `approval.operation_mismatch` | Three dated rows; none unexplained |
 
 ### 5.4 Application layer and command pipeline (8 to 10)
 
@@ -216,8 +216,8 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 |---|---|---|---|
 | APP-1 | O | D7: scope of the 15 PROPOSED operations. `teaching.*` (4) is built in AI-6, `analytics.*` (3) in LEARN-1 to LEARN-3. `executive.*` (4) and `research.*` (4): after week 6 of the run, or removed by ADR | ADR accepted |
 | APP-2 | A | `docs/release/operation-checklist.md`, the definition of done of one operation: request and response schema, `OpSpec` row, policy rule, handler, repository, idempotency, audit row, refusal codes, unit and integration tests, an adversarial case when it takes free text, mock parity, UI, RTM row | File exists; ARCH-2 and POL-2 enforce its mechanical parts |
-| APP-3 | A | Close each explicit refusal or keep it by ADR: `calendar.fill_curriculum.not_implemented`, `calendar.reschedule.not_implemented`, `deletion.study_session.not_implemented`, `skills.eval.not_implemented`, and `StorageError::NotImplemented` for `calendar.event_kind`, `calendar.recurrence.monthly` and the one in `crates/g9-storage/src/repos/competency.rs` | A gate script compares the refusal codes in the source with an allow-list file in which each kept code names its ADR |
-| APP-4 | A | RTM R-017 "PARTIAL (repository scope checks in `g9-app`)": a cross-domain test for every list and get operation | R-017 IMPLEMENTED with the test names |
+| APP-3 | A | Close each explicit refusal or keep it by ADR: `calendar.fill_curriculum.not_implemented`, `calendar.reschedule.not_implemented`, `deletion.study_session.not_implemented`, `skills.eval.not_implemented`, and `StorageError::NotImplemented` for `calendar.event_kind`, `calendar.recurrence.monthly` and the one in `crates/cz-storage/src/repos/competency.rs` | A gate script compares the refusal codes in the source with an allow-list file in which each kept code names its ADR |
+| APP-4 | A | RTM R-017 "PARTIAL (repository scope checks in `cz-app`)": a cross-domain test for every list and get operation | R-017 IMPLEMENTED with the test names |
 | APP-5 | A | INFO item `already_stored` (`evidence.attach_file`): keep it and document it as an answer within one scope, or answer uniformly | Decision in the audit document; a test of the chosen behaviour |
 | APP-6 | X, T | The traces of ARCH-5; in use, every refusal you meet is a correct refusal or a filed defect | No open defect against the pipeline at week 12 |
 
@@ -227,7 +227,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| CUR-1 | O, A | D4, then manifest schema 1.1.0 (register row SEC-30 belongs here): the link rule or explicit weights, `lesson_sheets {schema, sha256}`, `source_document {title, sha256}`. The importer persists `objective_competencies`. `scripts/build_curriculum.py`, `scripts/check_curriculum_seed.py`, the validator of `crates/g9-curriculum` and the A01 tests change together | Fail-first tests; importing the rebuilt draft stores 296 links; ADR accepted |
+| CUR-1 | O, A | D4, then manifest schema 1.1.0 (register row SEC-30 belongs here): the link rule or explicit weights, `lesson_sheets {schema, sha256}`, `source_document {title, sha256}`. The importer persists `objective_competencies`. `scripts/build_curriculum.py`, `scripts/check_curriculum_seed.py`, the validator of `crates/cz-curriculum` and the A01 tests change together | Fail-first tests; importing the rebuilt draft stores 296 links; ADR accepted |
 | CUR-2 | A | Bind the lesson text (section 1, last row). The Classroom shows a sheet as covered only when the SHA-256 of the sheets file equals the value stored with the imported version; otherwise it says that the lesson text is not covered by this curriculum version | Fail-first: one changed word in the sheets file removes the covered state; the reconciliation diff changes when the sheets change |
 | CUR-3 | A | Promotion in the window: a read-only `curriculum.reconcile` operation, a "Curriculum versions" panel in Settings, a native confirmation that names the three checksums; built by APP-2 | `scripts/e2e/personal.cjs` promotes in a scratch directory; each refusal of `docs/curriculum/promotion.md` is shown in words |
 | CUR-4 | H | Promote on your data directory: `docs/curriculum/promotion.md` steps 0 to 6, after CONT-8 | `provenance: APPROVED_CANONICAL`; Classroom and Navigator read "Verified" |
@@ -260,8 +260,8 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | LEARN-1 | A | `analytics.kpi_report`: the 15 KPIs of `docs/evaluations/kpi-definitions.md` as stored queries with numerator, denominator, window and n; below the minimum n the answer is `INSUFFICIENT DATA`. The Performance Dashboard reads this operation instead of computing in the browser from five read operations | A fixture database with a known answer per KPI; the screen shows n beside every figure |
 | LEARN-2 | A | `analytics.recall_probe_report` and the probe sampling itself (seeded 10% sample, `review_attempts.probe`), with the Wilson interval | Same seed, same sample; fixture test |
 | LEARN-3 | A | `analytics.calibration_report` (Brier score, reliability bins) and the system forecast before each blind practical (register row LRN-31) | Fixture test; a forecast row exists before the attempt starts |
-| LEARN-4 | A | Confirm IMP-M03 and IMP-M04 end to end. Domain code exists (`crates/g9-assessment/src/{exposure,integrity,definition}.rs`; `ReliabilityClass` in the storage repositories): check that the operations and the Assessments screen use it, then close or fix the register rows | A test through `assessment.begin` proves a seen variant is not served as blind; register rows updated |
-| LEARN-5 | A | Tests for the thinnest engines: property tests for the review ladder (a due date is never in the past; a failed recall returns to offset 1; the daily budget reports overflow and drops nothing); an integration test directory for `g9-competency` through `g9-app` | Tests pass; TEST-2 kills the mutants in `g9-retention` |
+| LEARN-4 | A | Confirm IMP-M03 and IMP-M04 end to end. Domain code exists (`crates/cz-assessment/src/{exposure,integrity,definition}.rs`; `ReliabilityClass` in the storage repositories): check that the operations and the Assessments screen use it, then close or fix the register rows | A test through `assessment.begin` proves a seen variant is not served as blind; register rows updated |
+| LEARN-5 | A | Tests for the thinnest engines: property tests for the review ladder (a due date is never in the past; a failed recall returns to offset 1; the daily budget reports overflow and drops nothing); an integration test directory for `cz-competency` through `cz-app` | Tests pass; TEST-2 kills the mutants in `cz-retention` |
 | LEARN-6 | O | Before week 1, pre-register in `docs/evaluations/preregistration-<date>.md`: outcomes, windows, minimum n and your acceptance bands | Committed before the first session |
 | LEARN-7 | X | Gate B01: the reviewer of D1 scores at least 5 of your 12 Saturday submissions without seeing your score; a difference above 10 points on a criterion triggers a rubric revision (`docs/evaluations/learning-evaluation-protocol.md`) | `assessment_versions.validity_review_ref` filled; report `b01-<date>.md` |
 | LEARN-8 | T | Gates B02 and B06 from real data: probe recall at 7 and 21 days (at least 10 probes), transfer checks (at least 3), planning overhead over 2 weeks (provisional target 0.15, yours to set), calibration (at least 20 observations) | Reports under `docs/evaluations/`; every figure with its n |
@@ -289,7 +289,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | AI-1 | H | Host inventory (register row TEC-39): section 4.1 step 1 into `docs/evaluations/host-inventory.md` | File committed |
 | AI-2 | O, A | D2 as an ADR, from the adapter table of `docs/evaluations/model-benchmark-protocol.md` and PLT-05. `deny.toml` bans `reqwest` and `hyper`; an HTTP client needs an explicit exception inside that ADR | ADR accepted |
 | AI-3 | A | Author the fixtures the protocol names; `data/fixtures/evals/` does not exist yet: 100 known-answer items across the 8 packs, each with its source; the rubric for 20 lesson generations; 200 prompts across 10 skills | Fixtures validate against a schema; you or X3 reviewed the answers |
-| AI-4 | A | The adapter behind `InferenceRuntime` in `crates/g9-ai-adapter`: timeout, cancellation, budgets, schema-constrained decoding where the runtime has it (IMP-M07), load only with `Capability::ModelLoad` and a checksum match. `NullRuntime` stays the default | Contract tests pass against `ScriptedRuntime` in the sandbox and against the real runtime on the host |
+| AI-4 | A | The adapter behind `InferenceRuntime` in `crates/cz-ai-adapter`: timeout, cancellation, budgets, schema-constrained decoding where the runtime has it (IMP-M07), load only with `Capability::ModelLoad` and a checksum match. `NullRuntime` stays the default | Contract tests pass against `ScriptedRuntime` in the sandbox and against the real runtime on the host |
 | AI-5 | H, O | Candidate registry: 3 to 5 quantized candidates in the 7B to 14B range of the protocol, with publisher, source, licence class (PLT-06) and SHA-256. You download and check them; the application fetches nothing | `model_registry` rows; hashes match |
 | AI-6 | A | `teaching.propose_lesson`, `teaching.propose_hint`, `teaching.propose_intervention`, `teaching.review_proposal`, built by APP-2. Model output creates PROPOSED records only; EXAM mode refuses hints; tighten the intervention schema the RTM flags (R-011: `steps: []` and a negative budget are accepted today) | A07 and A11 tests; adversarial fixtures per operation |
 | AI-7 | A | Execute skill evaluations (IMP-M10; today `skills.eval.not_implemented`): run `evals/{positive,negative,adversarial,acceptance}.json` of each package, write `skill_evals` and `docs/evaluations/skill-evals/<name>.md` | The harness runs against `ScriptedRuntime` in the sandbox |
@@ -306,13 +306,13 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| SHELL-1 | H | Section 4.1 steps 1 to 3 | `cargo check -p g9-mentor-desktop` succeeds |
+| SHELL-1 | H | Section 4.1 steps 1 to 3 | `cargo check -p cz-mentor-desktop` succeeds |
 | SHELL-2 | H | Section 4.1 step 4, or `scripts/ci_preflight.sh --only desktop-shell` | "cargo check" and "shell tests" PASS, not SKIPPED |
 | SHELL-3 | H | Section 4.1 step 5 | The window shows Mission Control |
 | SHELL-4 | H | Section 4.1 step 6: `docs/runbooks/first-run.md` steps 1 to 5, then the checklist of `docs/audit/security-audit-2026-11-13.md` section 4 (a link in a note does not navigate; the dialog names the record and waits; an erased note's file is gone) | Each line ticked with a screenshot; the three NOT RUN fixes of that audit become TESTED |
 | SHELL-5 | H, O | ADR-0020 row 7: set `"permissions": []` in `apps/desktop/src-tauri/capabilities/default.json`, rebuild, repeat SHELL-4. If the window fails, add named permissions back one at a time. Then you edit the documents that name `core:default` (`ARCHITECTURE.md`, `SECURITY.md`, the threat model, the RTM) | The final list is committed; in a development build a core plugin call from the inspector console is refused |
 | SHELL-6 | A, H | Port `scripts/e2e/personal.cjs` and `scripts/e2e/tour.cjs` to drive the built application through WebDriver (ASSUMED: `tauri-driver` with WebKitWebDriver; confirm for Tauri 2.12) | The scenario passes in the real window on the host |
-| SHELL-7 | A | A shell test asserts one command in the handler (`g9_command`) and no plugin crate in `apps/desktop/src-tauri/Cargo.toml` (confirm first that no such test exists) | A second command or a plugin fails the test |
+| SHELL-7 | A | A shell test asserts one command in the handler (`cz_command`) and no plugin crate in `apps/desktop/src-tauri/Cargo.toml` (confirm first that no such test exists) | A second command or a plugin fails the test |
 | SHELL-8 | X | Engagement X1 on the installed application: CSP in effect, navigation handler, capability list, dialog | Review log entry |
 | SHELL-9 | T | Daily use | No crash or hang in 12 weeks, or each one diagnosed from OBS-4 and fixed |
 
@@ -322,11 +322,11 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| CLI-1 | O, A | INFO item: the CLI default data directory (`g9-mentor`) differs from the application's (`com.g9.mentor`). Recommended: mutating commands require `--data-dir`; read-only `g9 status` defaults to the application's directory | Test: a mutating command without `--data-dir` exits 1 and names the flag |
+| CLI-1 | O, A | INFO item: the CLI default data directory (`cz-mentor`) differs from the application's (`com.cz.mentor`). Recommended: mutating commands require `--data-dir`; read-only `cz status` defaults to the application's directory | Test: a mutating command without `--data-dir` exits 1 and names the flag |
 | CLI-2 | A | Tests for the gates: `scripts/tests/` holds one deliberately broken input per check of `build_curriculum.py`, `check_curriculum_seed.py`, `check_skill_packages.py`, `check_competency_packs.py`, `check_schemas.py` and `check_source_register.py`; `python3 -I -m unittest discover scripts/tests` joins the content-gates job of the preflight | A gate that accepts its broken fixture fails the job |
-| CLI-3 | A | Commands other areas add: `g9 verify-anchor` (STOR-3), `g9 doctor` (OBS-4), the 12-week fixture builder (PERF-1) | Each with tests and a line in `apps/cli/README.md` |
+| CLI-3 | A | Commands other areas add: `cz verify-anchor` (STOR-3), `cz doctor` (OBS-4), the 12-week fixture builder (PERF-1) | Each with tests and a line in `apps/cli/README.md` |
 | CLI-4 | H | "The same steps from the command line" of the first-run runbook, the promotion and section 4.1, from the documents alone | Every stumble is a row for DOC-5 |
-| CLI-5 | T | Weekly `g9 copy-backup`, monthly scratch restore | No wrong-directory incident |
+| CLI-5 | T | Weekly `cz copy-backup`, monthly scratch restore | No wrong-directory incident |
 
 ### 5.12 UI/UX and design system (7.5 to 10)
 
@@ -376,9 +376,9 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| PRIV-1 | H | Verify the assumption of `docs/privacy/data-lifecycle.md` (section 4.1 step 1): the filesystem that holds `~/.local/share/com.g9.mentor` sits on a `crypt` device | Recorded in the host inventory |
-| PRIV-2 | O, A | D5. Recommended: encrypted backup sets (IMP-M08) for `g9 copy-backup`, the key id in the manifest; SQLCipher (IMP-M06) only if the disk is shared | Fail-first: a marker note is not found in the bytes of the encrypted copy; a restore from it works |
-| PRIV-3 | A | Raw-byte erasure probe: after an approved erasure, search `g9.sqlite`, its `-wal` and `-shm`, later snapshots, `attachments/`, `exports/`, `restore-log.jsonl` and the logs of OBS-1 for the erased text and for its SHA-256, as bytes | 0 hits; snapshots taken before the erasure are listed to you by id |
+| PRIV-1 | H | Verify the assumption of `docs/privacy/data-lifecycle.md` (section 4.1 step 1): the filesystem that holds `~/.local/share/com.cz.mentor` sits on a `crypt` device | Recorded in the host inventory |
+| PRIV-2 | O, A | D5. Recommended: encrypted backup sets (IMP-M08) for `cz copy-backup`, the key id in the manifest; SQLCipher (IMP-M06) only if the disk is shared | Fail-first: a marker note is not found in the bytes of the encrypted copy; a restore from it works |
+| PRIV-3 | A | Raw-byte erasure probe: after an approved erasure, search `cz.sqlite`, its `-wal` and `-shm`, later snapshots, `attachments/`, `exports/`, `restore-log.jsonl` and the logs of OBS-1 for the erased text and for its SHA-256, as bytes | 0 hits; snapshots taken before the erasure are listed to you by id |
 | PRIV-4 | A | Backup retention (proposed in the runbook: 14 daily, 8 weekly, 12 monthly; your choice) so that old snapshots holding erased content leave on schedule | Test with a fixed clock |
 | PRIV-5 | A | A restore must not bring erased content back silently (PROPOSED in the runbook): after the swap, replay the erasures recorded after the snapshot from the quarantined database, or refuse to finish without an explicit acknowledgement. ADR first | Fail-first: erase, restore an older snapshot; the content is absent again, or the command names what returned |
 | PRIV-6 | A | `deletion.study_session.not_implemented`: implement or close by ADR (APP-3) | APP-3 gate |
@@ -395,10 +395,10 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 |---|---|---|---|
 | REL-1 | H | Restore drill: section 4.1 steps 7 to 9 | Step 8 prints `audit_chain_ok: true` and the notes and sessions of the backup are there; step 9 leaves the old database in `quarantine/` and the window opens |
 | REL-2 | A | STOR-1, STOR-2, STOR-4 | Their evidence |
-| REL-3 | A | Soak: 12 simulated weeks in one scratch directory (extend `g9 simulate-week --scratch` or add a program driver), then 5,000 more operations | Invariants hold; the WAL stays bounded; duration and database size recorded |
+| REL-3 | A | Soak: 12 simulated weeks in one scratch directory (extend `cz simulate-week --scratch` or add a program driver), then 5,000 more operations | Invariants hold; the WAL stays bounded; duration and database size recorded |
 | REL-4 | O, A | The recovery point the runbook proposes: a backup request after the first session of each day and before every migration, as a prompt in Mission Control or automatic (your choice) | Test with a fixed clock; the prompt appears in the e2e |
 | REL-5 | A | Upgrade path: a stored database at each schema version, with data, opens under the current build with a verified pre-migration backup. Confirm what the `a08_*` tests already cover; add the missing versions | One fixture per version passes |
-| REL-6 | H | Kill the window during a session (`kill -9`) and restart; pull the USB drive during `g9 copy-backup` | The recovery report is sane; a partial copy never has the final name |
+| REL-6 | H | Kill the window during a session (`kill -9`) and restart; pull the USB drive during `cz copy-backup` | The recovery report is sane; a partial copy never has the final name |
 | REL-7 | T | STOR-7 | No data loss in 12 weeks |
 
 ### 5.17 Testing and verification (8 to 10)
@@ -407,8 +407,8 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 
 | ID | Who | Step | Done when |
 |---|---|---|---|
-| TEST-1 | A | D10. Measure coverage: Rust with `cargo llvm-cov` on the default members, TypeScript with vitest's V8 coverage; record `docs/release/coverage-<date>.md`. Ratchet: the preflight fails when line coverage of `g9-policy`, `crates/g9-app/src/pipeline.rs`, the migration, backup, restore and audit modules of `g9-storage`, or `g9-curriculum` falls below the recorded value. No target is set before the measurement | Baseline file; a deleted test fails the ratchet |
-| TEST-2 | A | D10. Mutation testing (tool ASSUMED: `cargo-mutants`) on `g9-policy`, the pipeline, the reconciliation of `g9-curriculum`, the finalization of `g9-assessment`, `g9-retention` | Every surviving mutant has a new test or a written reason why it is equivalent |
+| TEST-1 | A | D10. Measure coverage: Rust with `cargo llvm-cov` on the default members, TypeScript with vitest's V8 coverage; record `docs/release/coverage-<date>.md`. Ratchet: the preflight fails when line coverage of `cz-policy`, `crates/cz-app/src/pipeline.rs`, the migration, backup, restore and audit modules of `cz-storage`, or `cz-curriculum` falls below the recorded value. No target is set before the measurement | Baseline file; a deleted test fails the ratchet |
+| TEST-2 | A | D10. Mutation testing (tool ASSUMED: `cargo-mutants`) on `cz-policy`, the pipeline, the reconciliation of `cz-curriculum`, the finalization of `cz-assessment`, `cz-retention` | Every surviving mutant has a new test or a written reason why it is equivalent |
 | TEST-3 | A | Fuzzing: SECUR-3. Property tests: POL-1, LEARN-5, CAL-2 | Their evidence |
 | TEST-4 | A | Flake check: the Rust and vitest suites 20 times, default threads and one thread; the e2e 5 times (the counts are a choice) | 0 differing results |
 | TEST-5 | A | Gates: A02 into the harness (CAL-2), the runtime scanner into the e2e (A11Y-1), then `scripts/collect_gate_evidence.py` | `docs/release/gate-evidence.md` shows no NOT RUN among A01 to A12 except what only the host runs, each named |
@@ -440,7 +440,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | BUILD-3 | A | One version source: a test fails when the workspace version, the shell crate and `apps/desktop/package.json` disagree | Test passes |
 | BUILD-4 | H | Reproducibility: build the same commit twice in clean directories; compare the SHA-256 of the binary and of the package | Equal, or the cause recorded and removed |
 | BUILD-5 | H | Clean machine: a fresh VM of the host's OS; install the package; first-run steps 1 to 5; inspect `dpkg -c` for setuid files, services and policy files (RTM R-018) | Works; the package installs nothing privileged |
-| BUILD-6 | A, H | Upgrade runbook and test: backup, verify, install the next version, read the `g9 init` report; rollback is a restore (no downgrade, correction C12) | An upgrade with data passes on the VM |
+| BUILD-6 | A, H | Upgrade runbook and test: backup, verify, install the next version, read the `cz init` report; rollback is a restore (no downgrade, correction C12) | An upgrade with data passes on the VM |
 | BUILD-7 | O | D9 by ADR: no updater (it needs the network); `bundle.targets` stays `deb` (register row PLT-12) | ADR accepted |
 | BUILD-8 | X | Engagement X2 installs from the release directory and verifies the signature from the runbook alone | Review log entry |
 | BUILD-9 | T | At least two releases installed over real data during the run | No data loss; both in the evidence register |
@@ -469,7 +469,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | PERF-1 | A | A fixture at the sizes the budget document requires: 72 days, 216 objectives, about 1,700 sessions, 5,000 intervals, 2,000 notes with 3 revisions, 500 attempts, 20,000 observations, 50,000 audit rows; fixed checksum | Deterministic: two runs, the same checksum |
 | PERF-2 | A | Latency harness at the IPC boundary for `session.list`, `calendar.list` (one week), `retention.due`, `approvals.list`, `audit.recent` (limit 50) and the five most used writes: 200 samples after 10 warm-ups; p50, p95 and max as JSON. No bench target exists today | Runs in the sandbox; numbers measured there are not a verdict (other hardware) |
 | PERF-3 | A | Query-plan gate: `EXPLAIN QUERY PLAN` for every repository query on the fixture; fail on a scan of a large table without an index unless allow-listed with a reason | Gate in `cargo test` |
-| PERF-4 | A | The instrumentation the budget document calls PROPOSED: `performance.mark` and `measure` from input to paint; the backend's own duration per command recorded as metadata (`crates/g9-app/src/pipeline.rs` records none today); a `curriculum.week` read model (the Navigator issues six `curriculum.daily_plan` calls per week) | Marks exported through OBS-4; one call per week view |
+| PERF-4 | A | The instrumentation the budget document calls PROPOSED: `performance.mark` and `measure` from input to paint; the backend's own duration per command recorded as metadata (`crates/cz-app/src/pipeline.rs` records none today); a `curriculum.week` read model (the Navigator issues six `curriculum.daily_plan` calls per week) | Marks exported through OBS-4; one call per week view |
 | PERF-5 | H | Execute the measurement method: cold and warm, three repetitions, host state recorded | `docs/release/performance-<date>.md` against the provisional budgets: 150 ms interaction, 100 ms indexed query, 3 s cold start |
 | PERF-6 | A | Fix whatever exceeds its budget; re-measure on the host | All within budget, or the budget changed by your decision |
 | PERF-7 | T | Re-measure at weeks 6 and 12 on the real database; record database size and backup duration | Within budget; trend recorded |
@@ -497,7 +497,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | OBS-1 | A | A log sink (none exists, section 1): a size-capped rotating file under `<data>/logs/` (mode 0600), JSON lines with time, level, operation, request id, error code, duration; never a payload, a title or a path. New dependencies with exact pins that pass `cargo deny`, or a small writer of our own | Probe: notes, titles and file names seeded with markers never appear under `<data>/logs/` |
 | OBS-2 | A | The request id of `CommandMeta` in the log line and in the audit row | One id finds both |
 | OBS-3 | A | A panic hook writes a crash record (message, location, version; no payload) under `<data>/logs/`; the UI error boundary shows the code and a "copy details" action | A forced panic in a test build leaves the record |
-| OBS-4 | A | `g9 doctor` and a `diagnostics.bundle` operation (MAINTENANCE mode, approval-gated): versions, schema version, the PRAGMA profile, integrity results, the audit head, the last 200 log lines, the last 50 audit metadata rows, the marks of PERF-4 | The probe of PRIV-3 finds no content in a bundle |
+| OBS-4 | A | `cz doctor` and a `diagnostics.bundle` operation (MAINTENANCE mode, approval-gated): versions, schema version, the PRAGMA profile, integrity results, the audit head, the last 200 log lines, the last 50 audit metadata rows, the marks of PERF-4 | The probe of PRIV-3 finds no content in a bundle |
 | OBS-5 | A | Error-code catalogue: every code in the source with category, meaning and operator action in `docs/runbooks/error-codes.md`, generated and tested for completeness; `docs/ui/ux-copy.md` is checked against it | A new code without a row fails the test |
 | OBS-6 | A | Settings shows p50 and p95 per operation for the last 7 days from the durations of PERF-4 (local only) | Visible in the tour |
 | OBS-7 | X | Blind diagnosis (engagement X2): one person seeds five faults in a scratch install (a changed audit row, a missing attachment, a replaced `binding.key`, a full disk, a held lock); another names each cause from the bundle alone | 5 of 5 |
@@ -510,7 +510,7 @@ Failure signatures: a blank window on the NVIDIA driver (record the override of 
 | ID | Who | Step | Done when |
 |---|---|---|---|
 | PROC-1 | O | Create `docs/release/review-log.md`: reviewer, date, commit, scope, findings, sign-off | First entry |
-| PROC-2 | X | Engagement X2 reads the five highest-risk units: `crates/g9-policy/src/binding.rs`; `crates/g9-app/src/pipeline.rs`; the migration, backup, restore and audit code of `g9-storage`; `apps/desktop/src-tauri/src/lib.rs`; `crates/g9-curriculum/src/checksum.rs` and `reconcile.rs` | Five signed entries |
+| PROC-2 | X | Engagement X2 reads the five highest-risk units: `crates/cz-policy/src/binding.rs`; `crates/cz-app/src/pipeline.rs`; the migration, backup, restore and audit code of `cz-storage`; `apps/desktop/src-tauri/src/lib.rs`; `crates/cz-curriculum/src/checksum.rs` and `reconcile.rs` | Five signed entries |
 | PROC-3 | O | Two-key rule from now on: a change to those units is accepted only after a review by someone other than the session that wrote it. A second agent session that gets the diff and the specification, but not the author's reasoning, is the weakest acceptable form and supports 8.5 only | Rule added to `GOVERNANCE.md` by you |
 | PROC-4 | O | Release tags signed with your key | `git tag -v` verifies |
 | PROC-5 | X | SECUR-8 | The number is in the review log; the classes that were missed become checklist items |

@@ -522,7 +522,7 @@
       "estimate_minutes": 120,
       "difficulty": "Medium",
       "fallback": "w06-thm-badbyte",
-      "notes": "Use the SSH tunnelling and port-forwarding sections for D29. Everything is done on the module's own lab or the G9 lab; no real-network pivoting (plan section 5, week 6 lab process). estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Use the SSH tunnelling and port-forwarding sections for D29. Everything is done on the module's own lab or the CZ-University lab; no real-network pivoting (plan section 5, week 6 lab process). estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w06-thm-lateral-movement-and-pivoting",
@@ -966,7 +966,7 @@
     "The shared web search budget of the run ended during this week's queries. Not searched: NVD and CVE record pages, CWE, CISA Known Exploited Vulnerabilities, FIRST EPSS, Exploit-DB or searchsploit, PTES, GTFOBins, LOLBAS, sudoers and cron documentation, auditd documentation, OpenSSH ssh(1), Microsoft Learn service and DLL pages, NIST SP 800-41, CISA segmentation guidance, Chisel, Ligolo-ng, proxychains and socat documentation, Greenbone or Nessus documentation. The entries for NVD, CWE, MITRE ATT&CK, OpenBSD ssh(1) and the two Microsoft Learn pages are ASSUMED with their addresses unconfirmed today; those cross-referenced to the W01, W02 or W03 file are ASSUMED here and SEARCH_CHECKED there.",
     "MITRE ATT&CK: the release current in November 2026 and the October 2026 release contents are not confirmed.",
     "OSCP+ AI chatbot and automation restrictions are not confirmed by any search result seen.",
-    "Windows privilege escalation hosted scenario (D28, blocks B and C): the TryHackMe room name for tryhackme.com/room/windows10privesc is not confirmed (URL returned, no text); no free Windows-service-ACL scenario with a verified tier exists in this file; D28 block C therefore has no verified hosted exercise; the local G9 Windows VM is the primary route.",
+    "Windows privilege escalation hosted scenario (D28, blocks B and C): the TryHackMe room name for tryhackme.com/room/windows10privesc is not confirmed (URL returned, no text); no free Windows-service-ACL scenario with a verified tier exists in this file; D28 block C therefore has no verified hosted exercise; the local CZ-University Windows VM is the primary route.",
     "Segmentation theory (D29): no official segmentation or firewall-architecture reference (NIST SP 800-41, CISA) and no pivoting-tool documentation was verified; only the HTB module, three TryHackMe rooms and the Ubuntu firewall page are recorded.",
     "Telemetry and defence blocks (D26 to D29): no CyberDefenders or LetsDefend exercise for privilege escalation, lateral movement or scanner false positives was searched; the only telemetry references are the Sysmon events page (W03 cross-reference) and the ATT&CK site (ASSUMED).",
     "Scanner false positives (D26 block D): no Greenbone, Nessus or Nmap NSE documentation was verified.",

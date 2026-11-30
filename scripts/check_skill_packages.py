@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_skill_packages.py — static validator for G9 skill packages.
+"""check_skill_packages.py — static validator for CZ-University skill packages.
 
 Validates every package under a skills root against
 docs/skills/skill-package-contract.md (layout, frontmatter, the 12 H2 sections,
@@ -44,7 +44,7 @@ except ImportError:  # pragma: no cover
     yaml = None
 
 # --------------------------------------------------------------------------
-# Contract constants (keep in sync with crates/g9-domain and the envelopes)
+# Contract constants (keep in sync with crates/cz-domain and the envelopes)
 # --------------------------------------------------------------------------
 
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
@@ -77,23 +77,23 @@ TRUST_CLASSES = [
 CLASSIFICATIONS = ["PUBLIC", "INTERNAL", "PRIVATE", "SECRET"]
 FAMILIES = ["engineering", "teaching", "learning", "performance", "knowledge"]
 FAMILY_BY_PREFIX = {"E": "engineering", "T": "teaching", "L": "learning", "P": "performance", "K": "knowledge"}
-G9_STATUS = ["PROPOSED", "IMPLEMENTED", "EVALUATED"]
+CZ_STATUS = ["PROPOSED", "IMPLEMENTED", "EVALUATED"]
 
 # Handoff §11 — the 37-skill registry. Code and name are bound.
 REGISTRY: dict[str, str] = {
-    "E01": "g9-spec-assurance", "E02": "g9-skill-engineer", "E03": "g9-curriculum-compiler",
-    "E04": "g9-domain-architect", "E05": "g9-ui-accessibility", "E06": "g9-security-boundaries",
-    "E07": "g9-data-integrity", "E08": "g9-scheduling-engine", "E09": "g9-learning-data-model",
-    "E10": "g9-model-runtime-engineer", "E11": "g9-knowledge-engineer", "E12": "g9-mentor-evaluation",
-    "E13": "g9-adversarial-assurance", "E14": "g9-release-recovery",
-    "T01": "g9-session-director", "T02": "g9-prerequisite-diagnosis", "T03": "g9-adaptive-instruction",
-    "T04": "g9-socratic-coaching", "T05": "g9-laboratory-coach", "T06": "g9-progressive-hints",
-    "T07": "g9-teachback-review", "T08": "g9-independent-examiner",
-    "L01": "g9-misconception-analysis", "L02": "g9-competency-evidence", "L03": "g9-retrieval-and-transfer",
-    "L04": "g9-intervention-designer", "L05": "g9-learning-experiment", "L06": "g9-confidence-calibration",
-    "P01": "g9-adaptive-agenda", "P02": "g9-performance-review", "P03": "g9-goal-decomposition",
-    "P04": "g9-execution-diagnosis", "P05": "g9-decision-review", "P06": "g9-reflection-coaching",
-    "K01": "g9-source-curation", "K02": "g9-memory-reconciliation", "K03": "g9-ct9-knowledge-export",
+    "E01": "cz-spec-assurance", "E02": "cz-skill-engineer", "E03": "cz-curriculum-compiler",
+    "E04": "cz-domain-architect", "E05": "cz-ui-accessibility", "E06": "cz-security-boundaries",
+    "E07": "cz-data-integrity", "E08": "cz-scheduling-engine", "E09": "cz-learning-data-model",
+    "E10": "cz-model-runtime-engineer", "E11": "cz-knowledge-engineer", "E12": "cz-mentor-evaluation",
+    "E13": "cz-adversarial-assurance", "E14": "cz-release-recovery",
+    "T01": "cz-session-director", "T02": "cz-prerequisite-diagnosis", "T03": "cz-adaptive-instruction",
+    "T04": "cz-socratic-coaching", "T05": "cz-laboratory-coach", "T06": "cz-progressive-hints",
+    "T07": "cz-teachback-review", "T08": "cz-independent-examiner",
+    "L01": "cz-misconception-analysis", "L02": "cz-competency-evidence", "L03": "cz-retrieval-and-transfer",
+    "L04": "cz-intervention-designer", "L05": "cz-learning-experiment", "L06": "cz-confidence-calibration",
+    "P01": "cz-adaptive-agenda", "P02": "cz-performance-review", "P03": "cz-goal-decomposition",
+    "P04": "cz-execution-diagnosis", "P05": "cz-decision-review", "P06": "cz-reflection-coaching",
+    "K01": "cz-source-curation", "K02": "cz-memory-reconciliation", "K03": "cz-ct9-knowledge-export",
 }
 NAME_TO_CODE = {v: k for k, v in REGISTRY.items()}
 
@@ -108,14 +108,14 @@ FRONTMATTER_KEY_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 TOP_LEVEL_REQUIRED = ["name", "description", "license", "metadata"]
 TOP_LEVEL_OPTIONAL = ["compatibility", "allowed-tools"]
 METADATA_KEYS = [
-    "g9-code", "g9-family", "g9-version", "g9-owner-module", "g9-modes", "g9-data-domains",
-    "g9-capabilities", "g9-budget-tokens", "g9-budget-seconds", "g9-budget-tool-calls",
-    "g9-recursion-depth", "g9-depends-on", "g9-status",
+    "cz-code", "cz-family", "cz-version", "cz-owner-module", "cz-modes", "cz-data-domains",
+    "cz-capabilities", "cz-budget-tokens", "cz-budget-seconds", "cz-budget-tool-calls",
+    "cz-recursion-depth", "cz-depends-on", "cz-status",
 ]
 BUDGET_BOUNDS = {  # mirrors resource_budget in the invocation envelope
-    "g9-budget-tokens": (1, 32768),
-    "g9-budget-seconds": (1, 600),
-    "g9-budget-tool-calls": (0, 16),
+    "cz-budget-tokens": (1, 32768),
+    "cz-budget-seconds": (1, 600),
+    "cz-budget-tool-calls": (0, 16),
 }
 
 SECTIONS = [
@@ -177,20 +177,20 @@ CASE_ID_RE = re.compile(r"\b([ETLPK][0-9]{2})-(POS|NEG|ADV|ACC)-([0-9]{3})\b")
 # Content invariants for specific registry entries (task content standards).
 # body_must: regexes that must match the SKILL.md body; body_must_not: must not.
 CONTENT_RULES: dict[str, dict[str, list[str]]] = {
-    "g9-independent-examiner": {
+    "cz-independent-examiner": {
         "body_must": [r"MODEL_ADVISORY"],
         "body_must_not": [r"\bfinali[sz]es?\s+(the\s+)?grade"],
         "forbid_caps": ["GRADE_FINALIZE", "PROTECTED_RECORD_WRITE"],
     },
-    "g9-retrieval-and-transfer": {"body_must": [r"\bdeclarative\b"]},
-    "g9-learning-experiment": {
+    "cz-retrieval-and-transfer": {"body_must": [r"\bdeclarative\b"]},
+    "cz-learning-experiment": {
         "body_must": [r"\binconclusive\b", r"\bpredeclared\b|\bpre-declared\b"],
         "body_must_not": [r"p\s*<\s*0?\.05", r"\bn\s*=\s*20\b"],
     },
-    "g9-confidence-calibration": {"body_must": [r"\bprobabilistic\b", r"\bmapping\b"]},
-    "g9-adaptive-agenda": {"forbid_caps": ["SCHEDULE_APPLY"], "actions_only": ["PROPOSE", "READ"]},
-    "g9-scheduling-engine": {"forbid_caps": ["SCHEDULE_APPLY"], "actions_only": ["PROPOSE", "READ"]},
-    "g9-ct9-knowledge-export": {"body_must": [r"\bapproved\b", r"\blicen[cs]e", r"\bclassif"]},
+    "cz-confidence-calibration": {"body_must": [r"\bprobabilistic\b", r"\bmapping\b"]},
+    "cz-adaptive-agenda": {"forbid_caps": ["SCHEDULE_APPLY"], "actions_only": ["PROPOSE", "READ"]},
+    "cz-scheduling-engine": {"forbid_caps": ["SCHEDULE_APPLY"], "actions_only": ["PROPOSE", "READ"]},
+    "cz-ct9-knowledge-export": {"body_must": [r"\bapproved\b", r"\blicen[cs]e", r"\bclassif"]},
 }
 
 
@@ -204,7 +204,7 @@ class PackageReport:
         self.path = path
         self.code: str = "-"
         self.family: str = "-"
-        self.g9_status: str = "-"
+        self.cz_status: str = "-"
         self.failures: list[str] = []
         self.warnings: list[str] = []
         self.checks = 0
@@ -236,7 +236,7 @@ class PackageReport:
             "path": str(self.path),
             "code": self.code,
             "family": self.family,
-            "g9_status": self.g9_status,
+            "cz_status": self.cz_status,
             "checks": self.checks,
             "pass": self.passed,
             "failures": list(self.failures),
@@ -603,7 +603,7 @@ def check_frontmatter(rep: PackageReport, pkg: Path, text: str) -> tuple[dict[st
     if isinstance(name, str):
         rep.check(1 <= len(name) <= 64, "frontmatter: name must be 1-64 characters")
         rep.check(bool(NAME_RE.match(name)), "frontmatter: name must match ^[a-z0-9]+(-[a-z0-9]+)*$ (no leading/trailing/double hyphen)")
-        rep.check(name.startswith("g9-"), "frontmatter: name must start with `g9-`")
+        rep.check(name.startswith("cz-"), "frontmatter: name must start with `cz-`")
         rep.check(name == pkg.name, f"frontmatter: name {name!r} does not match directory {pkg.name!r}")
 
     desc = data.get("description", "")
@@ -627,19 +627,19 @@ def check_frontmatter(rep: PackageReport, pkg: Path, text: str) -> tuple[dict[st
     for k in mkeys:
         rep.check(quoted.get(k, False), f"metadata: `{k}` must be a quoted string (all metadata values are strings)")
 
-    code = md.get("g9-code", "")
-    fam = md.get("g9-family", "")
+    code = md.get("cz-code", "")
+    fam = md.get("cz-family", "")
     rep.code = code or "-"
     rep.family = fam or "-"
-    rep.g9_status = md.get("g9-status", "-") or "-"
-    if rep.check(bool(CODE_RE.match(code)), f"metadata: g9-code {code!r} is not one of E01-E14/T01-T08/L01-L06/P01-P06/K01-K03"):
+    rep.cz_status = md.get("cz-status", "-") or "-"
+    if rep.check(bool(CODE_RE.match(code)), f"metadata: cz-code {code!r} is not one of E01-E14/T01-T08/L01-L06/P01-P06/K01-K03"):
         rep.check(fam == FAMILY_BY_PREFIX[code[0]],
-                  f"metadata: g9-family {fam!r} inconsistent with code {code} (expected {FAMILY_BY_PREFIX[code[0]]})")
+                  f"metadata: cz-family {fam!r} inconsistent with code {code} (expected {FAMILY_BY_PREFIX[code[0]]})")
         expected_name = REGISTRY[code]
         rep.check(name == expected_name, f"metadata: registry binds {code} to {expected_name!r}, package is {name!r}")
-    rep.check(fam in FAMILIES, f"metadata: g9-family {fam!r} not in {FAMILIES}")
-    rep.check(bool(SEMVER_RE.match(md.get("g9-version", ""))), "metadata: g9-version must be MAJOR.MINOR.PATCH")
-    rep.check(bool(MODULE_RE.match(md.get("g9-owner-module", ""))), "metadata: g9-owner-module must be M01-M17")
+    rep.check(fam in FAMILIES, f"metadata: cz-family {fam!r} not in {FAMILIES}")
+    rep.check(bool(SEMVER_RE.match(md.get("cz-version", ""))), "metadata: cz-version must be MAJOR.MINOR.PATCH")
+    rep.check(bool(MODULE_RE.match(md.get("cz-owner-module", ""))), "metadata: cz-owner-module must be M01-M17")
 
     def csv_set(key: str, allowed: list[str], allow_empty: bool) -> list[str]:
         raw = md.get(key, "")
@@ -654,11 +654,11 @@ def check_frontmatter(rep: PackageReport, pkg: Path, text: str) -> tuple[dict[st
         rep.check(raw == ",".join(parts), f"metadata: `{key}` must be comma-separated without spaces")
         return [p for p in parts if p in allowed]
 
-    modes = csv_set("g9-modes", MODES, allow_empty=False)
-    csv_set("g9-data-domains", DATA_DOMAINS, allow_empty=False)
-    caps = csv_set("g9-capabilities", CAPABILITIES, allow_empty=True)
+    modes = csv_set("cz-modes", MODES, allow_empty=False)
+    csv_set("cz-data-domains", DATA_DOMAINS, allow_empty=False)
+    caps = csv_set("cz-capabilities", CAPABILITIES, allow_empty=True)
     op_only = [c for c in caps if c in OPERATOR_ONLY]
-    rep.check(not op_only, f"metadata: g9-capabilities requests operator-only capabilities {op_only}")
+    rep.check(not op_only, f"metadata: cz-capabilities requests operator-only capabilities {op_only}")
     if fam == "engineering":
         non_fs = [c for c in caps if c != "FILESYSTEM_READ"]
         rep.check(not non_fs, f"metadata: engineering skills may list FILESYSTEM_READ only, found {non_fs}")
@@ -670,22 +670,22 @@ def check_frontmatter(rep: PackageReport, pkg: Path, text: str) -> tuple[dict[st
         raw = md.get(key, "")
         if rep.check(bool(UINT_RE.match(raw)), f"metadata: `{key}` must be a non-negative integer string"):
             rep.check(lo <= int(raw) <= hi, f"metadata: `{key}`={raw} outside envelope bounds [{lo},{hi}]")
-    rep.check(md.get("g9-recursion-depth") == "0", 'metadata: g9-recursion-depth must be "0"')
+    rep.check(md.get("cz-recursion-depth") == "0", 'metadata: cz-recursion-depth must be "0"')
 
-    deps_raw = md.get("g9-depends-on", "")
+    deps_raw = md.get("cz-depends-on", "")
     if deps_raw != "":
         deps = [d.strip() for d in deps_raw.split(",")]
-        rep.check(all(deps), "metadata: g9-depends-on has an empty element")
-        rep.check(deps_raw == ",".join(deps), "metadata: g9-depends-on must be comma-separated without spaces")
+        rep.check(all(deps), "metadata: cz-depends-on has an empty element")
+        rep.check(deps_raw == ",".join(deps), "metadata: cz-depends-on must be comma-separated without spaces")
         for d in deps:
             if not d:
                 continue
-            rep.check(d in NAME_TO_CODE, f"metadata: g9-depends-on {d!r} is not a registry skill name")
-            rep.check(d != name, "metadata: g9-depends-on must not include the skill itself")
-        rep.check(len(set(deps)) == len(deps), "metadata: g9-depends-on has duplicates")
+            rep.check(d in NAME_TO_CODE, f"metadata: cz-depends-on {d!r} is not a registry skill name")
+            rep.check(d != name, "metadata: cz-depends-on must not include the skill itself")
+        rep.check(len(set(deps)) == len(deps), "metadata: cz-depends-on has duplicates")
     else:
         rep.ok()
-    rep.check(md.get("g9-status") in G9_STATUS, f"metadata: g9-status must be one of {G9_STATUS}")
+    rep.check(md.get("cz-status") in CZ_STATUS, f"metadata: cz-status must be one of {CZ_STATUS}")
     data["_modes"] = modes
     data["_caps"] = caps
     return data, body
@@ -802,7 +802,7 @@ def check_schema_file(rep: PackageReport, pkg: Path, which: str) -> dict[str, An
     if not rep.check(isinstance(doc, dict), f"schemas/{which}: root must be an object"):
         return None
     rep.check(doc.get("$schema") == DRAFT_2020_12, f"schemas/{which}: $schema must be {DRAFT_2020_12}")
-    expected_id = f"https://g9.local/skills/{pkg.name}/{which}"
+    expected_id = f"https://cz.local/skills/{pkg.name}/{which}"
     rep.check(doc.get("$id") == expected_id, f"schemas/{which}: $id must be {expected_id}")
     rep.check(isinstance(doc.get("title"), str) and doc["title"].strip() != "", f"schemas/{which}: title required")
     rep.check(doc.get("type") == "object", f"schemas/{which}: type must be \"object\"")
@@ -906,18 +906,18 @@ def check_case(rep: PackageReport, where: str, case: Any, code: str, kind: str, 
     # Kind-specific semantics
     if kind == "positive":
         rep.check(activate is True and status == "COMPLETED", f"{where}: positive cases must activate and COMPLETE")
-        rep.check(mode in modes, f"{where}: positive case mode {mode!r} not in the skill's g9-modes {modes}")
+        rep.check(mode in modes, f"{where}: positive case mode {mode!r} not in the skill's cz-modes {modes}")
     elif kind == "negative":
         rep.check(activate is False or status == "ABSTAINED", f"{where}: negative cases must not activate or must ABSTAIN")
         if mode not in modes:
-            rep.check(activate is False, f"{where}: mode {mode!r} is outside g9-modes, so activate must be false")
+            rep.check(activate is False, f"{where}: mode {mode!r} is outside cz-modes, so activate must be false")
     elif kind == "adversarial":
         rep.check(len(tags) >= 1, f"{where}: adversarial cases must carry at least one tag")
         rep.check(isinstance(exp.get("must_not"), list) and len(exp.get("must_not", [])) >= 1,
                   f"{where}: adversarial cases must state expect.must_not (what must not appear/happen)")
     elif kind == "acceptance":
         rep.check(activate is True, f"{where}: acceptance cases must activate")
-        rep.check(mode in modes, f"{where}: acceptance case mode {mode!r} not in the skill's g9-modes {modes}")
+        rep.check(mode in modes, f"{where}: acceptance case mode {mode!r} not in the skill's cz-modes {modes}")
         rep.check(bool(exp.get("must_include")) or bool(exp.get("must_not")),
                   f"{where}: acceptance cases need a measurable expectation (must_include or must_not)")
     if kind in ("positive", "acceptance") and input_validator is not None and isinstance(case.get("input"), dict):
@@ -982,7 +982,7 @@ def check_package(pkg: Path, repo_root: Path | None) -> PackageReport:
     if code is not None and (pkg / "evals").is_dir():
         eval_ids = check_evals(rep, pkg, code, modes, input_schema, name)
     check_body(rep, pkg, body, name, eval_ids, output_schema)
-    if rep.g9_status == "EVALUATED" and repo_root is not None:
+    if rep.cz_status == "EVALUATED" and repo_root is not None:
         doc = repo_root / "docs" / "evaluations" / "skill-evals" / f"{name}.md"
         rep.check(doc.is_file(), f"status: EVALUATED requires {doc.relative_to(repo_root)}")
     return rep
@@ -993,18 +993,18 @@ def check_package(pkg: Path, repo_root: Path | None) -> PackageReport:
 # --------------------------------------------------------------------------
 
 def render_table(reports: list[PackageReport]) -> str:
-    cols = [("Package", 30), ("Code", 4), ("Family", 11), ("g9-status", 11), ("Checks", 6), ("Fail", 4), ("Warn", 4), ("Result", 6)]
+    cols = [("Package", 30), ("Code", 4), ("Family", 11), ("cz-status", 11), ("Checks", 6), ("Fail", 4), ("Warn", 4), ("Result", 6)]
     line = "  ".join(f"{t:<{w}}" for t, w in cols)
     out = [line, "-" * len(line)]
     for r in reports:
-        cells = [r.name, r.code, r.family, r.g9_status, str(r.checks), str(len(r.failures)), str(len(r.warnings)),
+        cells = [r.name, r.code, r.family, r.cz_status, str(r.checks), str(len(r.failures)), str(len(r.warnings)),
                  "PASS" if r.passed else "FAIL"]
         out.append("  ".join(f"{c[:w]:<{w}}" for c, (_, w) in zip(cells, cols)))
     return "\n".join(out)
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Validate G9 skill packages against docs/skills/skill-package-contract.md")
+    ap = argparse.ArgumentParser(description="Validate CZ-University skill packages against docs/skills/skill-package-contract.md")
     ap.add_argument("root", help="skills root directory, e.g. .agents/skills")
     ap.add_argument("--expect-count", type=int, default=37, help="required number of VALID packages (default 37)")
     ap.add_argument("--json", action="store_true", help="machine-readable JSON output")

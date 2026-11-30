@@ -1,10 +1,10 @@
 //! Gates A04 (finalized grade immutability) and A05 (competency replay and
-//! correction), driven through `g9_app::dispatch` over the week-3 fixture.
+//! correction), driven through `cz_app::dispatch` over the week-3 fixture.
 //!
-//! Registered as `[[test]] a04_a05_gate` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a04_a05_gate` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{scenarios, ScenarioReport};
+use cz_evaluation::{scenarios, ScenarioReport};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {

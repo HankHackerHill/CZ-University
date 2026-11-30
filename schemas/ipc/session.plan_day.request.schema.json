@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/session.plan_day.request",
+  "$id": "https://cz.local/schemas/ipc/session.plan_day.request",
   "title": "session.plan_day request (v1.0)",
   "description": "Request payload for `session.plan_day`: plan the blocks of the program day that falls on `date`.",
   "type": "object",

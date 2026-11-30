@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-competency-evidence/input",
+  "title": "cz-competency-evidence input_payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "competency_id"
+  ],
+  "properties": {
+    "competency_id": {
+      "type": "string",
+      "description": "Competency id"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: Stage 00 host readiness
+# CZ-University Cybersecurity Mastery v2.0: Stage 00 host readiness
 
 - Status: PROPOSED. Stage 00 is BLOCKED (plan section 14.2, item 1).
 - Written: 2026-11-18
@@ -7,7 +7,7 @@
 - Pointer for version-sensitive facts (product behaviour, packaging, documentation pages): `docs/curriculum/v2/RESOURCE_REGISTRY.md`, generated later from the week registries. Facts about libvirt packaging and behaviour below are ASSUMED unless a registry entry is named
 - Labels: PROPOSED, ASSUMED, INFERRED, VERIFIED (only with evidence in the repository), NOT RUN. SEARCH_CHECKED means a search result of 2026-11-18 recorded in a week registry; the page was not opened.
 
-> **Nothing here was executed.** No command in this file was run by the author of the file, on the G9 host or anywhere else. The host observations of 2026-11-14 are the owner's own, taken from the plan; their raw output is not in this repository, so no host fact below is VERIFIED here. Every command is proposed text. This file approves none, and writing it authorizes no command in it.
+> **Nothing here was executed.** No command in this file was run by the author of the file, on the CZ-University host or anywhere else. The host observations of 2026-11-14 are the owner's own, taken from the plan; their raw output is not in this repository, so no host fact below is VERIFIED here. Every command is proposed text. This file approves none, and writing it authorizes no command in it.
 
 ## 1. State of Stage 00 on 2026-11-18
 
@@ -47,7 +47,7 @@ The status column is the plan's own label, unchanged (plan section 2.1). In the 
 | Host LAN | `192.168.1.0/24` during diagnostic | Avoid routing vulnerable guests onto it | the host's other addresses |
 | IPv6 route display | No lines returned by `ip -6 route` | Not sufficient to establish IPv6 disabled everywhere | per-interface state, policy rules, firewall |
 
-Not in the plan's table: the host's operating system. `README.md` (target environment) names an Ubuntu 26.04.1 LTS based G9 OS and labels it ASSUMED until inspected. The repository holds no record of the libvirt or QEMU package set.
+Not in the plan's table: the host's operating system. `README.md` (target environment) names an Ubuntu 26.04.1 LTS based CZ-University OS and labels it ASSUMED until inspected. The repository holds no record of the libvirt or QEMU package set.
 
 ## 3. The blocker and the no-action rule
 
@@ -129,7 +129,7 @@ Redaction: output of the routing, firewall and Docker rows can contain VPN endpo
 
 ## 5. Proposed diagnostics
 
-All rows are proposed text. Rollback "none needed (read-only)" means the command changes nothing; the exceptions are stated in the Side effects column. "Safe scope" is the G9 host unless stated.
+All rows are proposed text. Rollback "none needed (read-only)" means the command changes nothing; the exceptions are stated in the Side effects column. "Safe scope" is the CZ-University host unless stated.
 
 ### 5.1 The plan's nine read-only rows (plan section 2.2)
 
@@ -390,7 +390,7 @@ The day and week guides name the exact hosted exercise; this table states the pl
 |---|---|---|---|
 | 1 | two-guest lab, static addresses, isolation check, restore (plan guided lab steps 4, 5, 10; day 1 block C) | first-day systems theory; hosted OverTheWire Bandit (registry `w01-otw-bandit`); a paper topology: the addresses, zones, routing matrix and test plan written, not tested | local guest isolation; the restore |
 | 2 | scan of the lab target `10.77.20.20`; comparison of packet, router and service logs | a platform-designated target or room with its own ground truth; analysis of supplied captures | router logs and guest ground truth under the owner's control |
-| 3 | local `corp.g9.test` build | a hosted directory-service exercise (the plan's gate accepts "hosted equivalent") | the build record and the local recovery |
+| 3 | local `corp.cz.test` build | a hosted directory-service exercise (the plan's gate accepts "hosted equivalent") | the build record and the local recovery |
 | 4 and 5 | Juice Shop and crAPI inside the target guest; editable-source retest | PortSwigger Academy labs and hosted vulnerable-application rooms | the source-level fix and retest on code the owner controls |
 | 6 | local privilege-escalation and segmentation exercises; the cross-segment test of day 29 | authorized hosted machines (the plan names THM and HTB machines); the midpoint on a hosted unknown target | removal of temporary routes and the restored-segmentation evidence |
 | 7 | Wazuh deployment, agent enrollment, local detection tests | hosted SIEM and detection exercises; Sigma logic tested on supplied fixtures | collection of the owner's own events and the ingestion check |

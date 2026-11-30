@@ -62,7 +62,7 @@ wanted() {
   return 0
 }
 
-if [ -z "$WORK" ]; then WORK="$(mktemp -d "${TMPDIR:-/tmp}/g9-preflight.XXXXXX")"; fi
+if [ -z "$WORK" ]; then WORK="$(mktemp -d "${TMPDIR:-/tmp}/cz-preflight.XXXXXX")"; fi
 # The run deletes the export and, when it created it, the build directory. A path with '..' can
 # name a directory outside --work, so such paths are refused and the others are resolved first
 # (audit 2026-11-19, P2D-01).
@@ -133,7 +133,7 @@ if wanted rust; then
   step rust "doc tests" . cargo test --locked --doc
   # The deny.toml target graph, shell included (needs the Tauri crates in the
   # registry, not WebKit): the ignored test of the layering gate.
-  step rust "layering: deny-target graph" . cargo test --locked -p g9-evaluation --test layering_gate -- --ignored
+  step rust "layering: deny-target graph" . cargo test --locked -p cz-evaluation --test layering_gate -- --ignored
   step rust "dependency tree" . sh -c 'cargo tree --locked -e normal --prefix none | sort -u | wc -l'
   if have cargo-deny; then
     # CI installs cargo-deny (pinned) with cargo install and runs it live, which fetches the advisory database.
@@ -152,8 +152,8 @@ fi
 
 if wanted desktop-shell; then
   if have pkg-config && pkg-config --exists webkit2gtk-4.1 gdk-3.0 2>/dev/null; then
-    step desktop-shell "cargo check" . cargo check --locked -p g9-mentor-desktop
-    step desktop-shell "shell tests" . cargo test --locked -p g9-mentor-desktop --lib
+    step desktop-shell "cargo check" . cargo check --locked -p cz-mentor-desktop
+    step desktop-shell "shell tests" . cargo test --locked -p cz-mentor-desktop --lib
   else
     skip desktop-shell "cargo check, shell tests" "webkit2gtk-4.1 / gdk-3.0 development packages are not installed"
   fi
@@ -180,7 +180,7 @@ fi
 
 if wanted content-gates; then
   if python3 -I -c 'import jsonschema' 2>/dev/null; then
-    step content-gates "curriculum seed" . python3 -I scripts/check_curriculum_seed.py data/curriculum/g9-ct9-480.seed.v0.json
+    step content-gates "curriculum seed" . python3 -I scripts/check_curriculum_seed.py data/curriculum/cz-ct9-480.seed.v0.json
     step content-gates "skill package contract" . python3 -I scripts/check_skill_packages.py .agents/skills
     step content-gates "skill package hashes" . python3 -I scripts/skill_hashes.py --check
     step content-gates "reference source register" . python3 -I scripts/check_source_register.py
@@ -199,7 +199,7 @@ if wanted content-gates; then
     step content-gates "no ignored project file" . python3 -I scripts/check_ignored_files.py --root "$REPO"
     # Reads the tracked files of the original repository (the export has no .git); owner rule 2026-11-20.
     step content-gates "no container engine" . python3 -I scripts/check_no_docker.py --root "$REPO"
-    step content-gates "gate tests" . env G9_REQUIRE_JSONSCHEMA=1 python3 -I -m unittest discover -s scripts/tests -p 'test_*.py'
+    step content-gates "gate tests" . env CZ_REQUIRE_JSONSCHEMA=1 python3 -I -m unittest discover -s scripts/tests -p 'test_*.py'
   else
     skip content-gates "all steps" "python3 module jsonschema is not installed (CI pins jsonschema==4.26.0)"
   fi

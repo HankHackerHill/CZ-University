@@ -48,7 +48,7 @@ jobs:
       - name: doc tests
         run: cargo test --locked --doc
       - name: layering gate over the deny.toml target graph (shell included)
-        run: cargo test --locked -p g9-evaluation --test layering_gate -- --ignored
+        run: cargo test --locked -p cz-evaluation --test layering_gate -- --ignored
       - name: dependency tree (line count; a cycle already fails the build)
         run: cargo tree --locked -e normal --prefix none | sort -u > /tmp/tree.txt && wc -l /tmp/tree.txt
       # The EmbarkStudios cargo-deny Action runs in a container (runs.using is a container image);
@@ -74,12 +74,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - name: build shell (check only)
-        run: cargo check --locked -p g9-mentor-desktop
+        run: cargo check --locked -p cz-mentor-desktop
       # The shell's own tests include the only automated comparison of
       # skill-pins.json with the bundled packages, and the bridge tests;
       # `cargo test` in the rust job covers default members only.
       - name: shell tests (bridge, skill pins)
-        run: cargo test --locked -p g9-mentor-desktop --lib
+        run: cargo test --locked -p cz-mentor-desktop --lib
 
   frontend:
     name: frontend (typecheck, lint, test, build)
@@ -117,7 +117,7 @@ jobs:
           "$RUNNER_TEMP/gates/bin/python" -m pip install "jsonschema==4.26.0"
           echo "PY=$RUNNER_TEMP/gates/bin/python" >> "$GITHUB_ENV"
       - name: curriculum seed invariants (A01 static)
-        run: $PY -I scripts/check_curriculum_seed.py data/curriculum/g9-ct9-480.seed.v0.json
+        run: $PY -I scripts/check_curriculum_seed.py data/curriculum/cz-ct9-480.seed.v0.json
       - name: skill package contract
         run: $PY -I scripts/check_skill_packages.py .agents/skills
       - name: skill package hashes (pins and registry agree with package_sha256)
@@ -150,7 +150,7 @@ jobs:
       - name: no container engine (code, configuration and workflows; Actions on an allow-list; owner rule 2026-11-20)
         run: $PY -I scripts/check_no_docker.py
       - name: tests of the gates themselves
-        run: G9_REQUIRE_JSONSCHEMA=1 $PY -I -m unittest discover -s scripts/tests -p 'test_*.py'
+        run: CZ_REQUIRE_JSONSCHEMA=1 $PY -I -m unittest discover -s scripts/tests -p 'test_*.py'
 
   sbom:
     name: SBOM (CycloneDX, Rust + npm)

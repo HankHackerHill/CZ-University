@@ -34,7 +34,7 @@ What is checked
     An escaped pattern (`\\#`, `\\!`) or a `**` other than a leading `**/name` is a usage error (exit 2).
   * `file.rs::name`: the last name is defined in that file as fn, struct, enum, const, static, mod,
     trait, type or macro_rules (comments and string literals are not searched; an item made by a
-    macro call is not seen). For a directory (`crates/g9-app::pipeline`) the definition may be in
+    macro call is not seen). For a directory (`crates/cz-app::pipeline`) the definition may be in
     any .rs file below it. For `file.py::name`: def or class. No other file type can carry `::name`.
   * `file:LINE`: the file has at least that many lines (the highest number of a range or list).
   * `#fragment` and `:COLUMN` are not checked.

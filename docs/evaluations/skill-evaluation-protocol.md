@@ -1,6 +1,6 @@
 # Skill evaluation protocol (promotion gates, handoff §11)
 
-Each of the 37 skill packages ships four static fixture sets (`evals/positive.json`, `negative.json`, `adversarial.json`, `acceptance.json`) validated for shape in CI. Executing them against a model is a Stage 06/07 activity; until then every skill is `g9-status: PROPOSED` and its evaluation is **NOT RUN**.
+Each of the 37 skill packages ships four static fixture sets (`evals/positive.json`, `negative.json`, `adversarial.json`, `acceptance.json`) validated for shape in CI. Executing them against a model is a Stage 06/07 activity; until then every skill is `cz-status: PROPOSED` and its evaluation is **NOT RUN**.
 
 ## Three-pass audit per skill (Appendix B)
 

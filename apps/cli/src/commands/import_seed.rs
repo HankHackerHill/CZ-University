@@ -1,4 +1,4 @@
-//! `g9 import-seed`: `curriculum.validate`, then `curriculum.import` as
+//! `cz import-seed`: `curriculum.validate`, then `curriculum.import` as
 //! `PROPOSED_SEED` through the real approval round trip (the first import
 //! answers `APPROVAL_REQUIRED`, the operator approves, the retry presents the
 //! approval). A manifest that fails validation is refused with the validation
@@ -8,7 +8,7 @@ use crate::bootstrap::{self, BootOptions};
 use crate::client::Client;
 use crate::meta::MetaOptions;
 use crate::output::CliError;
-use g9_domain::{ErrorCategory, G9Error};
+use cz_domain::{CZError, ErrorCategory};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -25,7 +25,7 @@ pub fn load_manifest(path: &Path) -> Result<Value, CliError> {
 }
 
 /// Observer of every dispatch made by [`import`] (`(operation, outcome)`).
-pub type Observer<'a> = &'a mut dyn FnMut(&str, &Result<Value, G9Error>);
+pub type Observer<'a> = &'a mut dyn FnMut(&str, &Result<Value, CZError>);
 
 fn count<'a>(manifest: &'a Value, path: &[&str]) -> impl Iterator<Item = &'a Value> + 'a {
     let mut node = manifest;
@@ -56,7 +56,7 @@ pub fn import(
     let report = &validated["result"];
     if report["valid"] != json!(true) {
         return Err(CliError::Backend(
-            G9Error::invalid_input(
+            CZError::invalid_input(
                 "curriculum.invariant_violated",
                 "the manifest violates the curriculum invariants or the manifest contract; import refused",
             )
@@ -101,7 +101,7 @@ pub fn import(
                 .approval_id
                 .as_ref()
                 .map(|a| a.as_str().to_string())
-                .ok_or_else(|| G9Error::internal_redacted("cli.approval_id_missing"))?;
+                .ok_or_else(|| CZError::internal_redacted("cli.approval_id_missing"))?;
             let decided = client.approve(&approval);
             observe("approvals.decide", &decided);
             decided?;
@@ -138,7 +138,7 @@ pub fn run(boot: &BootOptions, manifest_path: Option<&Path>) -> Result<Value, Cl
     let manifest = load_manifest(&path)?;
     let booted = bootstrap::open(boot)?;
     let mut client = Client::new(booted.ctx);
-    let mut noop = |_: &str, _: &Result<Value, G9Error>| {};
+    let mut noop = |_: &str, _: &Result<Value, CZError>| {};
     let mut value = import(&mut client, &manifest, &mut noop)?;
     value["manifest"] = json!(path);
     Ok(value)

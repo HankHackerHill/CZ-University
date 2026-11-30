@@ -7,7 +7,7 @@
 
 ## How to use
 
-When. Before any command that changes state: on the G9 host (action class C) or in a lab guest (action class D). Examples are an install, a service start or stop, a libvirt network or domain definition, a firewall rule, a route, a Docker pull or run, an account, a file outside the evidence folder, and a permission change in a guest. Read-only diagnostics on the host (classes A and B of `docs/curriculum/v2/HOST_READINESS.md` section 4) use the Stage 00 evidence record instead, which is enough for them. A command whose connection can start a service is not read-only: it needs this record.
+When. Before any command that changes state: on the CZ-University host (action class C) or in a lab guest (action class D). Examples are an install, a service start or stop, a libvirt network or domain definition, a firewall rule, a route, a Docker pull or run, an account, a file outside the evidence folder, and a permission change in a guest. Read-only diagnostics on the host (classes A and B of `docs/curriculum/v2/HOST_READINESS.md` section 4) use the Stage 00 evidence record instead, which is enough for them. A command whose connection can start a service is not read-only: it needs this record.
 
 Roles. The proposer writes the record, the owner approves, the operator runs only what the record names. The learner and the owner are one person in this course, so the order of the states and the times prove the separation. Write each state with its time. An assistant may draft text for you. It cannot review, approve or run.
 
@@ -55,7 +55,7 @@ Each command has its own entry. The "Origin" column says where the field comes f
 | Record id, action class, scope line id, RoE id, baseline id | course | the record id; C or D; the scope line and the RoE that cover the target; the baseline taken before the work |
 | Exact command | plan 0.4 | the literal text that will be typed: no placeholder, no unexpanded variable or glob, no "etc."; a pipeline or a chain lists what each stage does |
 | Purpose | plan 0.4, 0.2 | the one question it answers or the one change it makes |
-| Affected system | plan 0.4, 0.2 (target system) | the target id (`G9-TGT-01`, `G9-WKS-01` and so on), and whether it runs on the host or in a guest; a command on the trusted G9 host has the higher bar |
+| Affected system | plan 0.4, 0.2 (target system) | the target id (`CZ-TGT-01`, `CZ-WKS-01` and so on), and whether it runs on the host or in a guest; a command on the trusted CZ-University host has the higher bar |
 | Risk | plan 0.4 | what could go wrong, the worst case, its blast radius (data loss, lockout, loss of a network path, a vulnerable service exposed beyond its zone, a change to the host's VPN, firewall, routes or Docker), and how it would be noticed |
 | Expected output | plan 0.4, 0.2 | the output, the exit status and the resulting state, written before the run; "no output" is a valid expectation |
 | Side effects | plan 0.2 | every file, service, route, rule, account or package it changes and every log it writes |
@@ -157,7 +157,7 @@ Command id:       SYN-CHG-001-2
 Exact command:    chmod 0640 /srv/syn-toy/report.txt
 Purpose:          remove read permission for "other" on one toy file; this is the only
                   change the command makes.
-Affected system:  G9-TGT-01, a guest; the toy directory only.
+Affected system:  CZ-TGT-01, a guest; the toy directory only.
 Risk:             a toy service that needs "other" read access stops reading the file.
                   Blast radius: the toy service. Noticed by its own error line and by the
                   positive retest.

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import { AUTHORED_CODE_PATTERN, type CompetencyCreated, type CompetencyProjection, type LearningDimension, type PackImportResult } from '../../ipc/operations';
-import type { G9Error } from '../../ipc/types';
+import type { CZError } from '../../ipc/types';
 import { stateLabel } from '../../lib/copy';
 import { formatDateTime, sentenceCase } from '../../lib/format';
 import { mergeWarnings, warningsOf } from '../../lib/warnings';
@@ -58,7 +58,7 @@ export function CompetencyGraph() {
   // Which of the competency packs that ship with the application are loaded (`competency.import_pack`).
   const program = useCommand('curriculum.program', {});
   const [packBusy, setPackBusy] = useState(false);
-  const [packError, setPackError] = useState<G9Error | null>(null);
+  const [packError, setPackError] = useState<CZError | null>(null);
   const [packResult, setPackResult] = useState<PackImportResult | null>(null);
   const [packWarnings, setPackWarnings] = useState<readonly string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function CompetencyGraph() {
   const [description, setDescription] = useState('');
   const [validity, setValidity] = useState('180');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [created, setCreated] = useState<CompetencyCreated | null>(null);
   const [createWarnings, setCreateWarnings] = useState<readonly string[]>([]);
 
@@ -98,7 +98,7 @@ export function CompetencyGraph() {
     setPackBusy(true);
     const r = await client.invoke('competency.import_pack', {});
     setPackWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setPackError(r);
       setPackResult(null);
     } else {
@@ -121,7 +121,7 @@ export function CompetencyGraph() {
       ...(description.trim() === '' ? {} : { description: description.trim() }),
     });
     setCreateWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
     } else {
       setError(null);

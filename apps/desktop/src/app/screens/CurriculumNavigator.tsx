@@ -1,9 +1,9 @@
 import '../theme/screens/curriculum.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { DailyPlan } from '../../ipc/operations';
-import type { G9Error } from '../../ipc/types';
+import type { CZError } from '../../ipc/types';
 import { addDays, formatIsoDate, isoWeekday, parseIsoDate, startOfIsoWeek } from '../../lib/civil-time';
 import { blockName, formatCivilDate, formatMinutes } from '../../lib/format';
 import { DAYS_PER_WEEK, PROGRAM_WEEKS, SETUP_CODES } from '../../lib/program';
@@ -22,7 +22,7 @@ import { useIpc } from '../ipc-context';
 interface DayNode {
   date: string;
   plan: DailyPlan | null;
-  error: G9Error | null;
+  error: CZError | null;
   warnings: readonly string[];
 }
 
@@ -86,7 +86,7 @@ export function CurriculumNavigator() {
       }
       setNodes({
         key: weekKey,
-        days: results.map((r, i) => ({ date: dates[i] ?? '', plan: isG9Error(r) ? null : r.result, error: isG9Error(r) ? r : null, warnings: warningsOf(r) })),
+        days: results.map((r, i) => ({ date: dates[i] ?? '', plan: isCZError(r) ? null : r.result, error: isCZError(r) ? r : null, warnings: warningsOf(r) })),
       });
     });
     return () => {

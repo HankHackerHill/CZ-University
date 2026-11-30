@@ -21,14 +21,15 @@
 | 17 | Appendix A seed stays PROPOSED_SEED until reconciled with the original plan and approved | C01 | docs/curriculum/provenance-and-reconciliation.md |
 | 19 | The container engine (Docker) is not used in this repository: not in code, scripts, workflows or proposed commands, and not run by anyone working on it. The rule is lifted only by the owner's explicit instruction. Courseware commands that called it were removed (their ids stay); how intentionally vulnerable applications are hosted in the target guest instead is an OPEN decision | owner instruction 2026-11-20 | `scripts/check_no_docker.py`, `.github/workflows/ci.yml`, `docs/curriculum/v2/LAB_ARCHITECTURE.md` section 9 |
 | 18 | Skill packages and knowledge packs are generated from checked-in tables and validated in CI; all PROPOSED | budget and consistency | scripts/gen_skill_packages.py, scripts/gen_competency_packs.py |
+| 20 | The project is named CZ-University (short form `cz`; command `cz`, crates `cz-*`, `CZ_*` variables); the former name survives only in the exceptions listed in CHANGELOG.md (2026-11-30): the owner's plan, applied migrations, the ledger digest-key label, the stored fixture payload, step ids `G9.n`, local paths, uploaded-file names | owner instruction 2026-11-30 (scope: everything, code identifiers too); records that are checksummed, stored or quoted as evidence keep their bytes | CHANGELOG.md, docs/adr/ADR-0021-the-hashes-of-whole-requests-in-the-ledgers-are-keyed.md |
 
 ## First exact proposed Stage 03 operation (not performed)
 
-**Operation:** on the G9 host, build the Tauri shell and run the desktop UI against the mock transport.
+**Operation:** on the CZ-University host, build the Tauri shell and run the desktop UI against the mock transport.
 
 ```
 sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-cd ~/G9-University && cargo check -p g9-mentor-desktop && cd apps/desktop && npm ci && npm run build && npm run dev
+cd ~/CZ-University && cargo check -p cz-mentor-desktop && cd apps/desktop && npm ci && npm run build && npm run dev
 ```
 
 **Purpose:** confirm the shell compiles on Ubuntu 26.04.1 (Wayland/KDE), the capabilities file loads, and the UI renders with model unavailable. **Target:** operator workstation, repository checkout only. **Expected effects:** system packages installed (apt), build artifacts under `target/` and `apps/desktop/dist/`; no database created until a command is issued. **Risks:** apt changes host packages; mitigated by reviewing the package list first. **Verification:** `cargo check` exit 0; UI loads at the Vite dev URL; `system.status` shows `model.available = false`. **Rollback:** `apt-get remove` of the listed packages; delete `target/` and `dist/`.

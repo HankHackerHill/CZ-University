@@ -211,7 +211,7 @@ describe('Settings/Recovery restore guidance', () => {
     renderWithIpc(<SettingsRecovery />);
     const guidance = await screen.findByTestId('restore-guidance');
     expect(guidance).toHaveTextContent(/not available in this window/);
-    expect(guidance).toHaveTextContent(/g9 restore/);
+    expect(guidance).toHaveTextContent(/cz restore/);
     expect(guidance).toHaveTextContent(/--confirm-replace-live-database/);
     expect(guidance).toHaveTextContent(/never deleted/);
   });
@@ -367,7 +367,7 @@ describe('Settings/Recovery page', () => {
     expect(high).toHaveAttribute('aria-pressed', 'true');
     expect(colours).toHaveAttribute('aria-pressed', 'false');
     expect(document.documentElement.dataset.contrast).toBe('high');
-    expect(localStorage.getItem('g9.contrast')).toBe('high');
+    expect(localStorage.getItem('cz.contrast')).toBe('high');
     await user.click(colours);
     expect(high).toHaveAttribute('aria-pressed', 'false');
     expect(document.documentElement.dataset.contrast).toBe('default');

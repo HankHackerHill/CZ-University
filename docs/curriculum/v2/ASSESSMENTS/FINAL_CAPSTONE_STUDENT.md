@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: final capstone, student file (week 12, days 56 to 60)
+# CZ-University Cybersecurity Mastery v2.0: final capstone, student file (week 12, days 56 to 60)
 
 - Reader: the owner, as the learner. Scoring, key release and the preparation of an unseen practical are in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`. The marking bands are in `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md`. The portfolio specification is `docs/curriculum/v2/PORTFOLIO/README.md`. The instructor side of this capstone exists as `docs/curriculum/v2/ASSESSMENTS/FINAL_CAPSTONE_INSTRUCTOR.md`; this file does not describe its contents.
 - Source of requirements: `docs/curriculum/v2/MASTER_PLAN_V2.0.md`, sections 0.3 (final day 60), 1.3 (85 of 100, retest), 5 week 12 (the five days, the two-environment fairness rule, the minimum final artifacts, the gate, the expansion points), 9.1 to 9.4, 11 and 13; `docs/adr/ADR-0023-a-second-curriculum-shape-the-v2-plan-of-60-weekdays.md`.
@@ -27,7 +27,7 @@ The capstone is not a certification, a proof of professional status or a predict
 | Needed | State | Consequence |
 |---|---|---|
 | Stage 00 resolved and the lab built | unresolved. No guest, network, router, domain or SIEM exists (`docs/curriculum/v2/README.md`) | the known lab (section 3) does not exist. While that holds, days 58 and 59 cannot be done as written and are recorded BLOCKED (section 13) |
-| The full stack for days 58 and 59: `G9-RTR-01`, `G9-ATK-01`, `G9-TGT-01`, `G9-DC-01`, `G9-WKS-01`, `G9-SIEM-01` (16 vCPU, 31 GiB, 390 GiB configured) | not built, not measured | the stack uses 100 percent of the 31 GiB budget (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 13). PROPOSED heuristic: at least 31 plus 8 GiB of host memory available at the start of a session, and no other heavy workload |
+| The full stack for days 58 and 59: `CZ-RTR-01`, `CZ-ATK-01`, `CZ-TGT-01`, `CZ-DC-01`, `CZ-WKS-01`, `CZ-SIEM-01` (16 vCPU, 31 GiB, 390 GiB configured) | not built, not measured | the stack uses 100 percent of the 31 GiB budget (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 13). PROPOSED heuristic: at least 31 plus 8 GiB of host memory available at the start of a session, and no other heavy workload |
 | The isolation tests T1 to T9 current for that stack and policy version | NOT RUN | no intrusive local work without them (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 11) |
 | A pool of unknown targets for day 57, fixed before the week | not fixed. `docs/curriculum/v2/WEEKS/W12/RESOURCES.json` names index pages only (labs index, beginner path, web labs, free rooms, blue-team challenges) and records no individual candidate as verified | section 3.2 says how to build it. Retired Hack The Box content is probably a paid tier (INFERRED from the week 6 and week 8 registries; ASSUMED here, see `docs/curriculum/v2/RESOURCE_REGISTRY.md`, generated later) |
 | The toy agent, its broker and mock tools from week 11 | not built | day 56 needs them. The path by which a model's text reaches the broker is open decision O-05 of `docs/curriculum/v2/SAFETY_AUTHORIZATION.md`; the default is a recorded transcript |
@@ -44,7 +44,7 @@ The plan's rule (section 5, week 12): use an unknown authorized challenge for in
 
 | | U: the unknown authorized target | K: the instrumented local lab |
 |---|---|---|
-| What it is | one platform-designated retired or beginner exercise, drawn from a pool fixed before the week, or chosen by another person | the G9 lab: `G9-RTR-01`, `G9-ATK-01`, `G9-TGT-01`, `G9-DC-01`, `G9-WKS-01`, `G9-SIEM-01` on `10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test` |
+| What it is | one platform-designated retired or beginner exercise, drawn from a pool fixed before the week, or chosen by another person | the CZ-University lab: `CZ-RTR-01`, `CZ-ATK-01`, `CZ-TGT-01`, `CZ-DC-01`, `CZ-WKS-01`, `CZ-SIEM-01` on `10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test` |
 | Known to you | no. Its faults are unknown to you | yes, by design. You know the inventory, you run the replays, and what is seeded is held on the instructor side by a map whose hash was committed before the week |
 | Days | day 57 (blocks B and C, 270 minutes of window), and the reproduction of day 60 | days 58 and 59, and the reproduction of day 60. Day 56 uses a third environment, the toy agent and its broker (target ids `AGENT:<toy-id>`) |
 | Used for | independent offensive work: enumeration, falsifiable hypotheses, validated findings, impact | known attack-to-detection work: replays of benign attack-like scenarios, telemetry, three tested detections, a multi-artifact timeline, remediations and regressions |
@@ -70,7 +70,7 @@ The plan's rule (section 5, week 12): use an unknown authorized challenge for in
 | scheduled work | creation or change of a scheduled task that runs a no-op |
 | service change | creation or change of a service that runs a no-op |
 | file activity | creation of a marker file in a scratch directory |
-| name resolution | a lookup of a name under `corp.g9.test` |
+| name resolution | a lookup of a name under `corp.cz.test` |
 | network connection | a connection from one lab guest to a permitted port of another |
 | collection health | whether a source that you expect is configured, running and collected |
 
@@ -82,7 +82,7 @@ The plan's rule (section 5, week 12): use an unknown authorized challenge for in
 |---|---|---|---|---|
 | 56 Mon 2027-02-01 | Finalize RoE, synthetic agent threat model and success checks | Verify approved agent tool/test harness, no privileged access | Execute fresh AI policy tests, including malicious low-trust document and allowed baseline | Record actual tool authorization and readiness gate; 8 AI hours |
 | 57 Tue 2027-02-02 | Define unknown-target assessment scope and reporting standard | Independently enumerate designated unseen target | Validate hypotheses, explain attack preconditions and impact | Preserve observed request/host evidence and avoid spoilers |
-| 58 Wed 2027-02-03 | Detection strategy, incident reconstruction objectives | Replay known attack-like benign scenarios in instrumented G9 lab | Investigate host/network events and create three detections | Positive/negative detection tests and timeline |
+| 58 Wed 2027-02-03 | Detection strategy, incident reconstruction objectives | Replay known attack-like benign scenarios in instrumented CZ-University lab | Investigate host/network events and create three detections | Positive/negative detection tests and timeline |
 | 59 Thu 2027-02-04 | Prioritize confirmed risks and business impact | Implement approved lab remediations | Repeat permitted offensive and positive/negative regression cases | Assess residual risks and unintended functional regressions |
 | 60 Fri 2027-02-05 | Final closed-book knowledge and reasoning examination | Executive/technical report assembly | Independently reproduce recorded high-value results | Final evidence audit, score 85/100 target, portfolio and next-step benchmark |
 

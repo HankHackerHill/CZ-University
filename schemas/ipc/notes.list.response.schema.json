@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/notes.list.response",
+  "$id": "https://cz.local/schemas/ipc/notes.list.response",
   "title": "notes.list response (v1.0)",
   "description": "`result` of CommandOutcome for `notes.list` (payload_schema_version 1.0): notes without bodies, most recently changed first; erased notes are not listed.",
   "type": "object",

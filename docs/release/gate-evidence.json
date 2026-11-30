@@ -21,14 +21,14 @@
    "exit": 0
   },
   {
-   "check": "cargo test g9-retention --features fsrs",
-   "command": "cargo test -p g9-retention --features fsrs --no-fail-fast",
+   "check": "cargo test cz-retention --features fsrs",
+   "command": "cargo test -p cz-retention --features fsrs --no-fail-fast",
    "cwd": ".",
    "exit": 0
   },
   {
-   "check": "cargo check g9-mentor-desktop (Tauri shell)",
-   "command": "cargo check -p g9-mentor-desktop",
+   "check": "cargo check cz-mentor-desktop (Tauri shell)",
+   "command": "cargo check -p cz-mentor-desktop",
    "cwd": ".",
    "exit": 101,
    "summary": "Package gdk-3.0 was not found in the pkg-config search path."
@@ -66,7 +66,7 @@
   },
   {
    "check": "curriculum seed (A01 static)",
-   "command": "python3 -I scripts/check_curriculum_seed.py data/curriculum/g9-ct9-480.seed.v0.json",
+   "command": "python3 -I scripts/check_curriculum_seed.py data/curriculum/cz-ct9-480.seed.v0.json",
    "cwd": ".",
    "exit": 0,
    "summary": "result: PASS (schema_errors=0 errors=0 violations=0 warnings=1)"

@@ -11,4 +11,4 @@
 /deny.toml                     @hackytacky
 /.github/                      @hackytacky
 /apps/desktop/src-tauri/       @hackytacky
-/crates/g9-policy/             @hackytacky
+/crates/cz-policy/             @hackytacky

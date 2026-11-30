@@ -6,7 +6,7 @@
 //! from the clock, and there is **no actor** (ADR-0013, Addendum A.8: the
 //! backend assigns it and refuses any `actor` key).
 
-use g9_domain::UtcMillis;
+use cz_domain::UtcMillis;
 use serde_json::{json, Value};
 
 /// Per-operation client defaults (mirrors `OPERATIONS` in `operations.ts`).
@@ -17,12 +17,12 @@ pub struct OpDefaults {
     /// Default interaction mode (wire spelling).
     pub mode: &'static str,
     /// Whether the backend policy table answers `APPROVAL_REQUIRED` for an
-    /// operator without a presented approval (`crates/g9-app/src/lib.rs`
+    /// operator without a presented approval (`crates/cz-app/src/lib.rs`
     /// "Authority"; the UI table omits `curriculum.import`, the backend gates it).
     pub approval_expected: bool,
 }
 
-/// Approval-gated operations as enforced by `g9-app`.
+/// Approval-gated operations as enforced by `cz-app`.
 pub const APPROVAL_GATED: &[&str] = &[
     "curriculum.import",
     "curriculum.promote",
@@ -208,7 +208,7 @@ mod tests {
         }
         assert_ne!(m["request_id"], m["idempotency_key"]);
         // The backend accepts this shape (the schema the UI is built against).
-        g9_app::schemas::validate_meta(&m).unwrap();
+        cz_app::schemas::validate_meta(&m).unwrap();
     }
 
     #[test]
@@ -239,6 +239,6 @@ mod tests {
         assert_eq!(again["request_id"], "sim-req-000002");
         assert_eq!(again["idempotency_key"], "sim-idem-000003");
         assert_eq!(again["trace_id"], "sim-trace-000004");
-        g9_app::schemas::validate_meta(&again).unwrap();
+        cz_app::schemas::validate_meta(&again).unwrap();
     }
 }

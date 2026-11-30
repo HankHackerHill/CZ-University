@@ -1,6 +1,6 @@
-# Design critique — G9 MENTOR desktop, before and after the Ledger 2 redesign (2026-11-13)
+# Design critique — CZ-University MENTOR desktop, before and after the Ledger 2 redesign (2026-11-13)
 
-Stage: final refinement. Reviewer: the build session (one reviewer, no user test: see "Limits"). Scope: all 16 screens, the shell, the 21 themes. Method and numbers are reproducible: `.claude/skills/g9-ui-design/scripts/measure.cjs` against the mock transport in Chromium, at the default window (1280 × 800) and the minimum window (960 × 640), 16 screens × 2 sizes = 32 measurements.
+Stage: final refinement. Reviewer: the build session (one reviewer, no user test: see "Limits"). Scope: all 16 screens, the shell, the 21 themes. Method and numbers are reproducible: `.claude/skills/cz-ui-design/scripts/measure.cjs` against the mock transport in Chromium, at the default window (1280 × 800) and the minimum window (960 × 640), 16 screens × 2 sizes = 32 measurements.
 
 Evidence labels: MEASURED (a script printed it, commands below), OBSERVED (seen in a rendered screenshot), TESTED (a test in the repository), INFERRED, NOT RUN.
 
@@ -22,11 +22,11 @@ The remaining opportunity is not visual: the interface has only been rendered in
 | Page errors in the console | 2 (both a 403 for a resource, caused by measuring the old tree through a linked `node_modules`; not a defect of that UI; excluded from the totals) | 0 | `pageErrors` |
 | Total | 86 findings on 6 of 16 screens | 0 on 16 of 16 | |
 
-Commands: `node .claude/skills/g9-ui-design/scripts/measure.cjs http://127.0.0.1:<port> --json`. The before tree was exported with `git archive 02fd958 apps/desktop` into a scratch directory and served by its own Vite process on another port; the after tree is the working tree. Both served the same mock backend.
+Commands: `node .claude/skills/cz-ui-design/scripts/measure.cjs http://127.0.0.1:<port> --json`. The before tree was exported with `git archive 02fd958 apps/desktop` into a scratch directory and served by its own Vite process on another port; the after tree is the working tree. Both served the same mock backend.
 
 ## Per-screen, before and after
 
-"Before" is MEASURED where a number is given, otherwise OBSERVED in the screenshots of 2026-11-13 (16 baseline images, regenerated with `.claude/skills/g9-ui-design/scripts/shoot.cjs`). "Change" is the specification in `docs/ui/handoff.md` §11.
+"Before" is MEASURED where a number is given, otherwise OBSERVED in the screenshots of 2026-11-13 (16 baseline images, regenerated with `.claude/skills/cz-ui-design/scripts/shoot.cjs`). "Change" is the specification in `docs/ui/handoff.md` §11.
 
 | Screen | Before | Change | After |
 |---|---|---|---|
@@ -113,4 +113,4 @@ Commands: `node .claude/skills/g9-ui-design/scripts/measure.cjs http://127.0.0.1
 - One reviewer, one operator, no usability session; every claim about daily use is INFERRED.
 - Chromium only. WebKitGTK, the native confirmation window and the real window chrome are NOT RUN.
 - Contrast computations use palette values; textures, scan lines and text shadows are not part of them.
-- The three skill evals of `.claude/skills/g9-ui-design/evals/` are NOT RUN.
+- The three skill evals of `.claude/skills/cz-ui-design/evals/` are NOT RUN.

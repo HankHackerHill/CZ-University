@@ -1,8 +1,8 @@
 //! Stepping clock for deterministic runs. Wall and monotonic readings advance
 //! together and only when the scenario says so (never from the host clock), the
-//! same discipline as `g9_evaluation::Harness`.
+//! same discipline as `cz_evaluation::Harness`.
 
-use g9_domain::{DurationMs, UtcMillis};
+use cz_domain::{DurationMs, UtcMillis};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
 

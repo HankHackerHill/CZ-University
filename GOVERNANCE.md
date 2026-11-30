@@ -25,13 +25,13 @@
 | 12 Research | approved sources, safe ingestion, change proposals | zero unapproved network traffic |
 | 13 Security | adversarial regression, permissions, provenance | no unresolved critical risk |
 | 14 Release | recovery drill, packaging, performance, WCAG, docs | all P0 gates signed off |
-| 15 G9 OS | native packaging, policy integration, uninstall/rollback, theme | no host stability/security regression |
+| 15 CZ-University OS | native packaging, policy integration, uninstall/rollback, theme | no host stability/security regression |
 
 Security, recovery, provenance and tests begin in Stage 00 and remain continuous.
 
 ## Release labels
 
-DESIGN APPROVED · MVP BUILT · MVP VERIFIED · AI BETA · ADAPTIVE EVALUATED · PRODUCTION CANDIDATE · G9 OS INTEGRATED. A feature with a failed P0 gate (A01–A12) is **BLOCKED**, not a known limitation. Lack of demonstrated learning lift blocks the "proven adaptive improvement" claim, not the planner MVP.
+DESIGN APPROVED · MVP BUILT · MVP VERIFIED · AI BETA · ADAPTIVE EVALUATED · PRODUCTION CANDIDATE · CZ-University OS INTEGRATED. A feature with a failed P0 gate (A01–A12) is **BLOCKED**, not a known limitation. Lack of demonstrated learning lift blocks the "proven adaptive improvement" claim, not the planner MVP.
 
 ## Stage PASS report (required content)
 

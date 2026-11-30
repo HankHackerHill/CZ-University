@@ -23,7 +23,7 @@ Order of work (plan, week 8 lab).
 
 Done when the quality checks below are ticked, every artifact has a verified hash, every claim names its artifact, and every inference has its alternative explanation.
 
-Handling. Use synthetic names and the plan's lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`). Never run an unknown sample; evidence work is analysis only (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 6). Platform case files are not redistributed.
+Handling. Use synthetic names and the plan's lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`). Never run an unknown sample; evidence work is analysis only (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 6). Platform case files are not redistributed.
 
 ## Status vocabulary
 

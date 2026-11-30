@@ -1,6 +1,6 @@
 /**
- * The lesson sheets that ship with the application: the text of each study block of the G9/CT9
- * curriculum (`data/curriculum/g9-ct9-480.sheets.v1.json`, generated from `docs/curriculum/weeks/`
+ * The lesson sheets that ship with the application: the text of each study block of the CZ-University/CT9
+ * curriculum (`data/curriculum/cz-ct9-480.sheets.v1.json`, generated from `docs/curriculum/weeks/`
  * by `scripts/build_curriculum.py`; schema `schemas/curriculum/lesson-sheets.schema.json`).
  *
  * They are reading, not records: nothing here reaches the backend or changes a plan, a timer or a
@@ -52,7 +52,7 @@ let pending: Promise<LessonSheets> | null = null;
 /** Read the sheets once, when a day that has blocks is shown (a separate chunk: about 360 kB). A failed read is tried again next time. */
 export function loadLessonSheets(): Promise<LessonSheets> {
   if (pending === null) {
-    const attempt = import('../../../../data/curriculum/g9-ct9-480.sheets.v1.json').then((m) => m.default as unknown as LessonSheets);
+    const attempt = import('../../../../data/curriculum/cz-ct9-480.sheets.v1.json').then((m) => m.default as unknown as LessonSheets);
     pending = attempt;
     void attempt.catch(() => {
       if (pending === attempt) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Smoke test of the G9 MENTOR backend through the command-line driver (apps/cli).
+# Smoke test of the CZ-University MENTOR backend through the command-line driver (apps/cli).
 #
-# Builds `g9`, creates a disposable data directory and runs:
+# Builds `cz`, creates a disposable data directory and runs:
 #   init -> import-seed -> simulate-week (fixed clock; PASS, complete, reproducible across
 #   two fresh directories: identical step tables, the full reports differ only in data_dir
 #   and the backend-generated ids under artifacts; a re-run on the same directory is FAIL at
@@ -22,9 +22,9 @@
 #   -> a PROPOSED operation -> exit-code contract
 #   -> backups across processes and the offline restore, each step its own process: a note is created,
 #      then backup.create, backup.verify and backup.restore_test reach RETAINED in three processes and
-#      `g9 status` names the backup; a second note is created after the backup; `g9 restore` without confirmation exits 1 and
+#      `cz status` names the backup; a second note is created after the backup; `cz restore` without confirmation exits 1 and
 #      leaves the note (read-only SQLite check); wrong --expect-sha256 fails restore.checksum_mismatch
-#      and changes nothing; `g9 restore --confirm-replace-live-database` succeeds, the note written after
+#      and changes nothing; `cz restore --confirm-replace-live-database` succeeds, the note written after
 #      the backup is gone and the note written before it is present (the live database is the snapshot,
 #      not a fresh one), the quarantine directory holds the old database with the note,
 #      restore-log.jsonl has one metadata-only line
@@ -32,12 +32,12 @@
 # Prints a summary table and exits non-zero on any failed assertion.
 #
 # Usage: bash scripts/smoke_test.sh            (from anywhere; paths are resolved from the script)
-# Env:   CARGO_TARGET_DIR (default <repo>/target/cli), G9_SMOKE_KEEP=1 keeps the work directory.
+# Env:   CARGO_TARGET_DIR (default <repo>/target/cli), CZ_SMOKE_KEEP=1 keeps the work directory.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$REPO/target/cli}"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/g9-smoke.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/cz-smoke.XXXXXX")"
 DATA="$WORK/data"
 DRILL="$WORK/drill"
 FIXED_CLOCK=1794812400000   # 2026-11-16T08:00:00+01:00 (Monday)
@@ -49,7 +49,7 @@ FAIL=0
 ROWS=()
 
 cleanup() {
-  if [[ "${G9_SMOKE_KEEP:-0}" != "1" ]]; then
+  if [[ "${CZ_SMOKE_KEEP:-0}" != "1" ]]; then
     rm -rf "$WORK"
   else
     echo "kept: $WORK"
@@ -177,13 +177,13 @@ PY
 
 echo "== build (CARGO_TARGET_DIR=$CARGO_TARGET_DIR)"
 (cd "$REPO/apps/cli" && cargo build --quiet)
-G9="$CARGO_TARGET_DIR/debug/g9"
-[[ -x "$G9" ]] || { echo "g9 binary missing at $G9"; exit 1; }
+CZ="$CARGO_TARGET_DIR/debug/cz"
+[[ -x "$CZ" ]] || { echo "cz binary missing at $CZ"; exit 1; }
 
 run() { # outfile args...  -> echoes exit code, never aborts the script
   local out="$1"; shift
   set +e
-  "$G9" "$@" >"$out" 2>"$out.err"
+  "$CZ" "$@" >"$out" 2>"$out.err"
   local code=$?
   set -e
   echo "$code"
@@ -203,7 +203,7 @@ if grep -q "WARNING binding_key.file_fallback" "$WORK/init.json"; then row "init
 echo "== import-seed"
 code=$(run "$WORK/import.json" import-seed --data-dir "$DATA" --no-skills)
 assert_eq "import-seed exit code" 0 "$code"
-assert_eq "import-seed version id" "g9-ct9-480:0.1.0-seed" "$(jget "$WORK/import.json" curriculum_version_id)"
+assert_eq "import-seed version id" "cz-ct9-480:0.1.0-seed" "$(jget "$WORK/import.json" curriculum_version_id)"
 assert_eq "import-seed counts weeks/days/objectives" "12/72/216" "$(jget "$WORK/import.json" weeks)/$(jget "$WORK/import.json" days)/$(jget "$WORK/import.json" objectives)"
 assert_eq "import-seed consumed an approval" true "$([[ "$(jget "$WORK/import.json" approval_id)" != "null" ]] && echo true || echo false)"
 code=$(run "$WORK/import2.json" import-seed --data-dir "$DATA" --no-skills)
@@ -260,7 +260,7 @@ assert_eq "crash-drill session RUNNING" RUNNING "$(jget "$WORK/drill.json" state
 session=$(jget "$WORK/drill.json" session_id)
 interval=$(jget "$WORK/drill.json" intervals.0.interval_id)
 assert_eq "crash-drill reports one open interval" "1/true/null" "$(jlen "$WORK/drill.json" intervals)/$([[ "$(jget "$WORK/drill.json" open_interval_started_at)" != "null" ]] && echo true || echo false)/$(jget "$WORK/drill.json" intervals.0.end_utc)"
-assert_eq "crash-drill left one open interval in storage (read-only check)" 1 "$(open_intervals_in_db "$DRILL/g9.sqlite")"
+assert_eq "crash-drill left one open interval in storage (read-only check)" 1 "$(open_intervals_in_db "$DRILL/cz.sqlite")"
 code=$(run "$WORK/drill-init.json" init --data-dir "$DRILL" --no-skills)
 assert_eq "init after crash exit code" 0 "$code"
 assert_eq "init after crash: recovery closed that interval" "[\"$interval\"]" "$(jget "$WORK/drill-init.json" recovery.closed_intervals)"
@@ -270,7 +270,7 @@ assert_eq "init after crash: same session id" "$session" "$(jget "$WORK/drill-in
 assert_eq "init after crash: interval UNCERTAIN and closed" "$interval/UNCERTAIN/true" "$(jget "$WORK/drill-init.json" interrupted_sessions.0.intervals.0.interval_id)/$(jget "$WORK/drill-init.json" interrupted_sessions.0.intervals.0.continuity)/$(jget "$WORK/drill-init.json" interrupted_sessions.0.intervals.0.closed)"
 assert_eq "init after crash: nothing credited, correction required" "0/true" "$(jget "$WORK/drill-init.json" interrupted_sessions.0.credited_ms)/$(jget "$WORK/drill-init.json" interrupted_sessions.0.requires_correction)"
 assert_eq "init after crash: audit chain ok" true "$(jget "$WORK/drill-init.json" recovery.audit_chain_ok)"
-assert_eq "init after crash: no open interval left in storage" 0 "$(open_intervals_in_db "$DRILL/g9.sqlite")"
+assert_eq "init after crash: no open interval left in storage" 0 "$(open_intervals_in_db "$DRILL/cz.sqlite")"
 code=$(run "$WORK/drill-init2.json" init --data-dir "$DRILL" --no-skills)
 assert_eq "second init: nothing left to recover" "0/[]" "$code/$(jget "$WORK/drill-init2.json" recovery.interrupted_sessions)"
 
@@ -312,11 +312,11 @@ code=$(run "$WORK/init-skills.json" init --data-dir "$DATA")
 assert_eq "skill registry loads (packages > 0, none refused)" "0/true/null" "$code/$([[ "$(jget "$WORK/init-skills.json" skills.packages)" =~ ^[1-9][0-9]*$ ]] && echo true || echo false)/$(jget "$WORK/init-skills.json" skills.refused)"
 # With the registry loaded: the orchestrator preflight refuses the mode before any model call
 # (observed: PRECONDITION_FAILED skills.preflight_failed; the policy table allows the invoke itself).
-code=$(run "$WORK/skill-exam.json" call skills.invoke --data-dir "$DATA" --mode EXAM --payload '{"skill_code":"g9-socratic-coaching","input":{"attempt_context_ref":"ev-smoke","stuck_point":"smoke"}}')
+code=$(run "$WORK/skill-exam.json" call skills.invoke --data-dir "$DATA" --mode EXAM --payload '{"skill_code":"cz-socratic-coaching","input":{"attempt_context_ref":"ev-smoke","stuck_point":"smoke"}}')
 assert_eq "skills.invoke EXAM refused by preflight" "2/PRECONDITION_FAILED/skills.preflight_failed" "$code/$(jget "$WORK/skill-exam.json" category)/$(jget "$WORK/skill-exam.json" code)"
-code=$(run "$WORK/skill-none.json" call skills.invoke --data-dir "$DATA" --no-skills --mode EXAM --payload '{"skill_code":"g9-socratic-coaching","input":{"attempt_context_ref":"ev-smoke"}}')
+code=$(run "$WORK/skill-none.json" call skills.invoke --data-dir "$DATA" --no-skills --mode EXAM --payload '{"skill_code":"cz-socratic-coaching","input":{"attempt_context_ref":"ev-smoke"}}')
 assert_eq "skills.invoke without registry" "2/RESOURCE_UNAVAILABLE/skills.registry_unavailable" "$code/$(jget "$WORK/skill-none.json" category)/$(jget "$WORK/skill-none.json" code)"
-code=$(run "$WORK/skill-study.json" call skills.invoke --data-dir "$DATA" --payload '{"skill_code":"g9-socratic-coaching","input":{"attempt_context_ref":"ev-smoke"}}')
+code=$(run "$WORK/skill-study.json" call skills.invoke --data-dir "$DATA" --payload '{"skill_code":"cz-socratic-coaching","input":{"attempt_context_ref":"ev-smoke"}}')
 assert_eq "skills.invoke STUDY with NullRuntime" "2/RESOURCE_UNAVAILABLE/skills.backend.unavailable" "$code/$(jget "$WORK/skill-study.json" category)/$(jget "$WORK/skill-study.json" code)"
 
 echo "== PROPOSED operation and exit-code contract"
@@ -341,7 +341,7 @@ assert_eq "restore dir: init exit code" 0 "$code"
 # which a restore that merely quarantined the old database and booted a fresh one would not satisfy.
 code=$(run "$WORK/r-marker.json" call notes.create --data-dir "$RDATA" --no-skills --payload '{"title":"before the backup","body_markdown":"written before the backup","classification":"PRIVATE","domain":"LEARNING"}')
 marker_id=$(jget "$WORK/r-marker.json" result.note_id)
-assert_eq "notes.create before the backup" "0/1" "$code/$(notes_with_id "$RDATA/g9.sqlite" "$marker_id")"
+assert_eq "notes.create before the backup" "0/1" "$code/$(notes_with_id "$RDATA/cz.sqlite" "$marker_id")"
 code=$(run "$WORK/r-create.json" call backup.create --data-dir "$RDATA" --no-skills --payload '{"label":"smoke"}')
 backup_id=$(jget "$WORK/r-create.json" result.backup_id)
 assert_eq "backup.create (process 1)" "0/SNAPSHOT_CREATED" "$code/$(jget "$WORK/r-create.json" result.state)"
@@ -355,31 +355,31 @@ code=$(run "$WORK/r-unknown.json" call backup.verify --data-dir "$RDATA" --no-sk
 assert_eq "backup.verify of an unknown id is NOT_FOUND" "2/NOT_FOUND/backup.not_found" "$code/$(jget "$WORK/r-unknown.json" category)/$(jget "$WORK/r-unknown.json" code)"
 code=$(run "$WORK/r-note.json" call notes.create --data-dir "$RDATA" --no-skills --payload '{"title":"after the backup","body_markdown":"written after the backup","classification":"PRIVATE","domain":"LEARNING"}')
 note_id=$(jget "$WORK/r-note.json" result.note_id)
-assert_eq "notes.create after the backup" "0/1" "$code/$(notes_with_id "$RDATA/g9.sqlite" "$note_id")"
-live_before=$(sha256sum "$RDATA/g9.sqlite" | cut -d' ' -f1)
+assert_eq "notes.create after the backup" "0/1" "$code/$(notes_with_id "$RDATA/cz.sqlite" "$note_id")"
+live_before=$(sha256sum "$RDATA/cz.sqlite" | cut -d' ' -f1)
 listing_before=$(ls -A "$RDATA" | tr '\n' ',')
 code=$(run "$WORK/r-plan.json" restore --backup-id "$backup_id" --data-dir "$RDATA" --no-skills)
 assert_eq "restore without confirmation prints the plan and exits 1" "1/PLAN/false" "$code/$(jget "$WORK/r-plan.json" restore)/$(jget "$WORK/r-plan.json" changed)"
-assert_eq "restore plan names the snapshot, live path and quarantine directory" "true/true/true" "$([[ "$(jget "$WORK/r-plan.json" snapshot)" == "$RDATA/backups/$backup_id.sqlite" ]] && echo true || echo false)/$([[ "$(jget "$WORK/r-plan.json" live)" == "$RDATA/g9.sqlite" ]] && echo true || echo false)/$([[ "$(jget "$WORK/r-plan.json" quarantine_dir)" == "$RDATA/quarantine" ]] && echo true || echo false)"
-assert_eq "unconfirmed restore left the note in the live database" "1" "$(notes_with_id "$RDATA/g9.sqlite" "$note_id")"
-assert_eq "unconfirmed restore changed no byte of the live database and made no quarantine" "$live_before/absent" "$(sha256sum "$RDATA/g9.sqlite" | cut -d' ' -f1)/$([[ -e "$RDATA/quarantine" ]] && echo present || echo absent)"
+assert_eq "restore plan names the snapshot, live path and quarantine directory" "true/true/true" "$([[ "$(jget "$WORK/r-plan.json" snapshot)" == "$RDATA/backups/$backup_id.sqlite" ]] && echo true || echo false)/$([[ "$(jget "$WORK/r-plan.json" live)" == "$RDATA/cz.sqlite" ]] && echo true || echo false)/$([[ "$(jget "$WORK/r-plan.json" quarantine_dir)" == "$RDATA/quarantine" ]] && echo true || echo false)"
+assert_eq "unconfirmed restore left the note in the live database" "1" "$(notes_with_id "$RDATA/cz.sqlite" "$note_id")"
+assert_eq "unconfirmed restore changed no byte of the live database and made no quarantine" "$live_before/absent" "$(sha256sum "$RDATA/cz.sqlite" | cut -d' ' -f1)/$([[ -e "$RDATA/quarantine" ]] && echo present || echo absent)"
 assert_eq "unconfirmed restore created no file in the data directory (no -wal/-shm either)" "$listing_before" "$(ls -A "$RDATA" | tr '\n' ',')"
 wrong_sha=$(printf '0%.0s' $(seq 1 64))
 code=$(run "$WORK/r-wrong.json" restore --backup-id "$backup_id" --expect-sha256 "$wrong_sha" --data-dir "$RDATA" --no-skills --confirm-replace-live-database)
 assert_eq "restore with a wrong --expect-sha256 fails restore.checksum_mismatch" "2/restore.checksum_mismatch" "$code/$(jget "$WORK/r-wrong.json" code)"
 code=$(run "$WORK/r-wrong-snap.json" restore --snapshot "$RDATA/backups/$backup_id.sqlite" --expect-sha256 "$wrong_sha" --data-dir "$RDATA" --no-skills --confirm-replace-live-database)
 assert_eq "restore --snapshot with a wrong checksum fails restore.checksum_mismatch" "2/restore.checksum_mismatch" "$code/$(jget "$WORK/r-wrong-snap.json" code)"
-assert_eq "failed restores changed nothing (live bytes, note, no quarantine, no log, no temp file)" "$live_before/1/absent/absent/0" "$(sha256sum "$RDATA/g9.sqlite" | cut -d' ' -f1)/$(notes_with_id "$RDATA/g9.sqlite" "$note_id")/$([[ -e "$RDATA/quarantine" ]] && echo present || echo absent)/$([[ -e "$RDATA/restore-log.jsonl" ]] && echo present || echo absent)/$(ls "$RDATA" | grep -c 'restore-tmp' || true)"
+assert_eq "failed restores changed nothing (live bytes, note, no quarantine, no log, no temp file)" "$live_before/1/absent/absent/0" "$(sha256sum "$RDATA/cz.sqlite" | cut -d' ' -f1)/$(notes_with_id "$RDATA/cz.sqlite" "$note_id")/$([[ -e "$RDATA/quarantine" ]] && echo present || echo absent)/$([[ -e "$RDATA/restore-log.jsonl" ]] && echo present || echo absent)/$(ls "$RDATA" | grep -c 'restore-tmp' || true)"
 code=$(run "$WORK/r-nosha.json" restore --snapshot "$RDATA/backups/$backup_id.sqlite" --data-dir "$RDATA" --no-skills --confirm-replace-live-database)
 assert_eq "restore --snapshot without --expect-sha256 is a usage error" 1 "$code"
 code=$(run "$WORK/r-restore.json" restore --backup-id "$backup_id" --data-dir "$RDATA" --no-skills --confirm-replace-live-database)
 assert_eq "restore with confirmation succeeds" "0/true" "$code/$(jget "$WORK/r-restore.json" restored)"
 assert_eq "restore verified the snapshot and booted READY with the audit chain ok" "READY/true" "$(jget "$WORK/r-restore.json" boot.status.storage.state)/$(jget "$WORK/r-restore.json" boot.recovery.audit_chain_ok)"
-assert_eq "the note written after the backup is gone from the live database" 0 "$(notes_with_id "$RDATA/g9.sqlite" "$note_id")"
-assert_eq "the note written before the backup is in the live database (the snapshot, not a fresh database)" 1 "$(notes_with_id "$RDATA/g9.sqlite" "$marker_id")"
+assert_eq "the note written after the backup is gone from the live database" 0 "$(notes_with_id "$RDATA/cz.sqlite" "$note_id")"
+assert_eq "the note written before the backup is in the live database (the snapshot, not a fresh database)" 1 "$(notes_with_id "$RDATA/cz.sqlite" "$marker_id")"
 assert_eq "restore reports the SHA-256 of the snapshot file, which is unchanged" "$(sha256sum "$RDATA/backups/$backup_id.sqlite" | cut -d' ' -f1)" "$(jget "$WORK/r-restore.json" snapshot_sha256)"
 assert_eq "restore verified the snapshot's audit chain (rows > 0)" true "$([[ "$(jget "$WORK/r-restore.json" audit_rows_verified)" =~ ^[1-9][0-9]*$ ]] && echo true || echo false)"
-quarantined_db=$(ls "$RDATA"/quarantine/g9.sqlite.*.quarantine | head -n 1)
+quarantined_db=$(ls "$RDATA"/quarantine/cz.sqlite.*.quarantine | head -n 1)
 assert_eq "quarantine directory (0700) holds the old database with the note" "700/1" "$(stat -c %a "$RDATA/quarantine")/$(notes_with_id "$quarantined_db" "$note_id" immutable)"
 assert_eq "restore-log.jsonl has exactly one line" 1 "$(wc -l < "$RDATA/restore-log.jsonl")"
 assert_eq "restore-log.jsonl holds metadata only (timestamp, snapshot, sha256, quarantined)" "quarantined,sha256,snapshot,timestamp" "$(python3 -I -c 'import json,sys; print(",".join(sorted(json.loads(open(sys.argv[1]).readline()).keys())))' "$RDATA/restore-log.jsonl")"

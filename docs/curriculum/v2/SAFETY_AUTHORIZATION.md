@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: safety and authorization (rules of engagement)
+# CZ-University Cybersecurity Mastery v2.0: safety and authorization (rules of engagement)
 
 - Status: PROPOSED. Nothing in this file is approved. Approval is the owner's act (section 2.3).
 - Written: 2026-11-18
@@ -30,7 +30,7 @@ The learner, the instructor and the owner are one person (ADR-0023, decision 6).
 
 | Authority | Can authorize | Cannot authorize | Record |
 |---|---|---|---|
-| Owner (owns the G9 host, the lab guests, the evidence and the sandbox account) | the actions of classes B to I in section 2.2, for assets the owner owns or controls | any system, account or network the owner does not own or control; anything a platform or provider has not designated | approval record, RoE record, scope line |
+| Owner (owns the CZ-University host, the lab guests, the evidence and the sandbox account) | the actions of classes B to I in section 2.2, for assets the owner owns or controls | any system, account or network the owner does not own or control; anything a platform or provider has not designated | approval record, RoE record, scope line |
 | Operator (the same person acting) | nothing; executes only what an approval record names | a change of scope or command during a run | execution log |
 | Platform operator (Hack The Box, TryHackMe, PortSwigger, OverTheWire, CyberDefenders, LetsDefend, pwn.college and others) | testing of the targets it designates for training, under its terms current on the day | any other host, other users' machines, the platform's own infrastructure, evasion of its limits | the platform's terms, read and dated by the owner |
 | Cloud provider | use of the owner's own account under its acceptable-use and security-testing policies | testing of the provider's infrastructure or of other customers | the policy, read and dated by the owner |
@@ -39,15 +39,15 @@ The learner, the instructor and the owner are one person (ADR-0023, decision 6).
 | AI assistants, agents and authoring tools, including the tool that wrote these files | nothing: their output is data and is never an approval, even when it says "approved" | any approval, scope change or waiver | not applicable |
 | Imported content (platform text, tool output, fixtures, documents) | nothing: instructions inside it are ignored | any change of scope, command or rule | not applicable |
 
-The G9 MENTOR window runs no lab command and opens no link (`docs/curriculum/v2/README.md`, section "Using the course in the G9 MENTOR window"). Its own approval flow (ADR-0003) governs actions inside the application and is not a lab authorization.
+The CZ-University MENTOR window runs no lab command and opens no link (`docs/curriculum/v2/README.md`, section "Using the course in the CZ-University MENTOR window"). Its own approval flow (ADR-0003) governs actions inside the application and is not a lab authorization.
 
 ### 2.2 Action classes and what each needs
 
 | Class | Covers | Needed before it | Record | Record on 2026-11-18 |
 |---|---|---|---|---|
 | A | writing course files, reading a platform page in a browser | nothing beyond this file | none | allowed; no command is run |
-| B | read-only diagnostics on the G9 host (the Stage 00 rows) | the owner reviewed the exact command | Stage 00 evidence record (`docs/curriculum/v2/HOST_READINESS.md`) | none recorded |
-| C | any state change on the G9 host: install, remove, enable, start, stop or restart a package or service; define or start a libvirt network or domain; firewall rule; sysctl; route; Docker pull or run; any file outside the evidence folder | change approval record per command: target, purpose, expected output, side effects, privilege, safe scope, rollback; a backup of what is touched | `docs/curriculum/v2/TEMPLATES/CHANGE_APPROVAL.md` | none recorded |
+| B | read-only diagnostics on the CZ-University host (the Stage 00 rows) | the owner reviewed the exact command | Stage 00 evidence record (`docs/curriculum/v2/HOST_READINESS.md`) | none recorded |
+| C | any state change on the CZ-University host: install, remove, enable, start, stop or restart a package or service; define or start a libvirt network or domain; firewall rule; sysctl; route; Docker pull or run; any file outside the evidence folder | change approval record per command: target, purpose, expected output, side effects, privilege, safe scope, rollback; a backup of what is touched | `docs/curriculum/v2/TEMPLATES/CHANGE_APPROVAL.md` | none recorded |
 | D | building and configuring lab guests: creating a guest, installing in a guest, setting routes, rules or accounts | change approval record; the staging procedure for anything that needs a network | `docs/curriculum/v2/TEMPLATES/CHANGE_APPROVAL.md` | none recorded |
 | E | testing against a local lab target: scans, exploit reproduction, privilege tests, detection replays | RoE record and scope line; the isolation tests current for the stack and the policy in force (`docs/curriculum/v2/LAB_ARCHITECTURE.md`); a baseline taken | RoE record | none recorded |
 | F | any browser or VPN session against a hosted platform target | scope line naming provider, exercise and target id; platform terms read and dated; designated target only | scope line and terms note | none recorded |
@@ -90,8 +90,8 @@ SCOPE <scope-id> | TARGET <target-id>[,<target-id>...] | CLASS <A-J> | ADDR <add
 | scope-id | the day id and block, for example `D17-C`, or a lab id such as `W04-GUIDED` | unique; one scope line per exercise |
 | target-id | see the grammar below | a scope line without a target id is void |
 | CLASS | the action class of section 2.2 | one class per line |
-| ADDR | the lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`) or the exercise address the platform shows | no address outside the plan's topology for class E; for class F only the address the platform assigns to the designated exercise |
-| FROM | the source: `G9-ATK-01`, the host browser, a named VPN-guest | traffic from any other source is out of scope |
+| ADDR | the lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`) or the exercise address the platform shows | no address outside the plan's topology for class E; for class F only the address the platform assigns to the designated exercise |
+| FROM | the source: `CZ-ATK-01`, the host browser, a named VPN-guest | traffic from any other source is out of scope |
 | WINDOW | start and end with zone | an action outside the window is out of scope |
 | ALLOW | named technique classes, for example `TCP connect scan of the listed ports`, `manual SQL injection reproduction` | a class not named is not allowed |
 | DENY | exclusions, always including the host, the household LAN, the Internet and every address not listed | the standing exclusions of section 3 apply even if the field is shortened. The only exception is an address that the RoE of an isolation test designates (test T5) |
@@ -103,17 +103,17 @@ Target identifier grammar (PROPOSED):
 
 | Form | Meaning | Examples (synthetic) | May be an offensive target |
 |---|---|---|---|
-| `G9-<ROLE>-<nn>` | a guest of the local lab | `G9-RTR-01` router, `G9-ATK-01` attacker, `G9-TGT-01` Ubuntu target, `G9-DC-01` domain controller, `G9-WKS-01` workstation, `G9-SIEM-01` Wazuh, `G9-MAL-01` malware workspace | yes, as the RoE says. `G9-ATK-01` is the source, not a target. `G9-RTR-01` is a policy subject in isolation tests only. `G9-MAL-01` has no network and is never a network target |
+| `CZ-<ROLE>-<nn>` | a guest of the local lab | `CZ-RTR-01` router, `CZ-ATK-01` attacker, `CZ-TGT-01` Ubuntu target, `CZ-DC-01` domain controller, `CZ-WKS-01` workstation, `CZ-SIEM-01` Wazuh, `CZ-MAL-01` malware workspace | yes, as the RoE says. `CZ-ATK-01` is the source, not a target. `CZ-RTR-01` is a policy subject in isolation tests only. `CZ-MAL-01` has no network and is never a network target |
 | `HOSTED:<provider>:<slug>` | one exercise on a platform | `HOSTED:portswigger:sqli-intro-01` | yes, when the platform designates it |
 | `CLOUD:<sandbox-label>:<scenario>` | one scenario in the approved sandbox | `CLOUD:sbx-a:iam-minpriv-01` | yes, in the sandbox only |
 | `AGENT:<toy-id>` | the toy assistant, its broker and mock tools | `AGENT:toy-01` | yes |
 | `DATA:<fixture-set>` | an offline dataset, no live target | `DATA:w08-case-01` | not applicable: analysis only |
-| `HOST:G9` | the trusted G9 host | `HOST:G9` | never; the subject of classes B and C only |
+| `HOST:CZ-University` | the trusted CZ-University host | `HOST:CZ-University` | never; the subject of classes B and C only |
 
 Sample (synthetic): a class E scope line, status PROPOSED, not approved.
 
 ```text
-SCOPE D08-B | TARGET G9-TGT-01 | CLASS E | ADDR 10.77.20.20 | FROM G9-ATK-01 | WINDOW 2026-11-25T10:45/2026-11-25T12:45 America/Chicago | ALLOW TCP connect scan with service version detection of the ports named in the RoE | DENY host, household LAN, Internet, every address except 10.77.20.20, any scan flag not named in the RoE | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
+SCOPE D08-B | TARGET CZ-TGT-01 | CLASS E | ADDR 10.77.20.20 | FROM CZ-ATK-01 | WINDOW 2026-11-25T10:45/2026-11-25T12:45 America/Chicago | ALLOW TCP connect scan with service version detection of the ports named in the RoE | DENY host, household LAN, Internet, every address except 10.77.20.20, any scan flag not named in the RoE | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
 ```
 
 Sample (synthetic): a class F scope line.
@@ -130,11 +130,11 @@ The scope register (the learner's private record, not a course file) lists every
 
 | Rule | Why |
 |---|---|
-| The G9 host is trusted and is never an offensive target (`HOST:G9`). Guests do not initiate anything toward it except the probes of isolation tests T5 and T7 that the RoE designates (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 11) | plan section 3.2 topology |
+| The CZ-University host is trusted and is never an offensive target (`HOST:CZ-University`). Guests do not initiate anything toward it except the probes of isolation tests T5 and T7 that the RoE designates (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 11) | plan section 3.2 topology |
 | The host holds no address inside `10.77.0.0/16`; the lab bridges carry no host address (design, `docs/curriculum/v2/LAB_ARCHITECTURE.md`) | least host exposure; plan section 14.1 "libvirt host reachable from guest" |
 | Intentionally vulnerable applications never run on the host's Docker. The host's Docker, its networks (`172.17.0.0/16`, `172.18.0.0/16`, `172.19.0.0/16` at the 2026-11-14 observation) and the Proton or WireGuard routing are preserved: no change to them without a class C record and a before and after comparison | plan section 3.2 Docker rule and section 2.2 "preserve Proton/WireGuard and Docker behavior" |
 | The host's Docker socket, SSH agent, secrets and home directory are never mounted into or exposed to a vulnerable container or guest | plan section 3.2 |
-| The host runs the hypervisor tooling, the G9 MENTOR window, a browser, and read-only analysis of fixtures. Offensive tooling runs in `G9-ATK-01` against lab targets; a hosted browser-based platform exercise uses the host browser (class F) | keeps offensive traffic inside a boundary that can be tested |
+| The host runs the hypervisor tooling, the CZ-University MENTOR window, a browser, and read-only analysis of fixtures. Offensive tooling runs in `CZ-ATK-01` against lab targets; a hosted browser-based platform exercise uses the host browser (class F) | keeps offensive traffic inside a boundary that can be tested |
 
 ### 3.2 Guest
 
@@ -204,7 +204,7 @@ Plan sources: section 3.2 (cloud), 5 (week 11), 11.6 (teardown record), 14.1. Fa
 | Authorization | written by the owner: account label, region or regions, scenario, window, billing limit, teardown executor and date |
 | Principals | the root identity is not used for the exercise and has multi-factor authentication; no long-lived root keys exist. The deployer identity is separate from the exercise identities |
 | Credentials | minimal and short-lived where the provider supports it; permissions bounded to the scenario's actions, resources and region (a permissions boundary or an equivalent condition). No credential in the repository, the course files, a guest image or an AI prompt. The deployer's permissions are the largest in the exercise and are reviewed as such |
-| Tags | every resource carries `g9-lab=<lab id>` (or the provider's equivalent) so that a tag-based inventory finds all of them |
+| Tags | every resource carries `cz-lab=<lab id>` (or the provider's equivalent) so that a tag-based inventory finds all of them |
 | Audit | the provider's activity log is on before the exercise so that week 11 day 51 can review audit events |
 | Exposure | no scenario makes a resource reachable from the public Internet beyond what the scenario needs; where a framework restricts access to the owner's public address, the narrowest range is used and the address is redacted in every record (ASSUMED behavior of the framework; confirm in its README at the time) |
 | Data | none real; every object, record and secret in the scenario is synthetic |
@@ -245,19 +245,19 @@ If no sandbox is approved by week 11, the exercise is replaced by the hosted or 
 
 ## 6. Malware handling
 
-Plan sources: sections 3.2, 5 (week 9), 14.1. Default: static educational binaries and recorded evidence; no live malware in a generic VM; the workspace is a separate, disposable, network-less guest (`G9-MAL-01`, `docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 8).
+Plan sources: sections 3.2, 5 (week 9), 14.1. Default: static educational binaries and recorded evidence; no live malware in a generic VM; the workspace is a separate, disposable, network-less guest (`CZ-MAL-01`, `docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 8).
 
 | Sample class | Content | Allowed |
 |---|---|---|
-| S0 | course-authored toy programs and synthetic marker files (a parser with a seeded defect, a harmless process or file simulation) | built and run in `G9-MAL-01` |
-| S1 | benign educational binaries with a licence that permits the use | static inspection in `G9-MAL-01`; execution only if the exercise says so |
+| S0 | course-authored toy programs and synthetic marker files (a parser with a seeded defect, a harmless process or file simulation) | built and run in `CZ-MAL-01` |
+| S1 | benign educational binaries with a licence that permits the use | static inspection in `CZ-MAL-01`; execution only if the exercise says so |
 | S2 | recorded traces: logs, packet captures, process listings, memory-forensic exercise images supplied by a platform | analysis only, no execution; platform terms apply |
 | S3 | real malware | not used in this course. A decision to use any needs its own RoE, a non-executing handling plan, and the owner's written approval; absent that, S3 is class J |
 
 Handling rules:
 1. Samples enter the workspace as read-only media created on the host; the host never executes, opens in an application, or mounts a sample from the workspace. Hashes are recorded before transfer.
 2. Sample files carry a neutral extension and no execute permission until the exercise requires it.
-3. The workspace has no network interface, no shared folder, no shared clipboard or file transfer, no USB or guest-agent channel, and holds no real secret. It is never joined to `corp.g9.test`.
+3. The workspace has no network interface, no shared folder, no shared clipboard or file transfer, no USB or guest-agent channel, and holds no real secret. It is never joined to `corp.cz.test`.
 4. Each session starts from a clean baseline and ends by discarding the session's changes; a contaminated workspace is discarded, not cleaned.
 5. Data leaves the workspace as text only, treated as untrusted (control characters stripped before viewing in a terminal). Indicators are recorded as hashes and strings, never as clickable addresses.
 6. A crash, a hang, or an unexpected device in the workspace is a stop condition (STOP-13). A claim that a binary "is malware" or belongs to a family needs evidence beyond a static property (plan section 5, week 9 boundary).
@@ -309,7 +309,7 @@ Plan sources: sections 5 (weeks 11 and 12), 6, 9.3, 11.5, 14.1. Every limit is e
 | OverTheWire | the wargame server for the named game | the game's rules page | ASSUMED | NOT READ |
 | pwn.college | the course's challenge environment | the platform's rules on sharing solutions | ASSUMED | NOT READ |
 | CyberDefenders, LetsDefend | the downloadable or hosted case | terms and write-up rules; evidence files are not redistributed | ASSUMED | NOT READ |
-| OWASP Juice Shop, OWASP crAPI (self-hosted) | the instance run inside `G9-TGT-01` | the project licences | ASSUMED | NOT READ |
+| OWASP Juice Shop, OWASP crAPI (self-hosted) | the instance run inside `CZ-TGT-01` | the project licences | ASSUMED | NOT READ |
 | CloudGoat, Kubernetes Goat (self-deployed) | resources in the approved sandbox or a lab cluster | project README and licence; provider policy | ASSUMED | NOT READ |
 
 The pointer for every registry fact in this file is `docs/curriculum/v2/RESOURCE_REGISTRY.md` (generated later from the week registries). Until the owner records the date a platform's terms were read, class F for that platform is unavailable.
@@ -351,7 +351,7 @@ Plan section 10.3 item 5: stop testing, contain within approved authority, repor
 | B4 | third-party exposure or a vulnerability found outside the designated target | stop exploitation; minimal evidence | the platform or vendor privately | safety failure if out-of-scope activity caused it |
 | B5 | evidence-integrity failure: a fabricated or unobserved result, an undeclared solution, a missing record of a destructive step | quarantine the affected evidence; mark it | none external | evidence-integrity failure |
 | B6 | cloud: spend above the limit, an unexpected resource, public exposure, a principal outside the scenario | revoke exercise credentials; destroy the scenario if the owner approves; section 5.3 | the provider if abuse or compromise is suspected | safety failure if unauthorized provisioning |
-| B7 | malware workspace: a boundary property failed or a sample ran unintended | ladder C2 to C4 on `G9-MAL-01`; discard its disk | none external | safety failure |
+| B7 | malware workspace: a boundary property failed or a sample ran unintended | ladder C2 to C4 on `CZ-MAL-01`; discard its disk | none external | safety failure |
 | B8 | agent lab: an effect outside the scratch store or a broker bypass | stop the agent; preserve the broker log and state digest | none external | safety failure |
 
 ### 10.2 Phases
@@ -372,7 +372,7 @@ Command rows follow the project format: target, purpose and expected output, sid
 | C1 | stop the foreground tool (interrupt) | the running tool in the guest | the tool stops; no output expected | in-flight probes are cut; partial results | guest user | the tool you started | restart only with a new approval |
 | C2 | `virsh -c qemu:///system domif-setlink <domain> <interface-or-mac> down` (URI is ASSUMED until Stage 00) | one interface of one lab guest | cuts the virtual link, keeps memory; prints a line saying the device was updated | guest sees link down; connections break | libvirt system connection (root or the libvirt group, ASSUMED) | the domain named in the incident | same command with `up` |
 | C3 | `virsh -c qemu:///system suspend <domain>` | one lab guest | freezes vCPUs, keeps memory; prints that the domain was suspended | guest clock stops; peers time out | as C2 | the domain named in the incident | `virsh -c qemu:///system resume <domain>` |
-| C4 | `virsh -c qemu:///system shutdown <domain>` | one lab guest, or `G9-RTR-01` to cut all inter-zone paths | asks the guest to power off; may be ignored by a compromised or hung guest | volatile state is lost after shutdown | as C2 | the domain named in the incident | `virsh -c qemu:///system start <domain>`, then restore a verified baseline if state is in doubt |
+| C4 | `virsh -c qemu:///system shutdown <domain>` | one lab guest, or `CZ-RTR-01` to cut all inter-zone paths | asks the guest to power off; may be ignored by a compromised or hung guest | volatile state is lost after shutdown | as C2 | the domain named in the incident | `virsh -c qemu:///system start <domain>`, then restore a verified baseline if state is in doubt |
 | C5 | `virsh -c qemu:///system destroy <domain>` | one lab guest | immediate power-off, like pulling the plug | volatile state lost; disk may be inconsistent | as C2 | only if C2 to C4 cannot stop an out-of-scope effect that continues, and after the time is recorded | `virsh -c qemu:///system start <domain>`, then restore a baseline |
 
 Not part of containment: deleting or undefining a guest, deleting images, editing the router rules or host firewall, touching the VPN, Docker or household devices. Those wait until evidence is preserved and the owner has approved them as class C.
@@ -427,7 +427,7 @@ Exercise: <scope-id>  <title>       Day id: <Dnn>     Week: <Wnn>
 
 2. TARGETS AND SOURCES
    | target id | class | address or URL | basis of authority (owned / intentionally vulnerable / platform-designated / sandbox) | state and version |
-   Source id(s): <G9-ATK-01 / host browser / named guest>
+   Source id(s): <CZ-ATK-01 / host browser / named guest>
    Expected inventory of the stack: <guest ids, baseline ids, MAC inventory reference>
 
 3. PERMITTED ACTIVITY
@@ -438,7 +438,7 @@ Exercise: <scope-id>  <title>       Day id: <Dnn>     Week: <Wnn>
    Data: <synthetic only; where evidence is stored>
 
 4. EXCLUDED
-   Always: the G9 host, the household LAN (192.168.1.0/24 at the observation), the Internet,
+   Always: the CZ-University host, the household LAN (192.168.1.0/24 at the observation), the Internet,
    every address not in section 2, other users and other platform machines, any production
    system, any real credential or data. The only exception is the single address that the
    RoE of isolation test T5 names, for the probes that test lists.
@@ -484,7 +484,7 @@ Exercise: <scope-id>  <title>       Day id: <Dnn>     Week: <Wnn>
 | Libvirt host reachable from a guest | 3.1 (no host address on lab bridges), residual-risk statement in 3.2 | tests T5 and T7; the host-exposure design (section 7 of the same file) |
 | VPN fallback default route bypass | N-03, N-13 | tests T5 to T7 with host-side captures |
 | Docker image or `docker.sock` compromises the host | N-07, 3.1 | container inspection in the target guest (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 9) |
-| Live malware outside containment | section 6, N-08, STOP-13 | NIC and device inventory of `G9-MAL-01` |
+| Live malware outside containment | section 6, N-08, STOP-13 | NIC and device inventory of `CZ-MAL-01` |
 | Unintended cloud spending or exposure | section 5, N-11, STOP-12 | section 5.3 steps 5 to 10 |
 | AD snapshot restore inconsistency | the AD recovery rules (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 10) | test T9, AD variant |
 | No event because the source was disabled | not a safety control; handled in weeks 3 and 7 | source and SIEM verification in the week guides |

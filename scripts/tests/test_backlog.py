@@ -95,7 +95,7 @@ class RealTree(unittest.TestCase):
 
 class BacklogGate(unittest.TestCase):
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(prefix="g9-backlog-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="cz-backlog-")
         self.root = Path(self._tmp.name)
         for rel in INPUTS:
             dest = self.root / rel
@@ -429,7 +429,7 @@ class BacklogGate(unittest.TestCase):
 
     def test_a_line_citation_in_a_note_fails(self) -> None:
         self.add_register_row("TST-18", "OPEN")
-        self.add_entry("TST-18", REGISTER, "OPEN", mapped=False, note="missing: see crates/g9-storage/src/backup.rs:342")
+        self.add_entry("TST-18", REGISTER, "OPEN", mapped=False, note="missing: see crates/cz-storage/src/backup.rs:342")
         self.assert_fails("line-citation", "TST-18", "backup.rs:342")
 
     def test_unmapped_entry_with_steps_fails(self) -> None:
@@ -600,7 +600,7 @@ class MinimalTree(unittest.TestCase):
     """A synthetic tree in which every open row has a step or a will-not-do ADR (0 orphans)."""
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(prefix="g9-backlog-min-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="cz-backlog-min-")
         self.root = Path(self._tmp.name)
         files = {
             REGISTER: MINIMAL_REGISTER,

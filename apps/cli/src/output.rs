@@ -1,24 +1,24 @@
 //! Exit codes and rendering.
 //!
 //! * exit 0 — success; the result is printed as JSON (or in the `--human` form).
-//! * exit 2 — the backend refused (`G9Error`, printed serialized) or a scripted
+//! * exit 2 — the backend refused (`CZError`, printed serialized) or a scripted
 //!   scenario did not `PASS` (`INCOMPLETE` or `FAIL`; its report is printed).
 //! * exit 1 — usage or host I/O error (message on stderr), or a destructive
-//!   command that was not confirmed (`g9 restore` without
+//!   command that was not confirmed (`cz restore` without
 //!   `--confirm-replace-live-database`: the plan on stdout, nothing changed).
 //!
 //! Nothing here ever prints the binding key: the only key handle in the
-//! process is `g9_policy::BindingKey`, whose `Debug` output is redacted, and
+//! process is `cz_policy::BindingKey`, whose `Debug` output is redacted, and
 //! it is never serialized.
 
-use g9_domain::G9Error;
+use cz_domain::CZError;
 use serde_json::Value;
 
 /// Exit code for success.
 pub const EXIT_OK: i32 = 0;
 /// Exit code for usage and host I/O errors.
 pub const EXIT_USAGE: i32 = 1;
-/// Exit code for a backend refusal (`G9Error`) or a scenario that did not PASS (`INCOMPLETE`/`FAIL`).
+/// Exit code for a backend refusal (`CZError`) or a scenario that did not PASS (`INCOMPLETE`/`FAIL`).
 pub const EXIT_REFUSED: i32 = 2;
 
 /// Every way a command ends without a result.
@@ -32,7 +32,7 @@ pub enum CliError {
     Io(String),
     /// The backend refused (exit 2). Printed serialized to stdout.
     #[error("backend refused: {} {}", .0.category_str(), .0.code)]
-    Backend(G9Error),
+    Backend(CZError),
     /// A scripted scenario did not PASS (`INCOMPLETE` or `FAIL`; exit 2). Carries the report.
     #[error("scenario {}", scenario_result(.0))]
     Scenario(Value),
@@ -47,7 +47,7 @@ pub trait CategoryStr {
     fn category_str(&self) -> String;
 }
 
-impl CategoryStr for G9Error {
+impl CategoryStr for CZError {
     fn category_str(&self) -> String {
         serde_json::to_value(self.category)
             .ok()
@@ -61,8 +61,8 @@ pub fn scenario_result(report: &Value) -> &str {
     report["result"].as_str().unwrap_or("FAIL")
 }
 
-impl From<G9Error> for CliError {
-    fn from(e: G9Error) -> Self {
+impl From<CZError> for CliError {
+    fn from(e: CZError) -> Self {
         CliError::Backend(e)
     }
 }
@@ -102,8 +102,8 @@ impl Completion {
     }
 }
 
-/// Serialize a `G9Error` as the closed wire shape (`schemas/ipc/g9-error.schema.json`).
-pub fn error_value(error: &G9Error) -> Value {
+/// Serialize a `CZError` as the closed wire shape (`schemas/ipc/cz-error.schema.json`).
+pub fn error_value(error: &CZError) -> Value {
     serde_json::to_value(error).unwrap_or_else(|_| {
         serde_json::json!({
             "category": "INTERNAL",
@@ -115,7 +115,7 @@ pub fn error_value(error: &G9Error) -> Value {
 
 /// Render a success value.
 ///
-/// No output carries a hidden character raw (`g9_domain::text::is_hidden`): a
+/// No output carries a hidden character raw (`cz_domain::text::is_hidden`): a
 /// stored title or a path is data, and a terminal acts on an escape sequence or a
 /// direction override before anyone reads it (security audit 2026-11-13). In JSON
 /// such a character is written as a `\u` escape, which every parser reads back as
@@ -136,7 +136,7 @@ pub fn render_value(value: &Value, human: bool) -> String {
 fn json_for_terminal(json: &str) -> String {
     let mut out = String::with_capacity(json.len());
     for c in json.chars() {
-        if c != '\n' && g9_domain::text::is_hidden(c) {
+        if c != '\n' && cz_domain::text::is_hidden(c) {
             let mut units = [0u16; 2];
             for unit in c.encode_utf16(&mut units) {
                 out.push_str(&format!("\\u{unit:04x}"));
@@ -153,7 +153,7 @@ fn json_for_terminal(json: &str) -> String {
 pub fn visible(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
-        if g9_domain::text::is_hidden(c) {
+        if cz_domain::text::is_hidden(c) {
             out.push_str(&format!("\\u{{{:04x}}}", u32::from(c)));
         } else {
             out.push(c);
@@ -185,7 +185,7 @@ pub fn sh_word(arg: &str) -> String {
 pub fn next_command(argv: &[String]) -> (Value, Value) {
     let hidden = argv
         .iter()
-        .any(|a| a.chars().any(g9_domain::text::is_hidden));
+        .any(|a| a.chars().any(cz_domain::text::is_hidden));
     let line = if hidden {
         Value::Null
     } else {
@@ -219,7 +219,7 @@ pub fn render_error(error: &CliError, human: bool) -> Rendered {
         CliError::Usage(msg) | CliError::Io(msg) => Rendered {
             stdout: None,
             // A message can quote a path the caller gave.
-            stderr: Some(format!("g9: {}", visible(msg))),
+            stderr: Some(format!("cz: {}", visible(msg))),
             code: EXIT_USAGE,
         },
         CliError::Backend(e) => Rendered {
@@ -229,13 +229,13 @@ pub fn render_error(error: &CliError, human: bool) -> Rendered {
         },
         CliError::Scenario(report) => Rendered {
             stdout: Some(render_value(report, human)),
-            stderr: Some(format!("g9: scenario {}", scenario_result(report))),
+            stderr: Some(format!("cz: scenario {}", scenario_result(report))),
             code: EXIT_REFUSED,
         },
         CliError::Unconfirmed(plan) => Rendered {
             stdout: Some(render_value(plan, human)),
             stderr: Some(
-                "g9: not confirmed; nothing was changed (pass --confirm-replace-live-database to replace the live database)"
+                "cz: not confirmed; nothing was changed (pass --confirm-replace-live-database to replace the live database)"
                     .to_string(),
             ),
             code: EXIT_USAGE,
@@ -363,7 +363,7 @@ mod tests {
         assert_eq!(CliError::Usage("x".into()).exit_code(), 1);
         assert_eq!(CliError::Io("x".into()).exit_code(), 1);
         assert_eq!(
-            CliError::Backend(G9Error::invalid_input("a.b", "m")).exit_code(),
+            CliError::Backend(CZError::invalid_input("a.b", "m")).exit_code(),
             2
         );
         assert_eq!(CliError::Scenario(json!({})).exit_code(), 2);
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn an_unconfirmed_plan_is_printed_on_stdout_with_exit_1() {
-        let plan = json!({ "confirmed": false, "live": "/d/g9.sqlite" });
+        let plan = json!({ "confirmed": false, "live": "/d/cz.sqlite" });
         let r = render_error(&CliError::Unconfirmed(plan.clone()), false);
         assert_eq!(r.code, 1);
         let printed: Value = serde_json::from_str(r.stdout.as_deref().unwrap()).unwrap();
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn backend_error_is_printed_serialized_on_stdout() {
-        let e = CliError::Backend(G9Error::precondition_failed("x.y", "why"));
+        let e = CliError::Backend(CZError::precondition_failed("x.y", "why"));
         let r = render_error(&e, false);
         assert_eq!(r.code, 2);
         assert!(r.stderr.is_none());
@@ -392,7 +392,7 @@ mod tests {
         let usage = render_error(&CliError::Usage("bad".into()), false);
         assert_eq!(usage.code, 1);
         assert!(usage.stdout.is_none());
-        assert_eq!(usage.stderr.as_deref(), Some("g9: bad"));
+        assert_eq!(usage.stderr.as_deref(), Some("cz: bad"));
         let incomplete = render_error(
             &CliError::Scenario(json!({ "result": "INCOMPLETE", "steps": [] })),
             false,
@@ -400,13 +400,13 @@ mod tests {
         assert_eq!(incomplete.code, 2);
         assert_eq!(
             incomplete.stderr.as_deref(),
-            Some("g9: scenario INCOMPLETE")
+            Some("cz: scenario INCOMPLETE")
         );
         assert_eq!(
             render_error(&CliError::Scenario(json!({})), false)
                 .stderr
                 .as_deref(),
-            Some("g9: scenario FAIL")
+            Some("cz: scenario FAIL")
         );
     }
 
@@ -438,7 +438,7 @@ mod tests {
         assert!(
             !text
                 .chars()
-                .any(|c| c != '\n' && g9_domain::text::is_hidden(c)),
+                .any(|c| c != '\n' && cz_domain::text::is_hidden(c)),
             "{text:?}"
         );
         assert!(text.contains("\\u001b") && text.contains("\\u009b") && text.contains("\\u202e"));
@@ -456,7 +456,7 @@ mod tests {
         assert!(
             !text
                 .chars()
-                .any(|c| c != '\n' && g9_domain::text::is_hidden(c)),
+                .any(|c| c != '\n' && cz_domain::text::is_hidden(c)),
             "{text:?}"
         );
         assert!(
@@ -474,16 +474,16 @@ mod tests {
             .stderr
             .unwrap()
             .chars()
-            .any(g9_domain::text::is_hidden));
+            .any(cz_domain::text::is_hidden));
     }
 
     #[test]
     fn a_shell_word_is_quoted_unless_no_shell_would_interpret_it() {
         for plain in [
-            "g9",
+            "cz",
             "restore",
             "--data-dir",
-            "/home/op/.local/share/com.g9.mentor",
+            "/home/op/.local/share/com.cz.mentor",
             "bk-01J:2,3",
         ] {
             assert_eq!(sh_word(plain), plain);
@@ -504,15 +504,15 @@ mod tests {
     #[test]
     fn a_next_command_has_an_exact_list_and_a_line_only_when_it_can_be_pasted() {
         let (line, argv) = next_command(&[
-            "g9".to_string(),
+            "cz".to_string(),
             "init".to_string(),
             "--data-dir".to_string(),
             "/d/a b".to_string(),
         ]);
-        assert_eq!(line, json!("g9 init --data-dir '/d/a b'"));
-        assert_eq!(argv, json!(["g9", "init", "--data-dir", "/d/a b"]));
+        assert_eq!(line, json!("cz init --data-dir '/d/a b'"));
+        assert_eq!(argv, json!(["cz", "init", "--data-dir", "/d/a b"]));
         for hidden in ["/d/a\nb", "/d/a\u{1b}[2Kb", "/d/a\u{202e}b", "/d/a\u{7f}"] {
-            let (line, argv) = next_command(&["g9".to_string(), hidden.to_string()]);
+            let (line, argv) = next_command(&["cz".to_string(), hidden.to_string()]);
             assert_eq!(line, Value::Null, "{hidden:?}");
             assert_eq!(argv[1], hidden);
         }

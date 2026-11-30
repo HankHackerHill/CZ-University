@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: course entry point
+# CZ-University Cybersecurity Mastery v2.0: course entry point
 
 - Reader: the owner, who is both the learner and the instructor of this course.
 - Source of requirements: `docs/curriculum/v2/MASTER_PLAN_V2.0.md` (the owner's plan, a verbatim copy that is never edited). How it is applied in this repository: `docs/adr/ADR-0023-a-second-curriculum-shape-the-v2-plan-of-60-weekdays.md` (ADR-0023 below).
@@ -13,7 +13,7 @@ The four states are independent (plan section 14.3). Each is set only by its own
 | State | What it means | Evidence that sets it | Value on 2026-11-18 |
 |---|---|---|---|
 | AUTHORING COMPLETE | every file of the layout below exists, the courseware build check passes, and the three audits (technical, adversarial, acceptance) are recorded with their defects and resolutions. A finished repository, not a finished training experience | the completion manifest and the audit records in `docs/curriculum/v2/AUDIT_REPORT.md` | NO. The courseware is being written; the audit report does not exist yet |
-| LAB TESTED | the lab was built on the G9 host with the owner's approval, the isolation acceptance tests of plan section 3.3 passed, and the lab steps were run and recorded | the owner's approved run records | NO. NOT RUN: nothing was deployed, installed, scanned or executed |
+| LAB TESTED | the lab was built on the CZ-University host with the owner's approval, the isolation acceptance tests of plan section 3.3 passed, and the lab steps were run and recorded | the owner's approved run records | NO. NOT RUN: nothing was deployed, installed, scanned or executed |
 | LEARNER PASSED | the learner took the scored attempts and met the gates (weekly 80 of 100, final 85 of 100, safety gate, evidence-integrity gate) | weekly scorecards and the application's grade decisions | NO. No attempt is recorded |
 | CERTIFICATION READY | the learner's artifacts were matched against every current official objective of one named certification, and that body's own prerequisites are met (plan section 13) | a per-objective comparison made by the owner; never produced by this course alone | NO. Not a state this course can establish |
 
@@ -32,7 +32,7 @@ Labels: TESTED (a test or gate in the repository passes), VERIFIED (checked by r
 
 | Part | State | Evidence |
 |---|---|---|
-| Application support for the 60-day shape (backend, schemas, import, planning, block labels, desktop mock and screens) | Done, TESTED | ADR-0023; `crates/g9-curriculum/tests/mastery_v2.rs`, `crates/g9-storage/tests/mastery_v2.rs`, `crates/g9-app/tests/mastery_v2.rs`, `apps/cli/tests/mastery_v2.rs`, `apps/desktop/src/ipc/transports/mock.test.ts` |
+| Application support for the 60-day shape (backend, schemas, import, planning, block labels, desktop mock and screens) | Done, TESTED | ADR-0023; `crates/cz-curriculum/tests/mastery_v2.rs`, `crates/cz-storage/tests/mastery_v2.rs`, `crates/cz-app/tests/mastery_v2.rs`, `apps/cli/tests/mastery_v2.rs`, `apps/desktop/src/ipc/transports/mock.test.ts` |
 | Builder and its checks | Done, TESTED | `scripts/build_curriculum_v2.py`, `scripts/tests/test_gates_build_curriculum_v2.py`; `python3 -I scripts/build_curriculum_v2.py --available` checks the weeks that have all five day guides (a week with fewer is reported as in progress, not judged) and is part of the preflight |
 | Master plan, authoring contract, ADR | Done | `MASTER_PLAN_V2.0.md` (verbatim, never edited), `AUTHORING.md`, ADR-0023 |
 | Resource registries of weeks 1 to 12 (431 entries: lab, platform and reference addresses with access tier) | Written, SEARCH_CHECKED or ASSUMED or UNVERIFIED per entry; no page was opened (network policy) | `WEEKS/Wnn/RESOURCES.json`, `docs/curriculum/v2/AUTHORING.md` |
@@ -41,7 +41,7 @@ Labels: TESTED (a test or gate in the repository passes), VERIFIED (checked by r
 | Weeks 2 to 12: day guides (58 of 60 missing), Friday exams and keys, labs, quizzes | NOT WRITTEN | |
 | Generated files (`SCHEDULE_60_DAYS.md`, `CURRICULUM_MAP.md`, `RESOURCE_REGISTRY.md`, question bank, answer-key file, spaced-recall plan, `seed.v2.json`, `draft.v2.json`, lesson sheets v2, quiz file) | NOT GENERATED: the builder produces them only when all 12 weeks pass | `scripts/doc_refs_allow.json` lists the references to them as `planned` |
 | The window on the v2 course (Program setup import, lesson sheets, quiz panel, hands-on list, key reveal) | NOT BUILT. The window imports the Appendix A draft, whose 12 weeks of courseware are complete | ADR-0023 decision 9 (PROPOSED) |
-| Any lab on the G9 host | NOT RUN (Stage 00 blocker) | `HOST_READINESS.md` |
+| Any lab on the CZ-University host | NOT RUN (Stage 00 blocker) | `HOST_READINESS.md` |
 
 To resume: write week N following `AUTHORING.md` (day guides, Friday assessment, keys, labs), run `python3 -I scripts/build_curriculum_v2.py --week N` until it reports no problem, then `--write` when all 12 weeks pass; delete the `planned` entries of `scripts/doc_refs_allow.json` that the generated files make stale (the checker fails on a stale entry). Nothing in the v2 course is imported into the application until the owner promotes it (`docs/curriculum/promotion.md`).
 
@@ -90,12 +90,12 @@ Day 55 is the one Friday where block A is a lesson and the exam sits in block D 
 | Background of an advanced technical practitioner: a command line, one scripting language, TCP/IP basics | all weeks. The entry diagnostic of day 1 places the learner; it is not an entry gate | ASSUMED; not measured before day 1 | `docs/curriculum/v2/ASSESSMENTS/ENTRY_DIAGNOSTIC.md` |
 | 8 accountable hours on each of 60 weekdays; the plan's day runs 08:00 to 17:15 America/Chicago and includes 75 minutes of breaks that are not counted | the 480 hours | the owner's calendar | `docs/curriculum/v2/STUDENT_GUIDE.md` |
 | A written scope and rules of engagement for every target | every offensive exercise | PROPOSED | `docs/curriculum/v2/SAFETY_AUTHORIZATION.md` |
-| A host that runs the lab: KVM through libvirt, three isolated networks (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`), six guests configured at 16 vCPU, 31 GiB RAM and 390 GiB of thin disk in total (plan section 3.1) | every local-lab exercise | BLOCKED by Stage 00 | `docs/curriculum/v2/HOST_READINESS.md`, `docs/curriculum/v2/LAB_ARCHITECTURE.md` |
+| A host that runs the lab: KVM through libvirt, three isolated networks (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`), six guests configured at 16 vCPU, 31 GiB RAM and 390 GiB of thin disk in total (plan section 3.1) | every local-lab exercise | BLOCKED by Stage 00 | `docs/curriculum/v2/HOST_READINESS.md`, `docs/curriculum/v2/LAB_ARCHITECTURE.md` |
 | The isolation acceptance tests of plan section 3.3, passed and evidenced | any intrusive local test | NOT RUN | `docs/curriculum/v2/LAB_ARCHITECTURE.md` |
 | Accounts on the hosted platforms that the day guides name; the access tier differs by exercise | hosted exercises, and substitutions while the local lab is blocked | ASSUMED; each exercise carries its tier and how that tier was checked | `docs/curriculum/v2/RESOURCE_REGISTRY.md` |
 | Evaluation licences for the Windows guests | the local directory lab from week 3 | ASSUMED; availability not checked | the week guide of week 3 |
 | An approved cloud sandbox with a billing limit and a destroy-and-verify checklist | the cloud lab of week 11; a hosted or no-cloud substitute is named for the case that none is approved | not approved | the week guide of week 11, `docs/curriculum/v2/SAFETY_AUTHORIZATION.md` |
-| The G9 MENTOR desktop application, built, with its first run done | using the course in the window | `docs/runbooks/first-run.md` records what was tested and what is NOT RUN (building and starting the window on the host) | `docs/runbooks/first-run.md` |
+| The CZ-University MENTOR desktop application, built, with its first run done | using the course in the window | `docs/runbooks/first-run.md` records what was tested and what is NOT RUN (building and starting the window on the host) | `docs/runbooks/first-run.md` |
 
 Nothing in this table is satisfied by reading it. No software is to be installed, no account created and no cost incurred on the strength of this file; each is the owner's decision.
 
@@ -186,13 +186,13 @@ The separation of instructor files prevents accidental exposure. It is not acces
 | When grading | `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`, `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md` | score a Friday and decide the gates |
 | When a resource fails | `docs/curriculum/v2/RESOURCE_REGISTRY.md` | find the fallback and the verification state of a lab or reference |
 
-## Using the course in the G9 MENTOR window
+## Using the course in the CZ-University MENTOR window
 
 State of this section: PROPOSED. It describes the application behaviour that ADR-0023 (Accepted, 2026-11-18) decides. This file does not verify that the build of the application in use contains it; a tested state is recorded in `CHANGELOG.md` and `docs/runbooks/first-run.md`, not here.
 
 | Step | Where in the window | What the owner does | What the window then holds or shows |
 |---|---|---|---|
-| 1 | Program setup (the panel "Set up your program" on Mission Control; the same panel under Settings, headed Program) | imports the curriculum `g9-cyber-mastery-480`, version `2.0.0-draft1`, and confirms the approval in the application's own confirmation window | 12 weeks, 60 days, 180 objectives, 28,800 planned minutes, provenance PROPOSED_SEED. Plans stay labelled Proposed until the owner promotes a version (`docs/curriculum/promotion.md`); nothing is promoted by a script or an agent |
+| 1 | Program setup (the panel "Set up your program" on Mission Control; the same panel under Settings, headed Program) | imports the curriculum `cz-cyber-mastery-480`, version `2.0.0-draft1`, and confirms the approval in the application's own confirmation window | 12 weeks, 60 days, 180 objectives, 28,800 planned minutes, provenance PROPOSED_SEED. Plans stay labelled Proposed until the owner promotes a version (`docs/curriculum/promotion.md`); nothing is promoted by a script or an agent |
 | 2 | Program setup | chooses the Monday on which week 1 starts and the time a day starts. 08:00 reproduces the plan's timetable; another time shifts every block by the same amount | one stored program start. The day layout has a pause of 15 minutes after the second block and of 60 minutes after the third. Saturday and Sunday are rest days |
 | 3 | Mission Control or Daily Classroom | plans today's blocks | five planned sessions: active recall 30 min, core lesson 120, tool practice 120, independent challenge 150, defense and documentation 60. On a Friday: active recall 30, knowledge exam 120, review and planning 120, scored practical 150, scoring and report 60 |
 | 4 | Daily Classroom | reads the day | each block's lesson sheet (generated from the day guide), the day's quiz (eight questions without keys) and the day's resources. An address is text to copy: the window opens no link and performs no network action |

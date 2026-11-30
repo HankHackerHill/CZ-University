@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/evidence.attach_file.request",
+  "$id": "https://cz.local/schemas/ipc/evidence.attach_file.request",
   "title": "evidence.attach_file request (v1.0)",
   "description": "Request payload for `evidence.attach_file`: attach a file the operator picked; the bytes travel base64 (at most 16 MiB decoded). The attachment takes its note's domain and classification; without a note it is LEARNING data with `classification` (default INTERNAL).",
   "type": "object",

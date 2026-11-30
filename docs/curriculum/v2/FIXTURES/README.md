@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: fixtures
+# CZ-University Cybersecurity Mastery v2.0: fixtures
 
 - Status: PROPOSED
 - Written: 2026-11-18
@@ -64,13 +64,13 @@ What the courseware build check enforces for a week's fixtures. VERIFIED by read
 
 | Not allowed | Includes |
 |---|---|
-| Real personal data | names, addresses, email addresses, phone numbers, account ids of any real person (use `lab.user1`, `lab.admin`, `@corp.g9.test` or `@example.test`) |
-| Real captures and logs | any capture, log, memory or disk image from a real system or network, including the owner's own household LAN, VPN sessions and the G9 host |
+| Real personal data | names, addresses, email addresses, phone numbers, account ids of any real person (use `lab.user1`, `lab.admin`, `@corp.cz.test` or `@example.test`) |
+| Real captures and logs | any capture, log, memory or disk image from a real system or network, including the owner's own household LAN, VPN sessions and the CZ-University host |
 | Real credentials | passwords, hashes of real passwords, tokens, API keys, cookies, session identifiers, private keys, JSON Web Tokens issued by any real service, entries of any breach or credential dump, or a pattern derived from the owner's real passwords |
 | Real malware and weaponized code | a real malware sample, real shellcode, a real command-and-control protocol, an exploit for a real product as a working artifact, or code copied from any of them |
 | Third-party course material | vendor lab files, module text, platform challenge files, flags, hints or walkthroughs; anything from an active machine, room, challenge or lab |
 | Real hosts and organizations | real hostnames, domains, public IP addresses, organization names, certificates issued to real parties |
-| The owner's hardware identifiers | real MAC addresses, serial numbers, hostnames of the G9 host |
+| The owner's hardware identifiers | real MAC addresses, serial numbers, hostnames of the CZ-University host |
 
 ### 3.3 Reserved values to use
 
@@ -79,8 +79,8 @@ What the courseware build check enforces for a week's fixtures. VERIFIED by read
 | Lab addresses | `10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, with the guest ids and MAC plan of `docs/curriculum/v2/LAB_ARCHITECTURE.md` |
 | Other IPv4 addresses | the documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` (RFC 5737) |
 | IPv6 addresses | the documentation prefix `2001:db8::/32` (RFC 3849) |
-| Domains and hostnames | `corp.g9.test` and other names under `.test`, `.example`, `.invalid`, and `example.com`, `example.net`, `example.org` (reserved names, RFC 2606 and RFC 6761; ASSUMED standards knowledge, not in the registry) |
-| Directory objects | distinguished names under `DC=corp,DC=g9,DC=test`; security identifiers with invented numbers, marked as synthetic in the fixture header |
+| Domains and hostnames | `corp.cz.test` and other names under `.test`, `.example`, `.invalid`, and `example.com`, `example.net`, `example.org` (reserved names, RFC 2606 and RFC 6761; ASSUMED standards knowledge, not in the registry) |
+| Directory objects | distinguished names under `DC=corp,DC=cz,DC=test`; security identifiers with invented numbers, marked as synthetic in the fixture header |
 | Accounts | `lab.user1`, `lab.user2`, `lab.admin`, `svc.lab`; passwords as `<synthetic-password>` in prose and, where a fixture needs a concrete value, an invented value recorded in the instructor key and used nowhere else |
 
 ### 3.4 Time
@@ -119,7 +119,7 @@ Every timestamp is explicit and carries an offset or a named zone: UTC, plus `Am
 | Sources allowed | (a) packets built by a documented generator with a recorded seed; (b) captures of the owner's own lab after it exists and under an RoE, labelled OBSERVED with their record; (c) a licensed public dataset only when its licence permits redistribution and its provenance is cited |
 | Never | a capture from any real network, including the household LAN or a VPN session |
 | Addresses and names | lab ranges, documentation ranges and reserved names (3.3). No real public address or hostname |
-| TLS | a certificate generated for the fixture and issued to a name under `corp.g9.test`; never a real certificate. No private key is committed, even a synthetic one, because the repository's no-secrets rule and secret scanners cannot tell a synthetic key from a real one (INFERRED). A decryption exercise generates its throwaway key at the owner's approved run |
+| TLS | a certificate generated for the fixture and issued to a name under `corp.cz.test`; never a real certificate. No private key is committed, even a synthetic one, because the repository's no-secrets rule and secret scanners cannot tell a synthetic key from a real one (INFERRED). A decryption exercise generates its throwaway key at the owner's approved run |
 | Representation | a binary capture is not committed under a week's fixtures (section 2, rule 1). The committed fixture is a recipe, plus text exports of the packets where the lesson reads them (a `tcpdump -nn -v -r` listing, a dissector's JSON, a hex dump). The binary is generated on an approved run and its hash goes in the instructor key. The plan accepts "a reproducible permitted packet-generation recipe" in place of a capture (plan section 5, week 2) |
 
 ### 4.3 Binaries and source
@@ -135,7 +135,7 @@ Every timestamp is explicit and carries an offset or a named zone: UTC, plus `Am
 
 ### 4.4 Directory, access-control and configuration exports
 
-Invented objects, names and identifiers in the documented export format of the tool, for `corp.g9.test`. A scenario with a planted permission error is described by its instructor-held profile; the learner-visible export shows only the state. Group nesting and inheritance are encoded so that the effective permission is computable from the export by the method the week teaches.
+Invented objects, names and identifiers in the documented export format of the tool, for `corp.cz.test`. A scenario with a planted permission error is described by its instructor-held profile; the learner-visible export shows only the state. Group nesting and inheritance are encoded so that the effective permission is computable from the export by the method the week teaches.
 
 ### 4.5 Documents for retrieval and agent labs
 

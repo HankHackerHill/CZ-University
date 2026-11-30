@@ -17,7 +17,7 @@ use crate::bootstrap::{self, BootOptions};
 use crate::cli::{Cli, Command, SCRATCH_REFUSAL};
 use crate::output::{CliError, Completion};
 use crate::seed;
-use g9_domain::IanaZone;
+use cz_domain::IanaZone;
 
 /// Boot options from the global flags (host clock, host zone unless `--zone`).
 pub fn boot_options(cli: &Cli) -> Result<BootOptions, CliError> {
@@ -155,16 +155,16 @@ mod tests {
         let data = dir.path().join("data");
         let data_str = data.to_str().unwrap();
         for args in [
-            vec!["g9", "crash-drill", "--data-dir", data_str],
+            vec!["cz", "crash-drill", "--data-dir", data_str],
             vec![
-                "g9",
+                "cz",
                 "simulate-week",
                 "--start-date",
                 "2026-11-16",
                 "--data-dir",
                 data_str,
             ],
-            vec!["g9", "perf-fixture", "--data-dir", data_str],
+            vec!["cz", "perf-fixture", "--data-dir", data_str],
         ] {
             let message = refused(&args);
             assert!(message.contains("--scratch"), "{message}");
@@ -181,15 +181,15 @@ mod tests {
         assert!(require_scratch(true, true).is_ok());
         // `--scratch` alone would declare the default data directory disposable.
         for args in [
-            vec!["g9", "crash-drill", "--scratch"],
+            vec!["cz", "crash-drill", "--scratch"],
             vec![
-                "g9",
+                "cz",
                 "simulate-week",
                 "--scratch",
                 "--start-date",
                 "2026-11-16",
             ],
-            vec!["g9", "perf-fixture", "--scratch"],
+            vec!["cz", "perf-fixture", "--scratch"],
         ] {
             let message = refused(&args);
             assert!(

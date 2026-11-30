@@ -2,7 +2,7 @@
 
 **Purpose.** Build the laboratory the next eleven weeks depend on and show, with evidence, that it is authorized, isolated and reproducible. Then make the two working tools of the program usable: the Linux command line (files, permissions, processes, logs) and Python for handling security data safely. Everything later is judged by the habits set here: state the scope, record the baseline, change one thing at a time, keep the evidence.
 
-**Lab stack.** One Linux workstation with a hypervisor (KVM/QEMU with libvirt, or VirtualBox), 16 GB RAM or more (32 GB is needed from week 6), 250 GB of free SSD, Python 3.11 or newer with `venv`, and git. Guests attach only to an isolated virtual network. Evidence lives in `~/g9lab/evidence/`, owned by you, mode 0700, never inside a guest. Synthetic data only: no real credentials, no real personal data, no network targets that are not yours.
+**Lab stack.** One Linux workstation with a hypervisor (KVM/QEMU with libvirt, or VirtualBox), 16 GB RAM or more (32 GB is needed from week 6), 250 GB of free SSD, Python 3.11 or newer with `venv`, and git. Guests attach only to an isolated virtual network. Evidence lives in `~/czlab/evidence/`, owned by you, mode 0700, never inside a guest. Synthetic data only: no real credentials, no real personal data, no network targets that are not yours.
 
 **Competencies.** `lab.authorization`, `linux.filesystem`, `linux.processes-services`, `python.secure-parsing`, `python.testing-fixtures`, `linux.evidence-completeness`, `linux.hardening-baseline`, `linux.blind-troubleshooting` (pack `linux-python-systems`).
 
@@ -27,7 +27,7 @@ Nothing to recall yet, so take the entry check instead. Without notes, write one
 - Read the planning and rules-of-engagement guidance in NIST SP 800-115 and note the elements a rules-of-engagement document names.
 
 ### Guided lab (120 min)
-1. Create `~/g9lab/{vms,images,evidence,work,scripts}`; make `evidence` mode 0700. Record `uname -a`, `lsblk`, `ip -br address` into `evidence/host-0.txt` and its `sha256sum`.
+1. Create `~/czlab/{vms,images,evidence,work,scripts}`; make `evidence` mode 0700. Record `uname -a`, `lsblk`, `ip -br address` into `evidence/host-0.txt` and its `sha256sum`.
 2. Install the hypervisor. Define an isolated virtual network with no forwarding (in libvirt, a network definition without a `forward` element) and no DHCP uplink.
 3. Create one minimal Linux guest named `lin-target`, attach it only to that network, and take a snapshot named `clean-0`.
 4. Prove isolation from the guest: no default route to the internet (a request to a public address fails within three seconds), no access to host services other than the ones you list, no mount of the evidence directory. Record each command and its observed output.
@@ -189,7 +189,7 @@ Without notes: what makes a parser's rejection path testable? Name two inputs th
 - Evidence is complete when a reader can answer: who produced it, what it shows, when, from where, by what method, with what integrity check, and what it does not show.
 
 ### Guided lab (120 min)
-1. Put `~/g9lab/scripts`, the parser repository and your runbooks under git (the evidence directory is not committed; its hashes are).
+1. Put `~/czlab/scripts`, the parser repository and your runbooks under git (the evidence directory is not committed; its hashes are).
 2. Make a change on a branch, commit it in two steps, merge it, then introduce a defect, find the commit with `git bisect` or `git log -S`, and revert it.
 3. Write the runbook for the day-3 failure of your choice, with expected output beside each command and a last section that verifies the guest against the day 1 baseline.
 4. Execute your runbook on a fresh clone of `clean-0` exactly as written. Every step that did not work as written is a defect in the runbook: fix it and run again until the run is clean.

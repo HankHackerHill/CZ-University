@@ -1,15 +1,15 @@
 /**
  * The official baseline rubric and its anchored level scale, mirrored from the backend:
- *   - criteria: `g9_domain::assessment::BaselineRubric::CRITERIA` (crates/g9-domain/src/assessment.rs)
- *   - pass cut: `g9_domain::assessment::PASS_THRESHOLD`
- *   - level scale and floor: `g9_assessment::rubric::LevelScale::STANDARD`, `CRITERION_FLOOR_PERCENT`
- *     (crates/g9-assessment/src/rubric.rs; defect register LRN-10 option a, ADR-0012)
+ *   - criteria: `cz_domain::assessment::BaselineRubric::CRITERIA` (crates/cz-domain/src/assessment.rs)
+ *   - pass cut: `cz_domain::assessment::PASS_THRESHOLD`
+ *   - level scale and floor: `cz_assessment::rubric::LevelScale::STANDARD`, `CRITERION_FLOOR_PERCENT`
+ *     (crates/cz-assessment/src/rubric.rs; defect register LRN-10 option a, ADR-0012)
  *
  * The backend rejects any criterion code that is not part of the attempt's rubric
  * (`INVALID_INPUT grade.criterion_unknown`), so the UI must send exactly these codes.
  * `src/lib/rubric.test.ts` parses the Rust sources and fails when the two drift.
  * Carrying the rubric in the `assessment.list` response instead of mirroring it is PROPOSED
- * (needs a schema and `g9-app` view change outside apps/desktop).
+ * (needs a schema and `cz-app` view change outside apps/desktop).
  */
 import type { AnchoredLevel } from '../ipc/operations';
 

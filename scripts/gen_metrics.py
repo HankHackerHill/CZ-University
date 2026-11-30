@@ -30,7 +30,7 @@ What is counted, and from where
   frontend         .ts and .tsx below apps/desktop, not below src-tauri: test files (*.test.ts,
                    *.test.tsx), test support (below apps/desktop/src/test), application source (the rest
                    of apps/desktop/src), build configuration (the rest); .css below apps/desktop
-  migrations       crates/g9-storage/src/migrations/*.sql; those embedded by migrations.rs (include_str!)
+  migrations       crates/cz-storage/src/migrations/*.sql; those embedded by migrations.rs (include_str!)
   tables           CREATE [TEMP] [VIRTUAL] TABLE statements in those files, outside comments and string
                    literals; tables after the last migration = created, less DROP TABLE, with
                    ALTER TABLE ... RENAME TO applied. The Migrator's own schema_migrations table is
@@ -42,14 +42,14 @@ What is counted, and from where
   competency packs directories of data/competency-packs that hold a pack.json
   scripts          files directly in scripts/ (by extension), scripts/e2e, scripts/tests/test_*.py
   operations       routed: the string literals of the `op(...)` entries of `OPERATIONS` in
-                   crates/g9-app/src/ops.rs; PROPOSED: the `PROPOSED_OPERATIONS` lists of the modules
-                   that crates/g9-app/src/dispatch.rs names (`<module>::PROPOSED_OPERATIONS`), read from
-                   crates/g9-app/src/<module>.rs or <module>/mod.rs. All parsing is static: no cargo.
+                   crates/cz-app/src/ops.rs; PROPOSED: the `PROPOSED_OPERATIONS` lists of the modules
+                   that crates/cz-app/src/dispatch.rs names (`<module>::PROPOSED_OPERATIONS`), read from
+                   crates/cz-app/src/<module>.rs or <module>/mod.rs. All parsing is static: no cargo.
 
 Cross-checks (exit 1 when one fails, named in the message)
   operations.unique          no routed name twice, no PROPOSED name twice
   operations.disjoint        no name both routed and PROPOSED
-  operations.cli-areas       apps/cli/src/commands/ops.rs (`g9 ops`) lists the PROPOSED lists of the same
+  operations.cli-areas       apps/cli/src/commands/ops.rs (`cz ops`) lists the PROPOSED lists of the same
                              modules as dispatch.rs (checked when that file exists)
   operations.test-assertion  the count equals `assert_eq!(OPERATIONS.len(), N)` in ops.rs (checked when
                              that assertion exists)
@@ -69,12 +69,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = "docs/release/metrics.md"
 SKIP_NAMES = frozenset({".git", "target", "node_modules", "dist", "coverage", "__pycache__"})
 SKIP_PATHS = frozenset({"apps/desktop/src-tauri/gen", ".claude/worktrees"})
-OPS_RS = "crates/g9-app/src/ops.rs"
-DISPATCH_RS = "crates/g9-app/src/dispatch.rs"
+OPS_RS = "crates/cz-app/src/ops.rs"
+DISPATCH_RS = "crates/cz-app/src/dispatch.rs"
 CLI_OPS_RS = "apps/cli/src/commands/ops.rs"
-APP_SRC = "crates/g9-app/src"
-MIGRATIONS_DIR = "crates/g9-storage/src/migrations"
-MIGRATIONS_RS = "crates/g9-storage/src/migrations.rs"
+APP_SRC = "crates/cz-app/src"
+MIGRATIONS_DIR = "crates/cz-storage/src/migrations"
+MIGRATIONS_RS = "crates/cz-storage/src/migrations.rs"
 
 RUST_TOKEN = re.compile(r"//|/\*|b?r#*\"|\"|'")
 RUST_CHAR = re.compile(r"'(?:\\(?:x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f_]{1,8}\}|.)|[^\\'\n])'")
@@ -97,7 +97,7 @@ def _doc_refs_tree():
     """The tree walk of scripts/check_doc_refs.py, loaded from its file next to this one (no sys.path
     entry is added, so `python3 -I` keeps a planted module out)."""
     path = Path(__file__).resolve().with_name("check_doc_refs.py")
-    spec = importlib.util.spec_from_file_location("g9_check_doc_refs", path)
+    spec = importlib.util.spec_from_file_location("cz_check_doc_refs", path)
     if spec is None or spec.loader is None:
         raise Fail(f"{path}: cannot load the .gitignore-aware tree walk")
     module = importlib.util.module_from_spec(spec)
@@ -244,11 +244,11 @@ def operations(root: Path) -> dict:
         raise Fail(f"{DISPATCH_RS}: no `<module>::PROPOSED_OPERATIONS` found")
     if (root / CLI_OPS_RS).is_file():
         _c, cmasked = rust_mask(read(root, CLI_OPS_RS))
-        cli = sorted(set(re.findall(r"g9_app\s*::\s*([a-z_][a-z0-9_]*)\s*::\s*PROPOSED_OPERATIONS\b", cmasked)))
+        cli = sorted(set(re.findall(r"cz_app\s*::\s*([a-z_][a-z0-9_]*)\s*::\s*PROPOSED_OPERATIONS\b", cmasked)))
         if cli != modules:
             raise CrossCheck(
                 f"operations.cli-areas: {DISPATCH_RS} routes the PROPOSED lists of {', '.join(modules)}; "
-                f"{CLI_OPS_RS} (`g9 ops`) lists {', '.join(cli) or 'none'}"
+                f"{CLI_OPS_RS} (`cz ops`) lists {', '.join(cli) or 'none'}"
             )
     proposed: dict[str, list[str]] = {}
     for module in modules:

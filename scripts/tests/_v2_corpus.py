@@ -253,7 +253,7 @@ def day_guide(plan: dict, n: int, known: list[str]) -> str:
     comps = day_competencies(n, known)
     r_ids, a_ids = recall_ids(n), applied_ids(n)
     lines = [
-        f"# G9 {wn(w)} / DAY_{n:02d} — Synthetic topic {n:02d}",
+        f"# CZ-University {wn(w)} / DAY_{n:02d} — Synthetic topic {n:02d}",
         "",
         "- Status: PROPOSED",
         f"- Day id: D{n:02d}",
@@ -341,7 +341,7 @@ def day_guide(plan: dict, n: int, known: list[str]) -> str:
 
 def day_key(n: int) -> str:
     w = week_of(n)
-    lines = [f"# Instructor key — G9 {wn(w)} / DAY_{n:02d}", "", "Instructor only. Not part of the learner's view.", "", "## Quiz key"]
+    lines = [f"# Instructor key — CZ-University {wn(w)} / DAY_{n:02d}", "", "Instructor only. Not part of the learner's view.", "", "## Quiz key"]
     for ident in recall_ids(n) + applied_ids(n):
         lines += [
             f"### [{ident}]",
@@ -378,7 +378,7 @@ def assessment(w: int, bands: dict[str, tuple[int, int]]) -> str:
     comp, difficulty = exam_competency(w, bands)
     kind = "CAPSTONE" if w == 12 else "BLIND_PRACTICAL"
     lines = [
-        f"# G9 {wn(w)} — Friday assessment (day {5 * w:02d})",
+        f"# CZ-University {wn(w)} — Friday assessment (day {5 * w:02d})",
         "",
         f"- Code: {exam_code(w)}",
         f"- Kind: {kind}",
@@ -414,7 +414,7 @@ def assessment(w: int, bands: dict[str, tuple[int, int]]) -> str:
 
 
 def assessment_key(w: int) -> str:
-    lines = [f"# Instructor key — G9 {wn(w)} Friday assessment", "", "Instructor only. Not part of the learner's view.", ""]
+    lines = [f"# Instructor key — CZ-University {wn(w)} Friday assessment", "", "Instructor only. Not part of the learner's view.", ""]
     for q in range(1, 21):
         ident = f"W{w:02d}X-Q{q:02d}"
         lines += [f"### [{ident}]", f"- Answer: {exam_answer(w, q)}", f"- Why: {exam_why(w, q)}"]
@@ -439,7 +439,7 @@ def assessment_key(w: int) -> str:
 
 def week_guide(plan: dict, w: int) -> str:
     lines = [
-        f"# G9 {wn(w)} — {plan['titles'][w]}",
+        f"# CZ-University {wn(w)} — {plan['titles'][w]}",
         "",
         f"**Purpose.** {prose(f'purpose{w}', 30)}",
         "",
@@ -467,7 +467,7 @@ def lab(w: int, name: str) -> str:
 
 
 def labs_key(w: int) -> str:
-    lines = [f"# Instructor key — G9 {wn(w)} labs", "", "Instructor only.", ""]
+    lines = [f"# Instructor key — CZ-University {wn(w)} labs", "", "Instructor only.", ""]
     for name in ("GUIDED_LAB", "INDEPENDENT_LAB", "FRIDAY_PRACTICAL"):
         lines += [f"## {name}: reference observations and scoring", labs_key_body(w, name), ""]
     return "\n".join(lines)
@@ -483,7 +483,7 @@ def registry(w: int) -> dict:
     def entry(ident: str, kind: str, block: str, fallback: str | None) -> dict:
         return {
             "id": f"{prefix}-{ident}",
-            "url": f"https://example.com/g9-test/{prefix}/{ident}",
+            "url": f"https://example.com/cz-test/{prefix}/{ident}",
             "provider": f"Synthetic Provider {w}",
             "title": f"Synthetic {ident} of week {w}",
             "kind": kind,

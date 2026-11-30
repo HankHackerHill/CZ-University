@@ -1,4 +1,4 @@
-# G9-TGT-01 static addressing, DMZ zone, behind G9-RTR-01 (stack B). Synthetic lab file.
+# CZ-TGT-01 static addressing, DMZ zone, behind CZ-RTR-01 (stack B). Synthetic lab file.
 # No default route: only the RED prefix, so that replies to the permitted exercise find their way back.
 network:
   version: 2

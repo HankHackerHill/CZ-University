@@ -1,4 +1,4 @@
-# G9 MENTOR desktop — design system ("The Ledger", second edition: Ledger 2)
+# CZ-University MENTOR desktop — design system ("The Ledger", second edition: Ledger 2)
 
 Source of truth: `apps/desktop/src/app/theme/` (tokens, base, layout and components, shell, skins, per-screen stylesheets), `apps/desktop/src/app/layout/` (shell), `apps/desktop/src/app/components/` (18 shared components). This document explains the rules and records the audit; the code and its tests decide. Developer specification (measures, states, motion, per-screen layout): `docs/ui/handoff.md`. Words: `docs/ui/ux-copy.md`. Reasons: `docs/ui/design-direction.md`. Before and after: `docs/ui/design-critique-2026-11-13.md`. The first edition (2026-11-12) described the same grammar on an engineering-console layout; this edition replaces it.
 
@@ -119,7 +119,7 @@ Buttons: default (raised outline), `.primary` (solid ink; one per screen plus on
 | Regions | `data-regions`: `ruled`, `boxed` (cards), `window` (bevelled window with a title bar; the bar rule is scoped to `.panel > .panel-head` so vouchers and instruments keep their own skin) |
 | Effects | `data-effect`: glow, scanlines, neon, clipped, bevel, pixel, grid, notebook, chalk, still (no motion). One per theme, in `skins.css`; bevels exclude radios, checkboxes and file inputs. |
 | High contrast | `data-contrast="high"`: the theme keeps its type and shapes; its colours are removed and the high-contrast block of `tokens.css` applies; effects are off |
-| Persistence | `localStorage`: `g9.skin`, `g9.theme`, `g9.contrast` (theme ids only). Unknown or unreadable values fall back to Ledger / System / default. |
+| Persistence | `localStorage`: `cz.skin`, `cz.theme`, `cz.contrast` (theme ids only). Unknown or unreadable values fall back to Ledger / System / default. |
 
 ### Contrast evidence
 
@@ -174,4 +174,4 @@ Limits: the computation uses the palette values; textures (scan lines, grids) an
 | Screenshots of all 16 screens in Ledger light and dark and six themes | reviewed by eye and delivered to the owner | OBSERVED |
 | WebKitGTK (the Linux Tauri webview), the native confirmation window, screen reader, forced colours in the real window | — | NOT RUN |
 | Interaction latency and cold start against `performance-budgets.md` | — | NOT RUN |
-| The three evals of `.claude/skills/g9-ui-design/evals/` | — | NOT RUN |
+| The three evals of `.claude/skills/cz-ui-design/evals/` | — | NOT RUN |

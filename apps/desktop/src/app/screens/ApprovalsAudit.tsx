@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { ApprovalRequest, AuditEntry } from '../../ipc/operations';
-import type { ApprovalState, G9Error, IanaZone, UtcMillis } from '../../ipc/types';
+import type { ApprovalState, CZError, IanaZone, UtcMillis } from '../../ipc/types';
 import { domainLabel, operationLabel, stateLabel } from '../../lib/copy';
 import { formatDateTime, sentenceCase, shortHash } from '../../lib/format';
 import { hasWarning, mergeWarnings, warningCode, warningsOf } from '../../lib/warnings';
@@ -20,9 +20,9 @@ import { useIpc } from '../ipc-context';
 
 /** How many audit entries the screen asks for (`audit.recent` `limit`). */
 const AUDIT_LIMIT = 50;
-/** The backend's disclosure that the list holds this run's entries only (g9-app `audit.rs`). */
+/** The backend's disclosure that the list holds this run's entries only (cz-app `audit.rs`). */
 const AUDIT_SCOPE_WARNING = 'audit.recent.process_scoped';
-/** How an entry is chained (g9-storage); the spaces do not break, so the rule stays on one line. */
+/** How an entry is chained (cz-storage); the spaces do not break, so the rule stays on one line. */
 const HASH_RULE = 'row_hash\u00a0=\u00a0sha256(prev_hash\u00a0‖\u00a0canonical_json(row))';
 /** Decided requests are counted in the order a request can end. */
 const DECIDED_ORDER: readonly ApprovalState[] = ['APPROVED', 'CONSUMED', 'REJECTED', 'EXPIRED', 'REVOKED'];
@@ -145,7 +145,7 @@ export function ApprovalsAudit() {
   const client = useIpc();
   const approvals = useCommand('approvals.list', {});
   const audit = useCommand('audit.recent', { limit: AUDIT_LIMIT });
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
   const [decideWarnings, setDecideWarnings] = useState<readonly string[]>([]);
   const [cancelled, setCancelled] = useState(false);
@@ -156,10 +156,10 @@ export function ApprovalsAudit() {
     setBusy(true);
     const r = await client.invoke('approvals.decide', { approval_id: approvalId, decision: choice });
     // A cancelled native confirmation is the operator's answer, not a failure.
-    const declined = isG9Error(r) && r.code === 'approval.not_confirmed';
+    const declined = isCZError(r) && r.code === 'approval.not_confirmed';
     setCancelled(declined);
-    setError(isG9Error(r) && !declined ? r : null);
-    setDecision(isG9Error(r) ? null : r.result);
+    setError(isCZError(r) && !declined ? r : null);
+    setDecision(isCZError(r) ? null : r.result);
     setDecideWarnings(warningsOf(r));
     setBusy(false);
     approvals.reload();

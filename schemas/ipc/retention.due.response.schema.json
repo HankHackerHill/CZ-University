@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/retention.due.response",
+  "$id": "https://cz.local/schemas/ipc/retention.due.response",
   "title": "retention.due response (v1.0)",
   "description": "`result` of CommandOutcome for `retention.due` (payload_schema_version 1.0).",
   "type": "object",

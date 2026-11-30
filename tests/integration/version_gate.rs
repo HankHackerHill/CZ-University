@@ -7,7 +7,7 @@
 //!
 //! Only `std::fs` is used: no subprocess, no network.
 //!
-//! Registered as `[[test]] version_gate` of `crates/g9-evaluation`.
+//! Registered as `[[test]] version_gate` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::fs;

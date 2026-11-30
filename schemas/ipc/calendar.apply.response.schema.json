@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/calendar.apply.response",
+  "$id": "https://cz.local/schemas/ipc/calendar.apply.response",
   "title": "calendar.apply response (v1.0)",
   "description": "`result` of CommandOutcome for `calendar.apply` (payload_schema_version 1.0).",
   "type": "object",

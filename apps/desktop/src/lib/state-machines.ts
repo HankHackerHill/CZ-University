@@ -1,5 +1,5 @@
 /**
- * Transition tables mirrored from `crates/g9-domain/src/state.rs`. The backend is the
+ * Transition tables mirrored from `crates/cz-domain/src/state.rs`. The backend is the
  * authority; the UI uses these tables only to enable/disable controls before a call and
  * the mock transport uses them to refuse illegal moves exactly like the Rust machines.
  */

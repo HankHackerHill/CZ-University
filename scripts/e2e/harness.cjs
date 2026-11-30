@@ -1,11 +1,11 @@
-// Drives the real G9 MENTOR interface against the real Rust backend, in Chromium, without GTK or WebKit.
+// Drives the real CZ-University MENTOR interface against the real Rust backend, in Chromium, without GTK or WebKit.
 //
-// The window talks to its backend through one function, `g9_command(op, meta, payload)` (apps/desktop/src-tauri).
+// The window talks to its backend through one function, `cz_command(op, meta, payload)` (apps/desktop/src-tauri).
 // `apps/cli/examples/bridge_stdio.rs` answers that function over stdin/stdout with the same backend
 // (`bootstrap::open`, native confirmation on), and this module wires the two together:
 //
 //   * a static server for `apps/desktop/dist` that sends the exact Content-Security-Policy of tauri.conf.json;
-//   * a page whose `window.__TAURI_INTERNALS__.invoke` forwards `g9_command` to the bridge process, so the
+//   * a page whose `window.__TAURI_INTERNALS__.invoke` forwards `cz_command` to the bridge process, so the
 //     interface selects its Tauri transport (no mock, no "Synthetic data" banner);
 //   * the native approval dialog is replaced by `onConfirm(text, summary)`, which sees the very text the
 //     operator would see and answers for them.
@@ -80,7 +80,7 @@ class Bridge {
     try { approve = Boolean(await this.onConfirm(c.text, c.summary)); } catch { approve = false; }
     this.proc.stdin.write(`${JSON.stringify({ answer: { id: c.id, approve } })}\n`);
   }
-  /** `{ ok }` or `{ err }`, exactly what `invoke('g9_command', ...)` resolves or rejects with. */
+  /** `{ ok }` or `{ err }`, exactly what `invoke('cz_command', ...)` resolves or rejects with. */
   call(op, meta, payload) {
     const run = async () => {
       await this.ready;
@@ -98,13 +98,13 @@ class Bridge {
 }
 
 async function startHarness(options = {}) {
-  const bridgeBinary = options.bridge || process.env.G9_BRIDGE || path.join(REPO, 'target/integration/debug/examples/bridge_stdio');
-  if (!fs.existsSync(bridgeBinary)) throw new Error(`bridge binary not found: ${bridgeBinary} (cargo build -p g9-cli --example bridge_stdio)`);
+  const bridgeBinary = options.bridge || process.env.CZ_BRIDGE || path.join(REPO, 'target/integration/debug/examples/bridge_stdio');
+  if (!fs.existsSync(bridgeBinary)) throw new Error(`bridge binary not found: ${bridgeBinary} (cargo build -p cz-cli --example bridge_stdio)`);
   const dist = path.join(REPO, 'apps/desktop/dist');
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('apps/desktop/dist is missing (cd apps/desktop && npm run build)');
-  const outDir = options.outDir || fs.mkdtempSync(path.join(os.tmpdir(), 'g9-e2e-'));
+  const outDir = options.outDir || fs.mkdtempSync(path.join(os.tmpdir(), 'cz-e2e-'));
   fs.mkdirSync(outDir, { recursive: true });
-  const dataDir = options.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'g9-e2e-data-'));
+  const dataDir = options.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'cz-e2e-data-'));
   const args = ['--data-dir', dataDir, '--zone', options.zone || 'Europe/Berlin'];
   if (options.programStart) args.push('--program-start', options.programStart);
   const bridge = new Bridge(bridgeBinary, args);
@@ -118,22 +118,22 @@ async function startHarness(options = {}) {
   async function newPage(viewport = { width: 1280, height: 800 }, extra = {}) {
     const context = await browser.newContext({ viewport, colorScheme: extra.colorScheme || 'light', deviceScaleFactor: extra.scale || 1 });
     const page = await context.newPage();
-    await page.exposeFunction('__g9_invoke', async (cmd, args2) => {
-      if (cmd !== 'g9_command') return { err: { category: 'INTERNAL', code: 'harness.unknown_command', message: String(cmd) } };
+    await page.exposeFunction('__cz_invoke', async (cmd, args2) => {
+      if (cmd !== 'cz_command') return { err: { category: 'INTERNAL', code: 'harness.unknown_command', message: String(cmd) } };
       return bridge.call(args2.op, args2.meta, args2.payload);
     });
-    await page.exposeFunction('__g9_report', (kind, text) => { problems.push({ kind, text }); });
+    await page.exposeFunction('__cz_report', (kind, text) => { problems.push({ kind, text }); });
     await page.addInitScript(() => {
       window.__TAURI_INTERNALS__ = {
         invoke: async (cmd, args) => {
-          const r = await window.__g9_invoke(cmd, args);
+          const r = await window.__cz_invoke(cmd, args);
           if (r.err !== undefined) throw r.err;
           return r.ok;
         },
         transformCallback: () => 0,
         metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
       };
-      document.addEventListener('securitypolicyviolation', (e) => window.__g9_report('csp', `${e.violatedDirective} ${e.blockedURI}`));
+      document.addEventListener('securitypolicyviolation', (e) => window.__cz_report('csp', `${e.violatedDirective} ${e.blockedURI}`));
     });
     page.on('pageerror', (e) => problems.push({ kind: 'pageerror', text: String(e).slice(0, 300) }));
     page.on('console', (m) => { if (m.type() === 'error') problems.push({ kind: 'console', text: m.text().slice(0, 300) }); });

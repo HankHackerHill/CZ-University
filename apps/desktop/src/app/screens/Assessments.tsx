@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { isG9Error, type InvokeResult } from '../../ipc/client';
+import { isCZError, type InvokeResult } from '../../ipc/client';
 import {
   AUTHORED_CODE_PATTERN,
   type AnchoredLevel,
@@ -13,7 +13,7 @@ import {
   type GradeView,
   type ReliabilityClass,
 } from '../../ipc/operations';
-import type { AssessmentAttemptState, AssessmentEvent, G9Error } from '../../ipc/types';
+import type { AssessmentAttemptState, AssessmentEvent, CZError } from '../../ipc/types';
 import { formatBytes } from '../../lib/attachment';
 import { stateLabel } from '../../lib/copy';
 import { formatDateTime, sentenceCase } from '../../lib/format';
@@ -79,7 +79,7 @@ const EMPTY_DEFINE: DefineDraft = { code: '', title: '', kind: 'BLIND_PRACTICAL'
 
 /**
  * What each anchored level means: the generic descriptors of the baseline rubric, mirrored from
- * `g9_assessment::rubric::STANDARD_LEVEL_DESCRIPTORS` (crates/g9-assessment/src/rubric.rs). Every
+ * `cz_assessment::rubric::STANDARD_LEVEL_DESCRIPTORS` (crates/cz-assessment/src/rubric.rs). Every
  * attempt of this build is graded with the baseline rubric. `assessments-grading.test.tsx` reads
  * the Rust source and fails when the two drift.
  */
@@ -141,7 +141,7 @@ const SOURCE_LABELS: Readonly<Record<GradeSource, string>> = {
   MODEL_ADVISORY: 'Model, advice only',
 };
 
-/** How far a grade can be relied on, by who decided it (g9-assessment `ReliabilityClass`). */
+/** How far a grade can be relied on, by who decided it (cz-assessment `ReliabilityClass`). */
 const RELIABILITY_MEANING: Readonly<Record<ReliabilityClass, string>> = {
   SELF_ADJUDICATED: 'You graded your own attempt. It counts as evidence, but it can never validate a competency.',
   EXTERNAL_REVIEW: 'A reviewer other than you decided this grade.',
@@ -232,7 +232,7 @@ export function Assessments() {
   const client = useIpc();
   const uid = useId();
   const list = useCommand('assessment.list', {});
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ScoreDraft>(EMPTY_DRAFT);
@@ -249,7 +249,7 @@ export function Assessments() {
   const [composing, setComposing] = useState(false);
   const [define, setDefine] = useState<DefineDraft>(EMPTY_DEFINE);
   const [defined, setDefined] = useState<AssessmentDefined | null>(null);
-  const [defineError, setDefineError] = useState<G9Error | null>(null);
+  const [defineError, setDefineError] = useState<CZError | null>(null);
   const [defineWarnings, setDefineWarnings] = useState<readonly string[]>([]);
   const [defining, setDefining] = useState(false);
   const competencyId = define.competency !== '' ? define.competency : define.typedCompetency.trim();
@@ -261,7 +261,7 @@ export function Assessments() {
     define.task.trim() !== '';
 
   const listed = list.data?.attempts ?? [];
-  const finalized = finalize.result !== null && !isG9Error(finalize.result) ? finalize.result.result : null;
+  const finalized = finalize.result !== null && !isCZError(finalize.result) ? finalize.result.result : null;
   const newest = (a: AttemptView): AttemptView => {
     let best = a;
     for (const f of [fresh, finalized]) {
@@ -293,9 +293,9 @@ export function Assessments() {
   const notes = notesDraft.attemptId !== null && notesDraft.attemptId === selected?.attempt_id ? notesDraft.text : '';
 
   const after = (r: InvokeResult<MutationOp>) => {
-    setError(isG9Error(r) ? r : null);
+    setError(isCZError(r) ? r : null);
     setActionWarnings(warningsOf(r));
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       setFresh(r.result);
     }
     setBusy(false);
@@ -305,7 +305,7 @@ export function Assessments() {
   const begin = async (assessmentId: string) => {
     setBusy(true);
     const r = await client.invoke('assessment.begin', { assessment_id: assessmentId });
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       // The attempt just begun is the one in view; a voucher raised for another attempt does not stay under its buttons.
       setSelectedId(r.result.attempt_id);
       finalize.reset();
@@ -320,7 +320,7 @@ export function Assessments() {
       { attempt_id: a.attempt_id, evidence_refs: [...picked], ...(text === '' ? {} : { notes: text }) },
       { expectedRevision: a.revision },
     );
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       setPick(NO_PICK);
       setNotesDraft(NO_NOTES);
     }
@@ -345,7 +345,7 @@ export function Assessments() {
       difficulty: define.difficulty,
     });
     setDefineWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setDefineError(r);
     } else {
       setDefineError(null);
@@ -372,7 +372,7 @@ export function Assessments() {
     }
     setBusy(true);
     const r = await client.invoke('assessment.grade_provisional', { attempt_id: a.attempt_id, criteria }, { expectedRevision: a.revision });
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       setDraft(EMPTY_DRAFT);
     }
     after(r);

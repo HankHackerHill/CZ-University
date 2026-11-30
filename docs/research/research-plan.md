@@ -1,6 +1,6 @@
 # Research plan: validating the redesign with its one user (self-run)
 
-Format: `design:user-research` deliverable "research plan". The standard methods assume 5 to 8 participants; here there is one, the owner, who is also the researcher. The plan therefore uses methods that work with n = 1 and cost minutes, not days: a short diary, timed first-use tasks, and counts read from the application's own records. Nothing here collects data outside the G9 host, and nothing is automatic: the application has no telemetry and gets none.
+Format: `design:user-research` deliverable "research plan". The standard methods assume 5 to 8 participants; here there is one, the owner, who is also the researcher. The plan therefore uses methods that work with n = 1 and cost minutes, not days: a short diary, timed first-use tasks, and counts read from the application's own records. Nothing here collects data outside the CZ-University host, and nothing is automatic: the application has no telemetry and gets none.
 
 ## Objectives
 

@@ -23,7 +23,7 @@ Instructor files live only under `ANSWER_KEYS/`. No learner file may hold an ans
 ## Rules for every file
 
 - Plain Markdown, UTF-8, no HTML, no images, no links in `[text](url)` form inside day guides and assessments (the window renders no links); write an address as inline code and list it in `## Resources`.
-- No hidden or control characters. No real credentials, hosts, organizations or personal data. Lab addresses come from the plan's topology (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`); credentials are synthetic placeholders such as `<synthetic-password>`.
+- No hidden or control characters. No real credentials, hosts, organizations or personal data. Lab addresses come from the plan's topology (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`); credentials are synthetic placeholders such as `<synthetic-password>`.
 - Every command is **proposed text for the owner's review**, never an instruction that was run. No output is presented as observed unless it is marked `Sample (synthetic):`.
 - Offensive technique is taught for owned, intentionally vulnerable, platform-designated or explicitly authorized targets only, and each such exercise names its scope.
 - No walkthrough of a third-party lab, room, machine or challenge: name the exercise, say what to practise and what evidence to keep, never the solution. Never quote vendor course text.
@@ -51,7 +51,7 @@ An author who needs a resource that is not in the file adds an entry under the s
 The headings, their order and their spelling are fixed. `<...>` is replaced; everything else is literal.
 
 ```
-# G9 Wnn / DAY_NN — <topic>
+# CZ-University Wnn / DAY_NN — <topic>
 
 - Status: PROPOSED
 - Day id: DNN
@@ -155,7 +155,7 @@ A Friday guide uses the same headings: block A is the knowledge exam (it refers 
 ## `ANSWER_KEYS/DAY_NN_KEY.md`
 
 ```
-# Instructor key — G9 Wnn / DAY_NN
+# Instructor key — CZ-University Wnn / DAY_NN
 
 Instructor only. Not part of the learner's view.
 
@@ -174,7 +174,7 @@ Instructor only. Not part of the learner's view.
 ## `ASSESSMENT.md` (learner) and `ANSWER_KEYS/ASSESSMENT_KEY.md`
 
 ```
-# G9 Wnn — Friday assessment (day NN)
+# CZ-University Wnn — Friday assessment (day NN)
 
 - Code: V2-Wnn-EXAM            (week 12: V2-W12-CAPSTONE)
 - Kind: BLIND_PRACTICAL        (week 12: CAPSTONE)
@@ -202,7 +202,7 @@ Instructor only. Not part of the learner's view.
 
 ## `WEEK_GUIDE.md`
 
-Starts with `# G9 Wnn — <week title of the plan>`, then the paragraphs `**Purpose.**`, `**Lab stack.**`, `**Competencies.**`, `**Accelerator.**` (the four the window shows), then `## Goals`, `## Prerequisites`, `## Days`, `## Tools`, `## Risks and safety`, `## Pass conditions` (the plan's gate, verbatim in meaning), `## Remediation`.
+Starts with `# CZ-University Wnn — <week title of the plan>`, then the paragraphs `**Purpose.**`, `**Lab stack.**`, `**Competencies.**`, `**Accelerator.**` (the four the window shows), then `## Goals`, `## Prerequisites`, `## Days`, `## Tools`, `## Risks and safety`, `## Pass conditions` (the plan's gate, verbatim in meaning), `## Remediation`.
 
 ## `LABS/*.md`
 

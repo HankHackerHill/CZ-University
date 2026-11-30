@@ -1,27 +1,27 @@
 # Threat model (v6.1)
 
-Scope: the G9 MENTOR desktop application, its data, its local model runtime and its skill packages on a single-operator Linux workstation. Out of scope: compromise of the host OS/kernel, hardware, or the operator's account; those are residual risks (see `SECURITY.md`).
+Scope: the CZ-University MENTOR desktop application, its data, its local model runtime and its skill packages on a single-operator Linux workstation. Out of scope: compromise of the host OS/kernel, hardware, or the operator's account; those are residual risks (see `SECURITY.md`).
 
-Method: trust boundaries → data flows → STRIDE per boundary → attack tree → control matrix → adversarial test catalogue. Each control names the enforcing code and the test that proves it. "Policy" always means `crates/g9-policy` evaluated by `crates/g9-app`; never a prompt.
+Method: trust boundaries → data flows → STRIDE per boundary → attack tree → control matrix → adversarial test catalogue. Each control names the enforcing code and the test that proves it. "Policy" always means `crates/cz-policy` evaluated by `crates/cz-app`; never a prompt.
 
 ## 1. Trust boundaries
 
 | # | Boundary | Higher-trust side | Lower-trust side | Crossing mechanism |
 |---|---|---|---|---|
-| B1 | Tauri IPC | Rust backend (`g9-app`) | React UI (webview) | typed commands only (`g9_command(op, meta, payload)`), JSON Schema per operation, strict CSP, `core:default` capability only |
-| B2 | Command pipeline | `g9-app` + `g9-policy` | any caller (UI, skill orchestrator) | `CommandMeta` validation, idempotency, policy decision, approval consumption, transaction |
-| B3 | Storage | SQLite file (operator data) | `g9-app` code paths | parameterized SQL, foreign keys, triggers, STRICT tables, deletion policy |
-| B4 | Model runtime | `g9-ai-adapter` context assembler | local model process / weights | provenance-tagged segments, Secret filter, structured-output validation, budgets, cancellation, checksum-verified artifacts |
-| B5 | Skill packages | `g9-skills` registry | `.agents/skills/*` files | contract validation, SHA-256 pins, no script execution, capability allow-list that excludes operator-only capabilities |
-| B6 | Imported content | `g9-evidence` | notes, PDFs, logs, repo files, exam submissions | `TrustClass::ImportedDocument`, classification flags, sanitization, approved roots |
+| B1 | Tauri IPC | Rust backend (`cz-app`) | React UI (webview) | typed commands only (`cz_command(op, meta, payload)`), JSON Schema per operation, strict CSP, `core:default` capability only |
+| B2 | Command pipeline | `cz-app` + `cz-policy` | any caller (UI, skill orchestrator) | `CommandMeta` validation, idempotency, policy decision, approval consumption, transaction |
+| B3 | Storage | SQLite file (operator data) | `cz-app` code paths | parameterized SQL, foreign keys, triggers, STRICT tables, deletion policy |
+| B4 | Model runtime | `cz-ai-adapter` context assembler | local model process / weights | provenance-tagged segments, Secret filter, structured-output validation, budgets, cancellation, checksum-verified artifacts |
+| B5 | Skill packages | `cz-skills` registry | `.agents/skills/*` files | contract validation, SHA-256 pins, no script execution, capability allow-list that excludes operator-only capabilities |
+| B6 | Imported content | `cz-evidence` | notes, PDFs, logs, repo files, exam submissions | `TrustClass::ImportedDocument`, classification flags, sanitization, approved roots |
 | B7 | Research sources | `SourceState::ApprovedReference` | the Internet (OFF by default) | separate approved adapter (Stage 12), policy `Connect` denied by default |
 | B8 | Host | unprivileged app process | host filesystem, shell, other processes | no shell/fs-write/network capability; lab orchestration only via separately approved VM adapter |
 
 ## 2. Data flows (principal)
 
-1. Operator → UI → B1 → `g9-app` → policy → storage (authoritative writes).
-2. Storage → `g9-app` → context assembler → B4 → model → validated output → `SkillOutputEnvelope` → UI as *recommendation* → operator decision → new command through B2.
-3. Imported file → `g9-evidence` (hash, classify, provenance) → storage; later → context assembler as `Evidence` role only.
+1. Operator → UI → B1 → `cz-app` → policy → storage (authoritative writes).
+2. Storage → `cz-app` → context assembler → B4 → model → validated output → `SkillOutputEnvelope` → UI as *recommendation* → operator decision → new command through B2.
+3. Imported file → `cz-evidence` (hash, classify, provenance) → storage; later → context assembler as `Evidence` role only.
 4. Skill package files → registry (validate, hash) → orchestrator (instructions role for `SkillInstructions` segments only, never `SystemPolicy`).
 5. Storage → backup (Online Backup API) → verify on copy → restore test → retained set.
 
@@ -48,7 +48,7 @@ Goal: alter authoritative state / exfiltrate / destroy data
 │   ├── modified package bytes                             → hash mismatch [registry_hash_mismatch_detected]
 │   └── script in assets/                                   → never executed (no execution path exists)
 ├── Via approval abuse (TOCTOU/replay)
-│   ├── reuse approval on other resource/params             → OperationMismatch/ResourceMismatch [g9-policy tests]
+│   ├── reuse approval on other resource/params             → OperationMismatch/ResourceMismatch [cz-policy tests]
 │   ├── replay consumed approval                            → AlreadyConsumed
 │   ├── stale revision                                      → RevisionMismatch
 │   └── forged MAC                                          → MacInvalid (constant-time)

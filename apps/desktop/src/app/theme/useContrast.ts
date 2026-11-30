@@ -7,7 +7,7 @@ import { useCallback, useEffect } from 'react';
 import { parsePreference, usePreference } from './preferences';
 
 export type ContrastMode = 'default' | 'high';
-export const CONTRAST_STORAGE_KEY = 'g9.contrast';
+export const CONTRAST_STORAGE_KEY = 'cz.contrast';
 export const CONTRAST_MODES: readonly ContrastMode[] = ['default', 'high'];
 
 export function readStoredContrast(storage: Pick<Storage, 'getItem'> | null): ContrastMode {

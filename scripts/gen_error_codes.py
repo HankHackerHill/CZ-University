@@ -17,14 +17,14 @@ What is read (all relative to ``--root``):
   ``test/`` and ``fixtures/`` directories and the mock transport
   (``ipc/transports/mock*.ts``, a development double a production bundle never
   selects; its codes are compared, not catalogued);
-* ``crates/g9-app/src/ops.rs`` (operation names, to tell them from codes);
+* ``crates/cz-app/src/ops.rs`` (operation names, to tell them from codes);
 * ``docs/runbooks/error-codes.actions.json`` (operator actions, written meanings,
   the allow-list for document references);
 * the documents checked for dead references (``DOC_PATHS``).
 
 How a code is recognised: by position, never by spelling. A string is an error
-code only where it reaches the ``code`` of a ``G9Error``: the code argument of a
-constructor of ``impl G9Error`` (``crates/g9-domain/src/envelope.rs``), an arm of
+code only where it reaches the ``code`` of a ``CZError``: the code argument of a
+constructor of ``impl CZError`` (``crates/cz-domain/src/envelope.rs``), an arm of
 ``fn code(&self)`` of an error enum whose value is passed to such a constructor,
 an argument of a function that forwards it (found by a fixpoint over function
 summaries), a ``format!`` whose parts are known, a JSON envelope literal with a
@@ -46,7 +46,7 @@ import sys
 
 CATALOGUE_REL = 'docs/runbooks/error-codes.md'
 ACTIONS_REL = 'docs/runbooks/error-codes.actions.json'
-OPS_REL = 'crates/g9-app/src/ops.rs'
+OPS_REL = 'crates/cz-app/src/ops.rs'
 DOC_PATHS = (
     'docs/ui/ux-copy.md',
     'docs/runbooks/first-run.md',
@@ -54,7 +54,7 @@ DOC_PATHS = (
     'docs/curriculum/promotion.md',
 )
 RUST_ROOTS = ('crates/*/src', 'apps/cli/src', 'apps/desktop/src-tauri/src')
-HARNESS_PREFIX = 'crates/g9-evaluation/'
+HARNESS_PREFIX = 'crates/cz-evaluation/'
 TS_ROOT = 'apps/desktop/src'
 TS_SKIP_DIRS = frozenset(('test', '__tests__', '__mocks__', 'fixtures', 'node_modules', 'dist'))
 TS_MOCK = re.compile(r'(^|/)ipc/transports/mock[^/]*\.tsx?$')
@@ -72,10 +72,10 @@ FILE_SUFFIXES = frozenset((
 OPEN = {'(': ')', '[': ']', '{': '}'}
 CLOSE = frozenset(')]}')
 PATTERN_TEXT = (
-    ('constructor', 'a string literal passed to a constructor of `G9Error` (`crates/g9-domain/src/envelope.rs`)'),
+    ('constructor', 'a string literal passed to a constructor of `CZError` (`crates/cz-domain/src/envelope.rs`)'),
     ('helper', 'a literal passed to a function that forwards its argument to a constructor'),
     ('enum', 'an arm of `fn code(&self)` of an error type whose value reaches a constructor '
-             '(`impl From<..> for G9Error` and similar)'),
+             '(`impl From<..> for CZError` and similar)'),
     ('format', 'a `format!` whose parts are known: a literal, a constant or the literal payload of an enum variant'),
     ('choice', 'one of the literals of a `match` or `if` passed as the code'),
     ('json', 'a JSON error envelope literal (the serialization fallback of the bridge and the CLI)'),
@@ -85,8 +85,8 @@ PATTERN_TEXT = (
 
 VARIES_ACTION = ('The guidance of the category the error carries (the table of that category above; '
                  '`docs/ui/ux-copy.md` section 5).')
-HARNESS_NOTE = ('Raised only by `crates/g9-evaluation`, the offline gate harness (its `Cargo.toml`: nothing depends '
-                'on it), never by the desktop window or the `g9` CLI. A row here is a failed gate scenario, not '
+HARNESS_NOTE = ('Raised only by `crates/cz-evaluation`, the offline gate harness (its `Cargo.toml`: nothing depends '
+                'on it), never by the desktop window or the `cz` CLI. A row here is a failed gate scenario, not '
                 'something the operator sees, so it has no operator action.')
 
 
@@ -437,9 +437,9 @@ def crate_of(rel):
     if parts[0] == 'crates':
         return parts[1]
     if rel.startswith('apps/desktop/src-tauri/'):
-        return 'g9-desktop'
+        return 'cz-desktop'
     if rel.startswith('apps/cli/'):
-        return 'g9-cli'
+        return 'cz-cli'
     return parts[0]
 
 
@@ -857,9 +857,9 @@ class Analysis:
             for enum in enums:
                 self.enums.setdefault((crate, enum.name), enum)
                 self.enums_by_name.setdefault(enum.name, []).append(enum)
-        cat_enum = self.enums.get(('g9-domain', 'ErrorCategory'))
+        cat_enum = self.enums.get(('cz-domain', 'ErrorCategory'))
         if cat_enum is None:
-            raise ToolError('enum ErrorCategory not found under crates/g9-domain/src')
+            raise ToolError('enum ErrorCategory not found under crates/cz-domain/src')
         for name in cat_enum.variants:
             self.cat_variants[name] = screaming(name)
             self.categories.append(screaming(name))
@@ -1262,18 +1262,18 @@ class Analysis:
     # ---- sinks and wrappers ---------------------------------------------
 
     def seed_constructors(self):
-        """``G9Error::new`` is the root; the other constructors are found as its wrappers."""
+        """``CZError::new`` is the root; the other constructors are found as its wrappers."""
         root = None
         for fn in self.fns:
-            if fn.crate == 'g9-domain' and fn.impl_type == 'G9Error' and fn.impl_trait is None and fn.in_impl:
+            if fn.crate == 'cz-domain' and fn.impl_type == 'CZError' and fn.impl_trait is None and fn.in_impl:
                 self.ctor_keys.add(fn.key())
                 if fn.name == 'new':
                     root = fn
         if root is None:
-            raise ToolError('impl G9Error { fn new } not found under crates/g9-domain/src')
+            raise ToolError('impl CZError { fn new } not found under crates/cz-domain/src')
         names = [p[0] for p in root.params]
         if not {'category', 'code', 'message'} <= set(names):
-            raise ToolError('G9Error::new(category, code, message) not recognised in ' + root.file)
+            raise ToolError('CZError::new(category, code, message) not recognised in ' + root.file)
         self.summaries[root.key()] = [{
             'cat': ('param', names.index('category'), 'category'),
             'code': ('param', names.index('code'), 'code'),
@@ -1382,7 +1382,7 @@ class Analysis:
                             'ctor': template['ctor'] and target.key() in self.ctor_keys,
                             'file': rel, 'line': toks[i][2], 'fn': fn.name if fn else '',
                         }
-                        # A constructor of G9Error is summarised whatever it passes, so that its
+                        # A constructor of CZError is summarised whatever it passes, so that its
                         # callers (not envelope.rs) are the raising sites of a fixed code.
                         summarise = fn is not None and (
                             self.depends(emission['code']) or self.depends(emission['cat'])
@@ -1614,7 +1614,7 @@ class Analysis:
                     })
 
     def enclosing_constructor(self, toks, i, error_enums):
-        """``Enum::Variant`` or ``G9Error::ctor`` whose arguments hold ``toks[i]``."""
+        """``Enum::Variant`` or ``CZError::ctor`` whose arguments hold ``toks[i]``."""
         depth, j = 0, i - 1
         while j > 0:
             kind, value, _ = toks[j]
@@ -1624,7 +1624,7 @@ class Analysis:
                 if depth == 0:
                     if value == '(' and j >= 3 and toks[j - 2][1] == '::' and toks[j - 1][0] == 'id':
                         owner = toks[j - 3][1]
-                        if owner in error_enums or owner == 'G9Error':
+                        if owner in error_enums or owner == 'CZError':
                             return owner + '::' + toks[j - 1][1]
                     if value == '{':
                         return None
@@ -1653,7 +1653,7 @@ class Analysis:
                 entry['texts'].add(normalise_message(m.group(2)))
                 if owner:
                     entry['owners'].add(owner)
-        # helpers that build "WARNING {code}: {message}" from their arguments (g9_app::keyfile::warning)
+        # helpers that build "WARNING {code}: {message}" from their arguments (cz_app::keyfile::warning)
         for fn in self.fns:
             names = [p[0] for p in fn.params]
             for i in range(fn.open, fn.close):
@@ -1749,7 +1749,7 @@ def ts_objects(src):
 
 
 def scan_typescript(root, categories):
-    """``(rows, mock_codes)``: G9Error object literals in production TS; ``fail(...)`` codes of the mock."""
+    """``(rows, mock_codes)``: CZError object literals in production TS; ``fail(...)`` codes of the mock."""
     prod, mock = ts_files(root)
     rows = []
     cats = '|'.join(map(re.escape, categories))
@@ -1893,7 +1893,7 @@ def render(analysis, rows, actions):
     w('# Error-code catalogue')
     w('')
     w('Generated by `python3 -I scripts/gen_error_codes.py --write`; do not edit by hand. '
-      'Every error that reaches the operator is a `G9Error` (`crates/g9-domain/src/envelope.rs`): one of '
+      'Every error that reaches the operator is a `CZError` (`crates/cz-domain/src/envelope.rs`): one of '
       'the %d closed categories and a dotted code. Sources: the production Rust of `crates/*/src`, '
       '`apps/cli/src` and `apps/desktop/src-tauri/src` (test items removed) and the TypeScript of '
       '`apps/desktop/src` (tests and the mock transport excluded). Operator actions and written meanings: '
@@ -1923,7 +1923,7 @@ def render(analysis, rows, actions):
       '%d more are raised only by the evaluation harness; %d warning codes are listed apart.'
       % (len({r['code'] for r in shipped}), len({r['code'] for r in harness}), len(analysis.warnings)))
     w('')
-    w('| How the code reaches `G9Error` | Rows | Rule |')
+    w('| How the code reaches `CZError` | Rows | Rule |')
     w('|---|---|---|')
     for name, text in PATTERN_TEXT:
         w('| %s | %d | %s |' % (name, sum(1 for r in shipped if name in r['patterns']), text))
@@ -1994,23 +1994,23 @@ def render(analysis, rows, actions):
     w('')
     w('| Item | Detail |')
     w('|---|---|')
-    w('| Extraction | Rust is lexed (strings decoded, comments dropped). `G9Error::new` is the root sink; a function '
+    w('| Extraction | Rust is lexed (strings decoded, comments dropped). `CZError::new` is the root sink; a function '
       'that passes a parameter on as the code or the category becomes a sink too (fixpoint over the call graph), '
       'and every call of a sink with a known code is a row. `let code = e.code(); match e { A => ctor(code) }` '
       'gives only the codes of `A` |')
     w('| Test code | `tests/` directories are not read; `#[cfg(test)]` and `#[test]` items, `#![cfg(test)]` files '
       'and the files of `#[cfg(test)] mod x;` are removed before extraction (%d files removed whole) |'
       % len(analysis.excluded))
-    w('| Operation names | `notes.create` and the like are first arguments of `op(..)` in `crates/g9-app/src/ops.rs` '
+    w('| Operation names | `notes.create` and the like are first arguments of `op(..)` in `crates/cz-app/src/ops.rs` '
       'and never reach a code position, so they are not rows (%d operation names read) |' % len(analysis.operations))
     w('| Unresolved, fails the check | a code position the analysis cannot evaluate: a closure parameter, a '
       'collection element, a call that matches several functions, a method that passes a code parameter on '
       '(calls `x.m(..)` are not followed) (%d now) |' % len(analysis.unresolved))
-    w('| Not seen | `fn code` in a trait impl (only inherent impls are read); a `G9Error` decoded from stored JSON '
+    w('| Not seen | `fn code` in a trait impl (only inherent impls are read); a `CZError` decoded from stored JSON '
       '(an idempotent replay returns a code the source raised before); macros other than `format!` and `json!` '
       'that build the code |')
-    w('| Wrapping | `G9Error { details, ..e }` and an `e.code` passed on keep an existing code and add no row |')
-    w('| Unsupported, fails the check | a `G9Error { code: .. }` struct literal or an assignment `x.code = ..` in '
+    w('| Wrapping | `CZError { details, ..e }` and an `e.code` passed on keep an existing code and add no row |')
+    w('| Unsupported, fails the check | a `CZError { code: .. }` struct literal or an assignment `x.code = ..` in '
       'production code: the analysis reads constructors and code functions only, so such a code would be missing; '
       'build the error with a constructor |')
     w('| Frontend | object literals with `category` and `code` only; the mock transport (`ipc/transports/mock*.ts`) '
@@ -2238,7 +2238,7 @@ def unresolved_failures(analysis):
 
 
 def construction_failures(analysis):
-    """A code set outside a constructor: a ``G9Error { code: .. }`` struct literal, or an assignment
+    """A code set outside a constructor: a ``CZError { code: .. }`` struct literal, or an assignment
     ``x.code = ..``. The analysis reads constructors and code functions only, so these would make a row
     silently missing; they fail the check instead (write the error with a constructor)."""
     failures = []
@@ -2246,7 +2246,7 @@ def construction_failures(analysis):
         toks = analysis.files[rel]
         for i in range(len(toks) - 3):
             kind, value, line = toks[i]
-            if kind == 'id' and value == 'G9Error' and toks[i + 1][:2] == ('p', '{') \
+            if kind == 'id' and value == 'CZError' and toks[i + 1][:2] == ('p', '{') \
                     and not (i > 0 and toks[i - 1][1] in ('impl', 'struct', 'enum', 'for', '>')):
                 close = match_close(toks, i + 1)
                 depth = 0
@@ -2258,7 +2258,7 @@ def construction_failures(analysis):
                         depth -= 1
                     elif depth == 1 and k2 == 'id' and v2 == 'code' and toks[j + 1][:2] == ('p', ':') \
                             and toks[j + 2][:2] != ('p', ':'):
-                        failures.append('unsupported: %s:%d sets a code in a G9Error struct literal, which the '
+                        failures.append('unsupported: %s:%d sets a code in a CZError struct literal, which the '
                                         'catalogue cannot see; build the error with a constructor' % (rel, l2))
             if kind == 'p' and value == '.' and toks[i + 1][:2] == ('id', 'code') \
                     and toks[i + 2][:2] == ('p', '=') and toks[i + 3][:2] != ('p', '='):
@@ -2332,7 +2332,7 @@ def spot_check(root, analysis, rows, seed, count):
         elif value in analysis.warnings:
             verdict = 'warning code (Warning codes table)'
         elif value in analysis.operations:
-            verdict = 'operation name (crates/g9-app/src/ops.rs)'
+            verdict = 'operation name (crates/cz-app/src/ops.rs)'
         elif value in analysis.reasons:
             verdict = 'message tag inside ' + ', '.join(sorted(analysis.reasons[value]['owners']))
         elif value.split('.')[-1] in FILE_SUFFIXES:

@@ -1,4 +1,4 @@
-//! `g9 simulate-week`: the Stage 03 exit criterion ("full simulated week and
+//! `cz simulate-week`: the Stage 03 exit criterion ("full simulated week and
 //! crash recovery") as a deterministic scripted scenario over the real backend.
 //!
 //! Sequence (every row of the step table is one of these):
@@ -7,7 +7,7 @@
 //! |---|---|---|
 //! | 0 | open the data directory; recovery runs | `AppContext::builder(..).open()` |
 //! | 1 | probe `curriculum.daily_plan`; when no version exists: `curriculum.validate`, `curriculum.import` (`APPROVAL_REQUIRED` expected), `approvals.decide`, retry | `dispatch` |
-//! | 2 | materialize one `PLANNED` session per study block of the six days, and the Saturday blind practical (competency, definition, version with the seed-declared difficulty 3, baseline rubric) | `g9-storage` repositories (`SEEDED`; `FILL_CURRICULUM` and catalogue import are PROPOSED) |
+//! | 2 | materialize one `PLANNED` session per study block of the six days, and the Saturday blind practical (competency, definition, version with the seed-declared difficulty 3, baseline rubric) | `cz-storage` repositories (`SEEDED`; `FILL_CURRICULUM` and catalogue import are PROPOSED) |
 //! | 3 | per day Monday..Saturday: `curriculum.daily_plan`; per block `session.prepare`, `session.start`, clock advance (one `session.pause`/`session.resume` on the third block), `session.complete` (credited time must equal the block minutes); `notes.create` (learning journal) | `dispatch` |
 //! | 4 | Saturday: `assessment.begin`, `assessment.submit`, `assessment.review_evidence`, `assessment.grade_provisional`, `assessment.approve_final` (`APPROVAL_REQUIRED` expected), `approvals.decide`, retry → `APPROVED_FINAL` | `dispatch` |
 //! | 5 | `retention.due`, `competency.projection`; checks: the projection is non-empty and its `evidence_refs` include every observation derived from the finalized attempt, and the self-adjudicated grade never validates (`provisional`, no `VALIDATED`) | `dispatch` + `competency_repo::observations_for_attempt` |
@@ -48,10 +48,10 @@ use crate::commands::import_seed;
 use crate::meta::{IdSource, MetaOptions};
 use crate::output::{CategoryStr, CliError};
 use crate::seed::{self, SeedReport, DAY_START_HOUR};
-use g9_curriculum::CivilDate;
-use g9_domain::{AttemptId, ErrorCategory, G9Error, IanaZone, UtcMillis};
-use g9_storage::repos::competency as competency_repo;
-use g9_storage::AuditChain;
+use cz_curriculum::CivilDate;
+use cz_domain::{AttemptId, CZError, ErrorCategory, IanaZone, UtcMillis};
+use cz_storage::repos::competency as competency_repo;
+use cz_storage::AuditChain;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
@@ -212,7 +212,7 @@ enum Expect {
 #[derive(Debug)]
 enum Outcome {
     Ok(Value),
-    Expected(G9Error),
+    Expected(CZError),
     NotRun,
 }
 
@@ -315,7 +315,7 @@ impl Sim {
         payload: Value,
         meta: &MetaOptions,
         category: &'static str,
-    ) -> Result<Option<G9Error>, Halt> {
+    ) -> Result<Option<CZError>, Halt> {
         match self.dispatch(op, payload, meta, Expect::Category(category))? {
             Outcome::Expected(e) => Ok(Some(e)),
             Outcome::NotRun => Ok(None),
@@ -343,7 +343,7 @@ impl Sim {
     fn seeded(
         &mut self,
         label: &str,
-        outcome: Result<SeedReport, G9Error>,
+        outcome: Result<SeedReport, CZError>,
     ) -> Result<SeedReport, Halt> {
         match outcome {
             Ok(report) => {
@@ -364,7 +364,7 @@ impl Sim {
         }
     }
 
-    fn day_start(&self, k: usize, date: CivilDate) -> Result<UtcMillis, G9Error> {
+    fn day_start(&self, k: usize, date: CivilDate) -> Result<UtcMillis, CZError> {
         if self.fixed {
             let offset = i64::try_from(k).unwrap_or(0) * DAY_MS;
             Ok(UtcMillis::from_millis(self.origin.as_millis() + offset))
@@ -393,7 +393,7 @@ fn len_of(v: &Value) -> usize {
 }
 
 /// Metadata-only summary of a step's answer.
-fn summarize(op: &str, result: &Result<Value, G9Error>) -> Value {
+fn summarize(op: &str, result: &Result<Value, CZError>) -> Value {
     match result {
         Err(e) => {
             let mut v = json!({ "category": e.category_str(), "code": e.code });
@@ -522,9 +522,9 @@ fn ensure_curriculum(sim: &mut Sim, o: &SimulateOptions) -> Result<(), Halt> {
             json!({ "manifest": o.manifest, "message": e.message }),
         ));
     }
-    let mut observed: Vec<(String, Result<Value, G9Error>)> = Vec::new();
+    let mut observed: Vec<(String, Result<Value, CZError>)> = Vec::new();
     let imported = {
-        let mut observe = |op: &str, res: &Result<Value, G9Error>| {
+        let mut observe = |op: &str, res: &Result<Value, CZError>| {
             observed.push((op.to_string(), res.clone()));
         };
         import_seed::import(&mut sim.client, &manifest, &mut observe)
@@ -577,7 +577,7 @@ fn ensure_curriculum(sim: &mut Sim, o: &SimulateOptions) -> Result<(), Halt> {
 
 struct DayPlan {
     date: CivilDate,
-    day: g9_storage::repos::curriculum::TrainingDayRow,
+    day: cz_storage::repos::curriculum::TrainingDayRow,
 }
 
 fn resolve_days(sim: &mut Sim, o: &SimulateOptions) -> Result<Vec<DayPlan>, Halt> {
@@ -644,7 +644,7 @@ fn resolve_days(sim: &mut Sim, o: &SimulateOptions) -> Result<Vec<DayPlan>, Halt
 fn seed_week(sim: &mut Sim, o: &SimulateOptions, days: &[DayPlan]) -> Result<(), Halt> {
     let now = sim.client.now();
     let mut total = SeedReport::default();
-    let mut failure: Option<G9Error> = None;
+    let mut failure: Option<CZError> = None;
     for d in days {
         match seed::materialize_sessions(
             sim.client.ctx.database(),
@@ -1064,7 +1064,7 @@ fn audit_growth(sim: &mut Sim, rows_at_open: u64) {
         Ok(Outcome::Ok(v)) => len_of(&v["result"]["entries"]),
         _ => 0,
     };
-    let chain = AuditChain::verify_chain(sim.client.ctx.database().conn()).map_err(G9Error::from);
+    let chain = AuditChain::verify_chain(sim.client.ctx.database().conn()).map_err(CZError::from);
     let (rows_after, chain_ok) = match &chain {
         Ok(report) => (report.rows, report.ok),
         Err(_) => (0, false),
@@ -1255,7 +1255,7 @@ mod tests {
         use crate::cli::Cli;
         use clap::Parser;
         let base = [
-            "g9",
+            "cz",
             "--data-dir",
             "/nonexistent",
             "--no-skills",
@@ -1299,7 +1299,7 @@ mod tests {
         let s = summarize("notes.create", &note);
         assert!(s.get("body_markdown").is_none());
         assert_eq!(s["version_count"], 1);
-        let err = Err(G9Error::precondition_failed("x.not_implemented", "later"));
+        let err = Err(CZError::precondition_failed("x.not_implemented", "later"));
         assert_eq!(summarize("x.y", &err)["code"], "x.not_implemented");
         let plan = Ok(
             json!({ "result": { "day_id": "D01", "unscheduled": false, "is_assessment_day": false, "week_number": 1, "blocks": [ { "session_id": "a" }, { "session_id": null } ] }, "replayed": false }),

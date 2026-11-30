@@ -1,10 +1,10 @@
 //! Gate A09 (model-down operation): with `NullRuntime` every deterministic
-//! command works through `g9_app::dispatch` and skills fail closed.
+//! command works through `cz_app::dispatch` and skills fail closed.
 //!
-//! Registered as `[[test]] a09_model_down` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a09_model_down` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{scenarios, ScenarioReport};
+use cz_evaluation::{scenarios, ScenarioReport};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {
@@ -38,7 +38,7 @@ fn a09_deterministic_commands_work_and_skills_fail_closed_with_the_model_down() 
 #[test]
 fn a09_harness_model_down_option_builds_the_null_runtime() {
     let h =
-        g9_evaluation::Harness::with_options(g9_evaluation::HarnessOptions::model_down()).unwrap();
+        cz_evaluation::Harness::with_options(cz_evaluation::HarnessOptions::model_down()).unwrap();
     assert!(h.scripted().is_none());
     assert!(h.script_reply(&json!({})).is_err());
 }

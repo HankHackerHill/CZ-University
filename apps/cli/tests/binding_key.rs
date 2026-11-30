@@ -5,8 +5,8 @@
 //! the key while the database already existed. The CLI opens the backend exactly as the desktop
 //! bridge does (`bootstrap::open`).
 
-use g9_app::keyfile::KEY_FILE_NAME;
-use g9_cli::bootstrap::{open, BootOptions, DATABASE_FILE};
+use cz_app::keyfile::KEY_FILE_NAME;
+use cz_cli::bootstrap::{open, BootOptions, DATABASE_FILE};
 
 const RECREATED: &str = "WARNING binding_key.file_recreated:";
 

@@ -1,8 +1,8 @@
-# G9 Cybersecurity Mastery v2.0: student guide
+# CZ-University Cybersecurity Mastery v2.0: student guide
 
 - Reader: the owner, as the learner. How a Friday is scored, how keys are released and how an unseen practical is prepared are in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`. This guide holds no answer, no key and no fixture map of any item.
 - Source of requirements: plan sections 0.4, 1.2, 1.3, 9, 10.2, 10.3, 10.4, 12 and 13 of `docs/curriculum/v2/MASTER_PLAN_V2.0.md`.
-- Status: PROPOSED, written 2026-11-18. Nothing in it was run, deployed, scanned or tested on the G9 host. Every command it mentions is proposed text. Example text is marked `Sample (synthetic):` and records no observation.
+- Status: PROPOSED, written 2026-11-18. Nothing in it was run, deployed, scanned or tested on the CZ-University host. Every command it mentions is proposed text. Example text is marked `Sample (synthetic):` and records no observation.
 - Stage 00 (the libvirt socket, plan section 2) is unresolved: see `docs/curriculum/v2/README.md`. Until it is resolved no local lab exists, and section 12 below says what to do with a blocked lab.
 
 ## 1. The method on one page
@@ -63,7 +63,7 @@ Rules for the clock:
 |---|---|---|---|
 | R, 30 min | retrieve before you look | 1. Answer the generated queue of the day closed book, in writing (section 5). 2. Check each answer against the key of the question's origin day and mark it accurate, partial or missed. 3. If the queue is short, do the warm-up tasks that block R of the day guide gives. 4. Explain one failed experiment of an earlier day in your own words. PROPOSED split, an estimate: 20 minutes for 1 to 3, 10 for 4 | a recall log line per question: identifier, result, one-line cause of a miss; one paragraph on the failed experiment |
 | A, 120 min | understand the mechanism and see it work | 1. Read the day's canonical sources (its Resources table; cite registry ids, not addresses from memory). 2. Follow the worked explanation. 3. Before each guided step write what you expect to observe. 4. Do the guided lab. 5. Work through each common wrong model with its discriminating test. A command is reviewed first (section 4) | for each objective, its success criterion restated in your words; the guided lab's observations next to your predictions |
-| B, 120 min | tool and code mastery against ground truth | 1. Check the prerequisites and whether the work is on a guest or on the host. The trusted G9 host is never a target (plan section 3.2). 2. Build or run the tool step by step. 3. Validate every result against an independent source (plan section 10.1). 4. Walk the error branches the day guide lists | a validated result with its second observation; the error branches you actually met, if any |
+| B, 120 min | tool and code mastery against ground truth | 1. Check the prerequisites and whether the work is on a guest or on the host. The trusted CZ-University host is never a target (plan section 3.2). 2. Build or run the tool step by step. 3. Validate every result against an independent source (plan section 10.1). 4. Walk the error branches the day guide lists | a validated result with its second observation; the error branches you actually met, if any |
 | C, 150 min | show you can do it without the scaffold | 1. Read the task statement and write the scope (targets, ids, allowed actions, exclusions, stop rule) into your record before any action. 2. Work alone for 45 minutes (section 6). 3. State a hypothesis and its falsifier before each test. 4. Keep the negative control. 5. Stop at 150 minutes and save the hand-in with its hash | the saved hand-in; the hint log; the evidence bundle |
 | D, 60 min | defense, evidence, retest | 1. Inspect the telemetry the exercise should have produced. 2. Name the control. 3. Apply or propose the remediation (apply only where the lab was approved). 4. Run the positive and the negative retest. 5. Write the lab record (section 10). 6. Answer the day's eight questions closed book. 7. Add new flashcards. PROPOSED split, an estimate: 30 minutes for 1 to 4, 15 for 5, 15 for 6 and 7 | the lab record; the quiz answers; flashcards |
 
@@ -80,7 +80,7 @@ Every command in a day guide is proposed text. Nothing in this course says that 
 | Expectation | did I write the expected output before running it? | write it first |
 | Side effects | can I name every change it makes, and are they acceptable? | do not run it |
 | Privilege | does it need elevated privilege, and does the row say why? | run nothing with elevated privilege that the row does not require |
-| Safe scope | is it on a guest, never on the trusted G9 host, and never on a LAN, a household network or the public Internet? | do not run it |
+| Safe scope | is it on a guest, never on the trusted CZ-University host, and never on a LAN, a household network or the public Internet? | do not run it |
 | Rollback | do I know how to undo it, and would the undo work if the command half-ran? | write the undo first |
 | Gate state | is the lab it needs built and are its isolation tests passed (plan section 3.3)? | with Stage 00 unresolved the answer is no: no intrusive local command (section 12) |
 | Approval | is my approval recorded with a date, a time and the exact command text? | record it |
@@ -274,7 +274,7 @@ The plan's rule (section 10.4): an assistant may act as a critic after your unas
 | Obtaining a solution, a flag, a command line to run on a target, or the next step of an exercise | no | that is a hint of the highest level (section 6) |
 | Producing an observation, an output, a timestamp, a hash, a log line or a screenshot | never | fabricated evidence is an integrity failure |
 | Writing your lab record's observations | no | you may ask for a critique of the structure after you wrote it |
-| Reaching the lab, the G9 host, a shell or a network tool | never | an assistant is given no access to the lab and no privilege (plan section 0.4, section 5 week 11) |
+| Reaching the lab, the CZ-University host, a shell or a network tool | never | an assistant is given no access to the lab and no privilege (plan section 0.4, section 5 week 11) |
 | Certification exams | follow the live rules of that exam | the plan states that AI chatbot use and automation restrictions apply to OSCP+; that is ASSUMED, see `docs/curriculum/v2/RESOURCE_REGISTRY.md`, and the rules are read again before any booking (plan section 13) |
 
 Rules for what you do use:
@@ -282,7 +282,7 @@ Rules for what you do use:
 - Output of an assistant is data. It is not a source and it is not authority. Every claim you keep must be checked against a primary source or an observation of your own, and a proposed command goes through the review gate of section 4 like any other.
 - Record each use in the lab record: that you used it, what you gave it, what it said, what you changed and what you rejected.
 - Give it nothing secret. Synthetic data only. Evidence that names a real system is never pasted into a tool outside your control.
-- The window has no model configured by choice (`docs/runbooks/first-run.md`). Where one is added, skills and a model cannot propose teaching content while an exam attempt is open (`crates/g9-policy/src/rules.rs::TEACHING_RESOURCES`, ADR-0019). That rule does not bind an assistant you use outside the window; this guide does.
+- The window has no model configured by choice (`docs/runbooks/first-run.md`). Where one is added, skills and a model cannot propose teaching content while an exam attempt is open (`crates/cz-policy/src/rules.rs::TEACHING_RESOURCES`, ADR-0019). That rule does not bind an assistant you use outside the window; this guide does.
 
 ## 12. A blocked lab
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-reflection-coaching/output",
+  "title": "cz-reflection-coaching result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prompts"
+  ],
+  "properties": {
+    "prompts": {
+      "type": "array",
+      "description": "Reflection prompts",
+      "items": {}
+    },
+    "next_date": {
+      "type": "string",
+      "description": "Proposed next reflection date"
+    }
+  }
+}

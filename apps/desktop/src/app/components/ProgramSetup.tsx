@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { PackImportResult, ProgramStatus } from '../../ipc/operations';
-import type { G9Error, IanaZone, JsonValue } from '../../ipc/types';
+import type { CZError, IanaZone, JsonValue } from '../../ipc/types';
 import { addDays, formatIsoDate, isoWeekday, parseIsoDate } from '../../lib/civil-time';
 import { formatCivilDate, formatMinutes } from '../../lib/format';
 import { mergeWarnings } from '../../lib/warnings';
@@ -22,7 +22,7 @@ import { Warnings } from './Warnings';
  * operator promotes it. The Appendix A seed stays in the repository as the original it is reconciled against.
  */
 async function loadShippedCurriculum(): Promise<JsonValue> {
-  const draft = await import('../../../../../data/curriculum/g9-ct9-480.draft.v1.json');
+  const draft = await import('../../../../../data/curriculum/cz-ct9-480.draft.v1.json');
   return draft.default;
 }
 
@@ -80,16 +80,16 @@ export function ProgramSetup({
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [startBusy, setStartBusy] = useState(false);
-  const [startError, setStartError] = useState<G9Error | null>(null);
+  const [startError, setStartError] = useState<CZError | null>(null);
   const [packBusy, setPackBusy] = useState(false);
-  const [packError, setPackError] = useState<G9Error | null>(null);
+  const [packError, setPackError] = useState<CZError | null>(null);
   const [packResult, setPackResult] = useState<PackImportResult | null>(null);
 
   const data = program.data;
   const curriculum = data?.curriculum ?? null;
   const start = data?.program_start ?? null;
   const packs = data?.competencies ?? null;
-  const importedNow = importFlow.result !== null && !isG9Error(importFlow.result) ? importFlow.result.result : null;
+  const importedNow = importFlow.result !== null && !isCZError(importFlow.result) ? importFlow.result.result : null;
 
   const changed = () => {
     program.reload();
@@ -117,7 +117,7 @@ export function ProgramSetup({
     setStartBusy(true);
     setStartError(null);
     const r = await client.invoke('curriculum.set_program_start', { date: chosenDate, day_start: chosenTime }, start === null ? {} : { expectedRevision: start.revision });
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setStartError(r);
     } else {
       setEditing(false);
@@ -132,7 +132,7 @@ export function ProgramSetup({
     setPackBusy(true);
     setPackError(null);
     const r = await client.invoke('competency.import_pack', {});
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setPackError(r);
       setPackResult(null);
     } else {
@@ -159,7 +159,7 @@ export function ProgramSetup({
               <span className="row-title">{curriculum === null ? '1. Import the curriculum' : '1. Curriculum imported'}</span>
               <span className="row-sub">
                 {curriculum === null
-                  ? 'The 12-week G9/CT9 program (480 hours) ships with this application as a proposed draft: objectives with success criteria, a hand-in and a lesson sheet for every day. Importing it needs your approval; the confirmation window names what is imported.'
+                  ? 'The 12-week CZ-University/CT9 program (480 hours) ships with this application as a proposed draft: objectives with success criteria, a hand-in and a lesson sheet for every day. Importing it needs your approval; the confirmation window names what is imported.'
                   : `${curriculum.name ?? 'Curriculum'}, version ${curriculum.version_label}: ${curriculum.weeks} weeks, ${curriculum.days} days, ${curriculum.objectives} objectives, ${formatMinutes(curriculum.planned_minutes)}.`}
               </span>
             </div>

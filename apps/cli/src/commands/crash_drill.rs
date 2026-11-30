@@ -1,14 +1,14 @@
-//! `g9 crash-drill`: prepare and start a session, then leave the process
+//! `cz crash-drill`: prepare and start a session, then leave the process
 //! without completing it. The open monotonic interval and the `RUNNING`
 //! session are the bytes a killed process leaves behind; the next open
-//! (`g9 init`) must close the interval `UNCERTAIN` and move the session to
-//! `INTERRUPTED` (ARCHITECTURE.md §7, gate A03, `g9_app::recovery`).
+//! (`cz init`) must close the interval `UNCERTAIN` and move the session to
+//! `INTERRUPTED` (ARCHITECTURE.md §7, gate A03, `cz_app::recovery`).
 //!
 //! Two-step drill:
 //!
 //! ```text
-//! g9 crash-drill --scratch --data-dir DIR   # prints the RUNNING session, exits without cleanup
-//! g9 init --data-dir DIR                    # recovery: interrupted_sessions = [that id], interval UNCERTAIN
+//! cz crash-drill --scratch --data-dir DIR   # prints the RUNNING session, exits without cleanup
+//! cz init --data-dir DIR                    # recovery: interrupted_sessions = [that id], interval UNCERTAIN
 //! ```
 //!
 //! The drill writes a seed row directly to storage, so it refuses to run
@@ -37,7 +37,7 @@ pub fn run(boot: &BootOptions) -> Result<Completion, CliError> {
     let started = client.call("session.start", json!({ "session_id": id }))?;
     let view = &started["result"];
     let (next, next_argv) = crate::output::next_command(&[
-        "g9".to_string(),
+        "cz".to_string(),
         "init".to_string(),
         "--data-dir".to_string(),
         booted.layout.root.to_string_lossy().to_string(),

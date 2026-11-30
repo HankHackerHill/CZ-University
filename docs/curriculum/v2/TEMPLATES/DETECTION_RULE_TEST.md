@@ -26,7 +26,7 @@ The ten steps (plan, week 7), in order. Each step has a place in the record.
 
 Why the steps are separate. Generation of the event, collection at the host, and ingestion at the SIEM are three different places where a detection fails. A missing alert does not say which one failed, and a missing event is not proof that the action did not happen. Do not tune a rule before you have seen the event at the source and at the collector.
 
-Safety. Fixtures are synthetic or benign simulations in the instrumented lab, run only after the RoE for that exercise is signed (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 2.2, class E). Replaying a stored event file tests the rule and the parser. It does not test whether the host produces the event. Say which one you did. Lab addresses are the plan's (`10.77.30.0/24` CORP, with the Wazuh server at `10.77.30.30`; `docs/curriculum/v2/LAB_ARCHITECTURE.md`) and the domain is `corp.g9.test`.
+Safety. Fixtures are synthetic or benign simulations in the instrumented lab, run only after the RoE for that exercise is signed (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 2.2, class E). Replaying a stored event file tests the rule and the parser. It does not test whether the host produces the event. Say which one you did. Lab addresses are the plan's (`10.77.30.0/24` CORP, with the Wazuh server at `10.77.30.30`; `docs/curriculum/v2/LAB_ARCHITECTURE.md`) and the domain is `corp.cz.test`.
 
 Done when the quality checks below are ticked, the positive fixture and every negative fixture were run with their outcomes recorded, the event was seen at the source and at the collector, and a stranger could rebuild the test from the record.
 

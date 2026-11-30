@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/backup.create.response",
+  "$id": "https://cz.local/schemas/ipc/backup.create.response",
   "title": "backup.create response (v1.0)",
   "description": "`result` of CommandOutcome for `backup.create` (payload_schema_version 1.0).",
   "type": "object",

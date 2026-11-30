@@ -9,10 +9,10 @@
  */
 import { useCallback, useState } from 'react';
 import type { InvokeResult } from '../../ipc/client';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { ApprovalRequest } from '../../ipc/operations';
 import type { OperationName } from '../../ipc/operations';
-import type { G9Error } from '../../ipc/types';
+import type { CZError } from '../../ipc/types';
 import { warningsOf } from '../../lib/warnings';
 import { useIpc } from '../ipc-context';
 
@@ -21,7 +21,7 @@ export type ApprovalInvoke<K extends OperationName> = (approvalId: string | unde
 export interface ApprovalFlow<K extends OperationName> {
   pending: boolean;
   approval: ApprovalRequest | null;
-  error: G9Error | null;
+  error: CZError | null;
   /**
    * True after an APPROVE whose native confirmation was cancelled (`approval.not_confirmed`):
    * the operator's answer, not a failure. Nothing was approved; the request stays pending.
@@ -41,7 +41,7 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
   const client = useIpc();
   const [pending, setPending] = useState(false);
   const [approval, setApproval] = useState<ApprovalRequest | null>(null);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const [result, setResult] = useState<InvokeResult<K> | null>(null);
   const [invoker, setInvoker] = useState<ApprovalInvoke<K> | null>(null);
@@ -49,7 +49,7 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
   const refreshApproval = useCallback(
     async (approvalId: string): Promise<void> => {
       const list = await client.invoke('approvals.list', {});
-      if (isG9Error(list)) {
+      if (isCZError(list)) {
         setError(list);
         return;
       }
@@ -68,7 +68,7 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
       setInvoker(() => invoke);
       const r = await invoke(undefined);
       setResult(r);
-      if (isG9Error(r)) {
+      if (isCZError(r)) {
         setError(r);
         if (r.category === 'APPROVAL_REQUIRED' && r.approval_id !== undefined) {
           await refreshApproval(r.approval_id);
@@ -87,9 +87,9 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
       setPending(true);
       const r = await client.invoke('approvals.decide', { approval_id: approval.approval_id, decision });
       // A cancelled native confirmation is the operator's answer, not a failure (ApprovalsAudit does the same).
-      const declined = isG9Error(r) && r.code === 'approval.not_confirmed';
+      const declined = isCZError(r) && r.code === 'approval.not_confirmed';
       setCancelled(declined);
-      if (isG9Error(r)) {
+      if (isCZError(r)) {
         setError(declined ? null : r);
       } else {
         setError(null);
@@ -108,7 +108,7 @@ export function useApprovalFlow<K extends OperationName>(): ApprovalFlow<K> {
     setCancelled(false);
     const r = await invoker(approval.approval_id);
     setResult(r);
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
     } else {
       setError(null);

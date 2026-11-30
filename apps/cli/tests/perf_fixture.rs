@@ -1,16 +1,16 @@
 //! PERF-1: the performance fixture at a reduced scale. Every target count is
 //! met, the records come through the operations the plan names, and two
 //! builds into two fresh directories give the same checksum. The full sizes
-//! (`--divisor 1`) are built by `g9 perf-fixture` outside `cargo test` (minutes).
+//! (`--divisor 1`) are built by `cz perf-fixture` outside `cargo test` (minutes).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-// `CliError` carries a `G9Error` by value (the closed IPC error contract).
+// `CliError` carries a `CZError` by value (the closed IPC error contract).
 #![allow(clippy::result_large_err)]
 
 mod common;
 
-use common::{assert_no_key_material, g9};
-use g9_cli::perf::fixture::{self, FixtureOptions, Targets, DERIVED_PER_ATTEMPT};
-use g9_cli::CliError;
+use common::{assert_no_key_material, cz};
+use cz_cli::perf::fixture::{self, FixtureOptions, Targets, DERIVED_PER_ATTEMPT};
+use cz_cli::CliError;
 
 /// 1/50 of the budget sizes: 34 sessions, 100 intervals, 40 notes, 10
 /// attempts, 400 observations, 1,000 audit rows.
@@ -92,7 +92,7 @@ fn a_directory_that_holds_a_database_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("d");
     std::fs::create_dir_all(&data).unwrap();
-    std::fs::write(data.join("g9.sqlite"), b"").unwrap();
+    std::fs::write(data.join("cz.sqlite"), b"").unwrap();
     let options = FixtureOptions::new(data.clone(), DIVISOR).unwrap();
     match fixture::build(&options, &mut |_| Ok(())) {
         Err(CliError::Usage(message)) => assert!(message.contains("fresh data directory")),
@@ -107,11 +107,11 @@ fn the_binary_builds_a_fixture_and_prints_counts_and_checksum() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("f");
     let data_str = data.to_str().unwrap();
-    let (code, refused, _) = g9(&["perf-fixture", "--data-dir", data_str]);
+    let (code, refused, _) = cz(&["perf-fixture", "--data-dir", data_str]);
     assert_eq!(code, 1, "no --scratch");
     assert_eq!(refused, serde_json::Value::Null);
     assert!(!data.exists());
-    let (code, out, stderr) = g9(&[
+    let (code, out, stderr) = cz(&[
         "perf-fixture",
         "--scratch",
         "--data-dir",
@@ -128,7 +128,7 @@ fn the_binary_builds_a_fixture_and_prints_counts_and_checksum() {
     assert_eq!(out["checksum"]["sha256"].as_str().map(str::len), Some(64));
     assert_no_key_material(&data.join("binding.key"), &[&out.to_string(), &stderr]);
     // A second build into the same directory is refused, the first is kept.
-    let (code, _, stderr) = g9(&[
+    let (code, _, stderr) = cz(&[
         "perf-fixture",
         "--scratch",
         "--data-dir",

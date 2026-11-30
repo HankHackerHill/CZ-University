@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-skill-engineer/input",
+  "title": "cz-skill-engineer input_payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "skill_name"
+  ],
+  "properties": {
+    "skill_name": {
+      "type": "string",
+      "description": "Package name"
+    },
+    "validator_report_ref": {
+      "type": "string",
+      "description": "Evidence ref of validator output"
+    }
+  }
+}

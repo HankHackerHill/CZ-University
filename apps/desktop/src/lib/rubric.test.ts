@@ -10,14 +10,14 @@ import { describe, expect, it } from 'vitest';
 import { BASELINE_CRITERIA } from '../ipc/transports/mock';
 import { BASELINE_RUBRIC, CRITERION_FLOOR_PERCENT, LEVEL_SCALE, PASS_THRESHOLD, parseLevel } from './rubric';
 
-const DOMAIN_RS = fileURLToPath(new URL('../../../../crates/g9-domain/src/assessment.rs', import.meta.url));
-const RUBRIC_RS = fileURLToPath(new URL('../../../../crates/g9-assessment/src/rubric.rs', import.meta.url));
+const DOMAIN_RS = fileURLToPath(new URL('../../../../crates/cz-domain/src/assessment.rs', import.meta.url));
+const RUBRIC_RS = fileURLToPath(new URL('../../../../crates/cz-assessment/src/rubric.rs', import.meta.url));
 
 function rustBaselineCriteria(): { code: string; title: string; weight: number; machine_checkable: boolean; critical_gate: boolean }[] {
   const src = readFileSync(DOMAIN_RS, 'utf8');
   const block = /pub const CRITERIA: \[RubricCriterion; \d+\] = \[([\s\S]*?)\n {4}\];/.exec(src)?.[1];
   if (block === undefined) {
-    throw new Error('BaselineRubric::CRITERIA not found in g9-domain/src/assessment.rs');
+    throw new Error('BaselineRubric::CRITERIA not found in cz-domain/src/assessment.rs');
   }
   const re =
     /RubricCriterion \{\s*code: "([^"]+)",\s*title: "([^"]+)",\s*weight: (\d+),\s*machine_checkable: (true|false),\s*critical_gate: (true|false),\s*\}/g;
@@ -31,7 +31,7 @@ function rustBaselineCriteria(): { code: string; title: string; weight: number; 
 }
 
 describe('baseline rubric parity with the Rust sources', () => {
-  it('matches g9_domain::assessment::BaselineRubric::CRITERIA code for code, in order', () => {
+  it('matches cz_domain::assessment::BaselineRubric::CRITERIA code for code, in order', () => {
     const rust = rustBaselineCriteria();
     expect(rust).toHaveLength(6);
     expect(BASELINE_RUBRIC).toEqual(rust);

@@ -1,7 +1,7 @@
-//! The route from the draft curriculum to `APPROVED_CANONICAL`, through the `g9`
+//! The route from the draft curriculum to `APPROVED_CANONICAL`, through the `cz`
 //! binary, each command in its own process and a throwaway data directory:
 //!
-//! `g9 reconcile` (review, write the candidate) -> `curriculum.import` (approval) ->
+//! `cz reconcile` (review, write the candidate) -> `curriculum.import` (approval) ->
 //! `curriculum.promote` (approval) -> a plan without the non-canonical warning.
 //!
 //! Nothing here approves anything for the operator: the test is the operator of a
@@ -10,18 +10,18 @@
 
 mod common;
 
-use common::g9;
+use common::cz;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const SEED: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../data/curriculum/g9-ct9-480.seed.v0.json"
+    "/../../data/curriculum/cz-ct9-480.seed.v0.json"
 );
 const DRAFT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../data/curriculum/g9-ct9-480.draft.v1.json"
+    "/../../data/curriculum/cz-ct9-480.draft.v1.json"
 );
 
 struct Env {
@@ -46,7 +46,7 @@ impl Env {
         self.root.join(name).to_string_lossy().into_owned()
     }
 
-    /// One `g9` process on the scratch data directory.
+    /// One `cz` process on the scratch data directory.
     fn run(&self, args: &[&str]) -> (i32, Value, String) {
         let data = self.data.to_string_lossy().into_owned();
         let mut all: Vec<&str> = args.to_vec();
@@ -59,13 +59,13 @@ impl Env {
             "--zone",
             "Europe/Berlin",
         ]);
-        g9(&all)
+        cz(&all)
     }
 
     /// Write the reviewed candidate; returns the report.
     fn write_candidate(&self, out: &str) -> Value {
         let target = self.p(out);
-        let (code, report, stderr) = g9(&[
+        let (code, report, stderr) = cz(&[
             "reconcile",
             "--original",
             SEED,
@@ -128,7 +128,7 @@ fn the_draft_reaches_canonical_only_through_review_import_and_two_approvals() {
     let env = Env::new();
 
     // 1. The report alone: nothing differs structurally, everything is enriched, promotion is blocked.
-    let (code, report, stderr) = g9(&["reconcile", "--original", SEED, "--candidate", DRAFT]);
+    let (code, report, stderr) = cz(&["reconcile", "--original", SEED, "--candidate", DRAFT]);
     assert_eq!(code, 0, "{report} {stderr}");
     assert_eq!(report["days"]["changed"], 72);
     assert_eq!(report["metadata_changes"], json!([]));
@@ -158,7 +158,7 @@ fn the_draft_reaches_canonical_only_through_review_import_and_two_approvals() {
     assert_eq!(imported["result"]["provenance"], "RECONCILED_CANDIDATE");
     assert_eq!(
         imported["result"]["curriculum_version_id"],
-        "g9-ct9-480:1.0.0-rc1"
+        "cz-ct9-480:1.0.0-rc1"
     );
     assert_eq!(
         env.plan_warnings(),
@@ -209,7 +209,7 @@ fn a_candidate_edited_after_the_review_is_imported_but_cannot_be_promoted() {
     edited["weeks"][2]["days"][1]["objectives"][0]["text"] = json!(format!("{text} (reworded)"));
     let import = json!({ "manifest": edited, "provenance": "RECONCILED_CANDIDATE" });
     let promote = json!({
-        "curriculum_version_id": "g9-ct9-480:1.0.0-rc1",
+        "curriculum_version_id": "cz-ct9-480:1.0.0-rc1",
         "candidate_manifest": edited,
         "original_manifest": read_json(SEED),
     });
@@ -221,7 +221,7 @@ fn a_candidate_edited_after_the_review_is_imported_but_cannot_be_promoted() {
     // The report names the problem.
     let edited_file = env.p("edited.json");
     fs::write(&edited_file, edited.to_string()).unwrap();
-    let (code, report, _) = g9(&["reconcile", "--original", SEED, "--candidate", &edited_file]);
+    let (code, report, _) = cz(&["reconcile", "--original", SEED, "--candidate", &edited_file]);
     assert_eq!(code, 0);
     assert_eq!(report["binding"]["kind"], "DIFF_CHECKSUM_MISMATCH");
     assert_eq!(report["promotion_allowed"], false);
@@ -327,7 +327,7 @@ fn the_review_flags_are_required_and_nothing_is_written_without_them() {
     ] {
         let mut args = vec!["reconcile", "--original", SEED, "--candidate", DRAFT];
         args.extend(extra);
-        let (code, _, stderr) = g9(&args);
+        let (code, _, stderr) = cz(&args);
         assert_eq!(code, 1, "usage error expected: {stderr}");
         assert!(stderr.contains("required"), "{stderr}");
     }

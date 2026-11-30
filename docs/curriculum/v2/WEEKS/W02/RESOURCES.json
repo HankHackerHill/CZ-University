@@ -58,7 +58,7 @@
       "estimate_minutes": null,
       "difficulty": "Easy",
       "fallback": "w02-pwncollege-intercepting-communication",
-      "notes": "Primary provider for Day 8; the module's own labs are the hosted independent exercise when the local guest is blocked. Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved G9 lab guest; never against any other address. The evasion sections are optional reading only: the plan restricts Week 2 to a limited -sT -sV --version-light scan of the owned guest. Part of the Penetration Tester path."
+      "notes": "Primary provider for Day 8; the module's own labs are the hosted independent exercise when the local guest is blocked. Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved CZ-University lab guest; never against any other address. The evasion sections are optional reading only: the plan restricts Week 2 to a limited -sT -sV --version-light scan of the owned guest. Part of the Penetration Tester path."
     },
     {
       "id": "w02-htb-academy-intro-nta",
@@ -138,7 +138,7 @@
       "estimate_minutes": null,
       "difficulty": "Very Easy (Tier 0 machines, as shown for Meow)",
       "fallback": "w02-pwncollege-intercepting-communication",
-      "notes": "Hosted target for the unassisted service inventory of Day 8 when the local guest is blocked. This URL is the help article because the application page of the track was not in any result; whether each Tier 0 machine is free was not stated. Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved G9 lab guest; never against any other address. Spoiler policy: Hack The Box Platform Rules forbid sharing how any ACTIVE machine, challenge or Sherlock was solved; write-ups are allowed only for retired machines, retired Sherlocks, retired challenges, Starting Point machines and Tier 0 Academy modules, and the retired state must be confirmed before anything is published."
+      "notes": "Hosted target for the unassisted service inventory of Day 8 when the local guest is blocked. This URL is the help article because the application page of the track was not in any result; whether each Tier 0 machine is free was not stated. Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved CZ-University lab guest; never against any other address. Spoiler policy: Hack The Box Platform Rules forbid sharing how any ACTIVE machine, challenge or Sherlock was solved; write-ups are allowed only for retired machines, retired Sherlocks, retired challenges, Starting Point machines and Tier 0 Academy modules, and the retired state must be confirmed before anything is published."
     },
     {
       "id": "w02-htb-sherlocks-beginner-dfir",
@@ -408,7 +408,7 @@
       "estimate_minutes": null,
       "difficulty": null,
       "fallback": "w02-pwncollege-intercepting-communication",
-      "notes": "TryHackMe option for Day 8. Older four-room series also in the results: 'Nmap Live Host Discovery' (room/nmap01) and 'Nmap Basic Port Scans' (room/nmap02). Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved G9 lab guest; never against any other address."
+      "notes": "TryHackMe option for Day 8. Older four-room series also in the results: 'Nmap Live Host Discovery' (room/nmap01) and 'Nmap Basic Port Scans' (room/nmap02). Scanning and packet capture stay inside the platform's own lab network (its VPN or browser machine) or the approved CZ-University lab guest; never against any other address."
     },
     {
       "id": "w02-thm-firewall-fundamentals",

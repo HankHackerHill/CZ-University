@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ATTACHMENT_BYTES } from '../../lib/attachment';
 import { sha256HexBytes } from '../../lib/sha256';
-import { createClient, isG9Error, type InvokeResult } from '../client';
+import { createClient, isCZError, type InvokeResult } from '../client';
 import { OPERATIONS, type CriterionResult, type GradeSource, type OperationName, type RequestOf } from '../operations';
 import type { ClientCommandMeta } from '../types';
 import { BASELINE_CRITERIA, MOCK_DEFAULT_NOW, MOCK_EXPORT_DIR, computeGrade, createMockClock, createMockTransport, evidenceSummary, validateManifest, type MockOptions } from './mock';
@@ -24,15 +24,15 @@ function harness(options: Omit<MockOptions, 'clock'> = {}) {
 }
 
 function ok<K extends OperationName>(r: InvokeResult<K>) {
-  if (isG9Error(r)) {
+  if (isCZError(r)) {
     throw new Error(`expected success, got ${r.category} ${r.code}`);
   }
   return r;
 }
 
 function err<K extends OperationName>(r: InvokeResult<K>) {
-  if (!isG9Error(r)) {
-    throw new Error('expected a G9Error');
+  if (!isCZError(r)) {
+    throw new Error('expected a CZError');
   }
   return r;
 }
@@ -51,14 +51,14 @@ describe('mock transport: pipeline', () => {
       actor: { id: 'attacker', kind: { kind: 'OPERATOR' } },
     };
     const r = await transport.invoke('system.status', meta, {});
-    expect(isG9Error(r) && r.category === 'INVALID_INPUT' && r.code === 'meta.actor_not_accepted').toBe(true);
+    expect(isCZError(r) && r.category === 'INVALID_INPUT' && r.code === 'meta.actor_not_accepted').toBe(true);
 
     const { client } = harness();
     const audit = ok(await client.invoke('audit.recent', { limit: 5 }));
     expect(audit.result.entries.every((e) => e.actor_kind === 'OPERATOR' || e.actor_kind === 'SYSTEM')).toBe(true);
   });
 
-  it('refuses a revision of 0 at the boundary, before any approval is asked, as g9-app does', async () => {
+  it('refuses a revision of 0 at the boundary, before any approval is asked, as cz-app does', async () => {
     const { client } = harness();
     const before = ok(await client.invoke('approvals.list', {})).result.approvals.length;
     const refused = err(await client.invoke('assessment.approve_final', { attempt_id: 'mock-attempt-prev' }, { expectedRevision: 0 }));
@@ -90,7 +90,7 @@ describe('mock transport: pipeline', () => {
       },
       {},
     );
-    expect(isG9Error(r) && r.code === 'ipc.schema_version_rejected').toBe(true);
+    expect(isCZError(r) && r.code === 'ipc.schema_version_rejected').toBe(true);
   });
 
   it('replays an idempotent command and answers CONFLICT when the key is reused with a different request', async () => {
@@ -376,7 +376,7 @@ describe('mock transport: curriculum promotion', () => {
       }),
     }));
     return {
-      curriculum_id: 'g9-ct9-480',
+      curriculum_id: 'cz-ct9-480',
       version: '0.2.0',
       provenance,
       structure: { weeks: 12, days_per_week: 6, objectives_per_day: 3, weekday_minutes: 420, saturday_minutes: 300, weekly_minutes: 2400, total_minutes: 28800 },
@@ -388,7 +388,7 @@ describe('mock transport: curriculum promotion', () => {
     const { client } = harness();
     const r = err(
       await client.invoke('curriculum.promote', {
-        curriculum_version_id: 'g9-ct9-480:0.2.0',
+        curriculum_version_id: 'cz-ct9-480:0.2.0',
         candidate_manifest: manifest('RECONCILED_CANDIDATE', { id: 'D15', text: 'silently changed objective' }),
         original_manifest: manifest('APPROVED_CANONICAL'),
       }),
@@ -402,7 +402,7 @@ describe('mock transport: curriculum promotion', () => {
   it('requires a hash-bound CURRICULUM_PROMOTE approval and returns APPROVED_CANONICAL with checksums once approved', async () => {
     const { client } = harness();
     const payload = {
-      curriculum_version_id: 'g9-ct9-480:0.2.0',
+      curriculum_version_id: 'cz-ct9-480:0.2.0',
       candidate_manifest: manifest('RECONCILED_CANDIDATE'),
       original_manifest: manifest('RECONCILED_CANDIDATE'),
     };
@@ -410,7 +410,7 @@ describe('mock transport: curriculum promotion', () => {
     expect(first.category).toBe('APPROVAL_REQUIRED');
     const approvalId = first.approval_id ?? '';
     ok(await client.invoke('approvals.decide', { approval_id: approvalId, decision: 'APPROVE' }));
-    const other = err(await client.invoke('curriculum.promote', { ...payload, curriculum_version_id: 'g9-ct9-480:9.9.9' }, { approvalId }));
+    const other = err(await client.invoke('curriculum.promote', { ...payload, curriculum_version_id: 'cz-ct9-480:9.9.9' }, { approvalId }));
     expect(other.category).toBe('UNAUTHORIZED');
     const done = ok(await client.invoke('curriculum.promote', payload, { approvalId })).result;
     expect(done.provenance).toBe('APPROVED_CANONICAL');
@@ -420,7 +420,7 @@ describe('mock transport: curriculum promotion', () => {
   });
 });
 
-describe('mock transport: fidelity with g9-app (review findings)', () => {
+describe('mock transport: fidelity with cz-app (review findings)', () => {
   const levels = (level: number, overrides: Record<string, { score?: number; source?: GradeSource }> = {}): CriterionResult[] =>
     BASELINE_CRITERIA.map((c) => ({
       criterion_code: c.code,
@@ -498,7 +498,7 @@ describe('mock transport: fidelity with g9-app (review findings)', () => {
     expect(graded.grade?.pass).toBe(true);
   });
 
-  it('answers INVALID_INPUT ipc.unknown_operation for an unknown operation, checked before the metadata (g9-app dispatch order)', async () => {
+  it('answers INVALID_INPUT ipc.unknown_operation for an unknown operation, checked before the metadata (cz-app dispatch order)', async () => {
     const { transport } = harness();
     const meta = {
       request_id: 'r',
@@ -510,9 +510,9 @@ describe('mock transport: fidelity with g9-app (review findings)', () => {
       issued_at: MOCK_DEFAULT_NOW,
     } satisfies ClientCommandMeta;
     const plain = await transport.invoke('nope.operation' as OperationName, meta, {});
-    expect(isG9Error(plain) && plain.category === 'INVALID_INPUT' && plain.code === 'ipc.unknown_operation').toBe(true);
+    expect(isCZError(plain) && plain.category === 'INVALID_INPUT' && plain.code === 'ipc.unknown_operation').toBe(true);
     const withActor = await transport.invoke('nope.operation' as OperationName, { ...meta, actor: { id: 'x', kind: { kind: 'OPERATOR' } } } as ClientCommandMeta, {});
-    expect(isG9Error(withActor) && withActor.code === 'ipc.unknown_operation').toBe(true);
+    expect(isCZError(withActor) && withActor.code === 'ipc.unknown_operation').toBe(true);
   });
 
   it('gates curriculum.import behind a CURRICULUM_IMPORT approval, like policy rule operator.import.curriculum.approval', async () => {
@@ -526,7 +526,7 @@ describe('mock transport: fidelity with g9-app (review findings)', () => {
       }),
     }));
     const manifest = {
-      curriculum_id: 'g9-ct9-480',
+      curriculum_id: 'cz-ct9-480',
       version: '0.3.0',
       provenance: 'PROPOSED_SEED',
       structure: { weeks: 12, days_per_week: 6, objectives_per_day: 3, weekday_minutes: 420, saturday_minutes: 300, weekly_minutes: 2400, total_minutes: 28800 },
@@ -539,7 +539,7 @@ describe('mock transport: fidelity with g9-app (review findings)', () => {
     const approvalId = first.approval_id ?? '';
     ok(await client.invoke('approvals.decide', { approval_id: approvalId, decision: 'APPROVE' }));
     const done = ok(await client.invoke('curriculum.import', payload, { approvalId })).result;
-    expect(done.curriculum_version_id).toBe('g9-ct9-480:0.3.0');
+    expect(done.curriculum_version_id).toBe('cz-ct9-480:0.3.0');
     expect(done.days).toBe(72);
     const consumed = ok(await client.invoke('approvals.list', {})).result.approvals.find((a) => a.approval_id === approvalId);
     expect(consumed?.state).toBe('CONSUMED');
@@ -569,7 +569,7 @@ async function finalizePrev(client: ReturnType<typeof harness>['client']) {
 
 const PREV_COMPETENCY = 'mock-competency-W2';
 
-describe('mock transport: grade decision -> competency observations (mirrors g9-app approve_final)', () => {
+describe('mock transport: grade decision -> competency observations (mirrors cz-app approve_final)', () => {
   it('derives observations for a version that declares a difficulty: no warning, the projection changes', async () => {
     const { client } = harness();
     const before = ok(await client.invoke('competency.projection', { competency_id: PREV_COMPETENCY })).result.projections[0];
@@ -655,8 +655,8 @@ describe('mock transport: grade decision -> competency observations (mirrors g9-
 });
 
 // ---------------------------------------------------------------------------
-// Wave-2 operations: parity with g9-app (sessions.rs, calendar.rs, retention.rs, authoring.rs,
-// evidence.rs, privacy.rs) and their feature tests in crates/g9-app/tests/feature_*.rs.
+// Wave-2 operations: parity with cz-app (sessions.rs, calendar.rs, retention.rs, authoring.rs,
+// evidence.rs, privacy.rs) and their feature tests in crates/cz-app/tests/feature_*.rs.
 // ---------------------------------------------------------------------------
 
 const HOUR = 3_600_000;
@@ -776,7 +776,7 @@ describe('mock transport: calendar events the operator adds', () => {
     });
     expect(err(await client.invoke('calendar.create_event', { title: 'x', kind: 'REVIEW', start, end: start + 8 * DAY })).code).toBe('calendar.event_too_long');
     expect(err(await client.invoke('calendar.update_event', { event_id: 'mock-event-missing', title: 'x' })).code).toBe('calendar.event_not_found');
-    // A curriculum study block (SYSTEM_DETERMINISTIC) is not editable: g9-app refuses it before policy,
+    // A curriculum study block (SYSTEM_DETERMINISTIC) is not editable: cz-app refuses it before policy,
     // so a deletion is never put to an approval that could not be used.
     const block = 'mock-event-D15-2';
     expect(err(await client.invoke('calendar.update_event', { event_id: block, title: 'mine now' })).code).toBe('calendar.event_not_editable');
@@ -796,7 +796,7 @@ describe('mock transport: calendar events the operator adds', () => {
   });
 });
 
-describe('mock transport: review items and the baseline ladder (g9-retention BaselineSchedule)', () => {
+describe('mock transport: review items and the baseline ladder (cz-retention BaselineSchedule)', () => {
   it('a new item is due a day later at stage 0; successes climb 1, 3, 7 days; a failure resets; a skip moves nothing', async () => {
     const { client, clock } = harness();
     const created = ok(await client.invoke('retention.create_item', { prompt: ' What does HSTS prevent? ', answer: 'Protocol downgrade to plain HTTP.' }));
@@ -1171,7 +1171,7 @@ describe('mock transport: export.request writes the export after approval', () =
   });
 });
 
-describe('mock transport: boundary limits, evidence references, objective status, deleted events (mirrors g9-app)', () => {
+describe('mock transport: boundary limits, evidence references, objective status, deleted events (mirrors cz-app)', () => {
   const invalid = (r: InvokeResult<OperationName>) => {
     expect(err(r)).toMatchObject({ category: 'INVALID_INPUT', code: 'ipc.payload_invalid' });
   };
@@ -1371,7 +1371,7 @@ describe('mock transport: importing a manifest of the second shape (format 1.1.0
     ]);
   });
 
-  /** One mutation per rule of g9-curriculum `validate`: what is broken, the code it must report, and the JSON pointer it is reported at. */
+  /** One mutation per rule of cz-curriculum `validate`: what is broken, the code it must report, and the JSON pointer it is reported at. */
   const refusals: readonly [string, string, string | null, (m: V2Manifest) => void][] = [
     ['an unsupported format', 'manifest.schema_version.unsupported', '/manifest_schema_version', (m) => (m.manifest_schema_version = '1.2.0')],
     ['assessment_day_of_week in a 1.0.0 manifest', 'structure.assessment_day_of_week.requires_format_1_1', '/structure/assessment_day_of_week', (m) => (m.manifest_schema_version = '1.0.0')],
@@ -1447,7 +1447,7 @@ describe('mock transport: importing a manifest of the second shape (format 1.1.0
     // The rule of `validate` itself (the exported validator the handlers share) ...
     const found = validateManifest(asJson(m)).filter((v) => v.code === 'week.title.empty');
     expect(found.map((v) => v.path)).toEqual(['/weeks/0/title']);
-    // ... and what g9-app `dispatch` does before any handler runs (`refuse_unprintable_names`).
+    // ... and what cz-app `dispatch` does before any handler runs (`refuse_unprintable_names`).
     const { client } = harness({ fresh: true });
     expect(err(await client.invoke('curriculum.validate', { manifest: asJson(m) }))).toMatchObject({ category: 'INVALID_INPUT', code: 'input.name_not_printable' });
     expect(err(await client.invoke('curriculum.import', { manifest: asJson(m), provenance: 'PROPOSED_SEED' }))).toMatchObject({ category: 'INVALID_INPUT', code: 'input.name_not_printable' });
@@ -1503,7 +1503,7 @@ describe('mock transport: importing a manifest of the second shape (format 1.1.0
   });
 });
 
-describe('mock transport: curriculum.daily_plan of a v2 program (mirrors g9-app, ADR-0023)', () => {
+describe('mock transport: curriculum.daily_plan of a v2 program (mirrors cz-app, ADR-0023)', () => {
   it('names the five blocks of a Monday with the profile labels, minutes and codes', async () => {
     const { client } = await v2Program();
     const r = ok(await client.invoke('curriculum.daily_plan', { date: '2026-11-02' }));
@@ -1582,7 +1582,7 @@ describe('mock transport: curriculum.daily_plan of a v2 program (mirrors g9-app,
   });
 });
 
-describe('mock transport: session.plan_day of a v2 program lays the day out with the profile pauses (mirrors g9-app)', () => {
+describe('mock transport: session.plan_day of a v2 program lays the day out with the profile pauses (mirrors cz-app)', () => {
   /** A local time of 2026-11-02 in Europe/Berlin (CET, UTC+1) as an instant. */
   const berlin = (hour: number, minute: number) => Date.UTC(2026, 10, 2, hour - 1, minute);
   const day = (date: string) => ({ from: Date.parse(`${date}T00:00:00Z`) - 86_400_000, to: Date.parse(`${date}T00:00:00Z`) + 2 * 86_400_000 });

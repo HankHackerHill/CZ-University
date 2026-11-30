@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/command-outcome",
+  "$id": "https://cz.local/schemas/ipc/command-outcome",
   "title": "CommandOutcome<T> envelope",
   "description": "Success envelope. `result` is validated against <op>.response.schema.json. `warnings` is omitted when empty.",
   "type": "object",

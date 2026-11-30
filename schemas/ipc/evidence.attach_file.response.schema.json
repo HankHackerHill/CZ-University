@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/evidence.attach_file.response",
+  "$id": "https://cz.local/schemas/ipc/evidence.attach_file.response",
   "title": "evidence.attach_file response (v1.0)",
   "description": "`result` of CommandOutcome for `evidence.attach_file` (payload_schema_version 1.0).",
   "type": "object",

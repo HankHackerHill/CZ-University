@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/evidence.from_note.request",
+  "$id": "https://cz.local/schemas/ipc/evidence.from_note.request",
   "title": "evidence.from_note request (v1.0)",
   "description": "Request payload for `evidence.from_note`: make a typed note an evidence item (usable in `assessment.submit` `evidence_refs`).",
   "type": "object",

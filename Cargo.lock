@@ -671,6 +671,253 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "914a755b7c2d4af2bdcff7ce1739e2db9a1b81a9b07123d8015786ae03c0980d"
 
 [[package]]
+name = "cz-ai-adapter"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "jsonschema",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-app"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "cz-ai-adapter",
+ "cz-assessment",
+ "cz-calendar",
+ "cz-competency",
+ "cz-curriculum",
+ "cz-domain",
+ "cz-evidence",
+ "cz-policy",
+ "cz-retention",
+ "cz-skills",
+ "cz-storage",
+ "getrandom 0.4.3",
+ "jsonschema",
+ "pretty_assertions",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "cz-assessment"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "hex",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-calendar"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "cz-domain",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cz-app",
+ "cz-assessment",
+ "cz-calendar",
+ "cz-competency",
+ "cz-curriculum",
+ "cz-domain",
+ "cz-policy",
+ "cz-skills",
+ "cz-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "cz-competency"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "pretty_assertions",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-curriculum"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "hex",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-domain"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "hex",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "cz-evaluation"
+version = "0.1.0"
+dependencies = [
+ "cz-ai-adapter",
+ "cz-app",
+ "cz-assessment",
+ "cz-competency",
+ "cz-domain",
+ "cz-evidence",
+ "cz-policy",
+ "cz-skills",
+ "cz-storage",
+ "jsonschema",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "cz-evidence"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "hex",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-mentor-desktop"
+version = "0.1.0"
+dependencies = [
+ "cz-app",
+ "cz-domain",
+ "cz-policy",
+ "cz-skills",
+ "cz-storage",
+ "getrandom 0.4.3",
+ "gtk",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tempfile",
+]
+
+[[package]]
+name = "cz-policy"
+version = "0.1.0"
+dependencies = [
+ "cz-domain",
+ "hex",
+ "hmac",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
+name = "cz-retention"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "cz-domain",
+ "pretty_assertions",
+ "rs-fsrs",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-skills"
+version = "0.1.0"
+dependencies = [
+ "cz-ai-adapter",
+ "cz-domain",
+ "cz-policy",
+ "hex",
+ "jsonschema",
+ "libc",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cz-storage"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "cz-assessment",
+ "cz-calendar",
+ "cz-competency",
+ "cz-curriculum",
+ "cz-domain",
+ "cz-evidence",
+ "cz-retention",
+ "hex",
+ "pretty_assertions",
+ "rusqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1176,253 +1423,6 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
-]
-
-[[package]]
-name = "g9-ai-adapter"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "jsonschema",
- "pretty_assertions",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-app"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "g9-ai-adapter",
- "g9-assessment",
- "g9-calendar",
- "g9-competency",
- "g9-curriculum",
- "g9-domain",
- "g9-evidence",
- "g9-policy",
- "g9-retention",
- "g9-skills",
- "g9-storage",
- "getrandom 0.4.3",
- "jsonschema",
- "pretty_assertions",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "g9-assessment"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "hex",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-calendar"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "g9-domain",
- "pretty_assertions",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "g9-app",
- "g9-assessment",
- "g9-calendar",
- "g9-competency",
- "g9-curriculum",
- "g9-domain",
- "g9-policy",
- "g9-skills",
- "g9-storage",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "g9-competency"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "pretty_assertions",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-curriculum"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "hex",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-domain"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "hex",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "g9-evaluation"
-version = "0.1.0"
-dependencies = [
- "g9-ai-adapter",
- "g9-app",
- "g9-assessment",
- "g9-competency",
- "g9-domain",
- "g9-evidence",
- "g9-policy",
- "g9-skills",
- "g9-storage",
- "jsonschema",
- "pretty_assertions",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "g9-evidence"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "hex",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-mentor-desktop"
-version = "0.1.0"
-dependencies = [
- "g9-app",
- "g9-domain",
- "g9-policy",
- "g9-skills",
- "g9-storage",
- "getrandom 0.4.3",
- "gtk",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tempfile",
-]
-
-[[package]]
-name = "g9-policy"
-version = "0.1.0"
-dependencies = [
- "g9-domain",
- "hex",
- "hmac",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror 2.0.21",
- "zeroize",
-]
-
-[[package]]
-name = "g9-retention"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "g9-domain",
- "pretty_assertions",
- "rs-fsrs",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-skills"
-version = "0.1.0"
-dependencies = [
- "g9-ai-adapter",
- "g9-domain",
- "g9-policy",
- "hex",
- "jsonschema",
- "libc",
- "pretty_assertions",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "g9-storage"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "g9-assessment",
- "g9-calendar",
- "g9-competency",
- "g9-curriculum",
- "g9-domain",
- "g9-evidence",
- "g9-retention",
- "hex",
- "pretty_assertions",
- "rusqlite",
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]

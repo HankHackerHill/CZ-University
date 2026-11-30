@@ -8,7 +8,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import { createInterceptHarness } from '../../test/intercept';
 import { createHarness, renderWithIpc } from '../../test/render';
 import { CalendarScreen } from './CalendarScreen';
@@ -97,7 +97,7 @@ describe('Calendar: events you add', () => {
     const harness = createHarness();
     const start = Date.UTC(2026, 10, 20, 14, 0);
     const created = await harness.client.invoke('calendar.create_event', { title: 'Temporary', kind: 'REVIEW', start, end: start + HOUR });
-    expect(isG9Error(created)).toBe(false);
+    expect(isCZError(created)).toBe(false);
     renderWithIpc(<CalendarScreen />, harness);
     // 14:00Z is Friday 15:00 in Europe/Berlin: activating that cell lists Friday under the grid.
     await user.click(await screen.findByTestId('cell-2026-11-20:15'));
@@ -119,7 +119,7 @@ describe('Calendar: events you add', () => {
     });
     expect(screen.queryByRole('button', { name: 'Delete Temporary' })).toBeNull();
     const approvals = await harness.client.invoke('approvals.list', {});
-    if (isG9Error(approvals)) {
+    if (isCZError(approvals)) {
       throw new Error(approvals.code);
     }
     expect(approvals.result.approvals.map((a) => [a.operation_name, a.state])).toEqual([['calendar.delete_event', 'CONSUMED']]);

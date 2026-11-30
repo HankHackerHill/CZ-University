@@ -1,7 +1,7 @@
 /**
  * Typed IPC client. Builds the wire-level `ClientCommandMeta` (never an actor: ADR-0013,
  * Addendum A.8), hands it to a transport and narrows the raw result to
- * `CommandOutcome<T> | G9Error`. Anything that is neither is reported as an INTERNAL error
+ * `CommandOutcome<T> | CZError`. Anything that is neither is reported as an INTERNAL error
  * with code `ipc.malformed_response` — the UI never trusts an unshaped payload.
  */
 import type { OperationName, RequestOf, ResponseOf } from './operations';
@@ -11,7 +11,7 @@ import type {
   CommandOutcome,
   DataDomain,
   ErrorCategory,
-  G9Error,
+  CZError,
   Id,
   InteractionMode,
   JsonValue,
@@ -38,7 +38,7 @@ export interface InvokeOptions {
   traceId?: Id;
 }
 
-export type InvokeResult<K extends OperationName> = CommandOutcome<ResponseOf<K>> | G9Error;
+export type InvokeResult<K extends OperationName> = CommandOutcome<ResponseOf<K>> | CZError;
 
 export interface IpcClient {
   readonly transportKind: 'mock' | 'tauri';
@@ -58,8 +58,8 @@ export function isErrorCategory(value: unknown): value is ErrorCategory {
   return typeof value === 'string' && (ERROR_CATEGORIES as readonly string[]).includes(value);
 }
 
-/** Type guard: a `G9Error` has exactly the closed category set and string code/message. */
-export function isG9Error(value: unknown): value is G9Error {
+/** Type guard: a `CZError` has exactly the closed category set and string code/message. */
+export function isCZError(value: unknown): value is CZError {
   if (!isRecord(value)) {
     return false;
   }
@@ -97,8 +97,8 @@ export function isCommandOutcome(value: unknown): value is CommandOutcome<unknow
   return true;
 }
 
-export function malformedResponse(op: string, details?: JsonValue): G9Error {
-  const error: G9Error = {
+export function malformedResponse(op: string, details?: JsonValue): CZError {
+  const error: CZError = {
     category: 'INTERNAL',
     code: 'ipc.malformed_response',
     message: `the backend returned an unrecognised envelope for ${op}`,
@@ -109,7 +109,7 @@ export function malformedResponse(op: string, details?: JsonValue): G9Error {
   return error;
 }
 
-export function transportFailure(op: string, cause: unknown): G9Error {
+export function transportFailure(op: string, cause: unknown): CZError {
   // The cause may carry anything (stack traces, paths). Only its kind is surfaced.
   const kind = cause instanceof Error ? cause.name : typeof cause;
   return {
@@ -157,12 +157,12 @@ export function createClient(transport: IpcTransport, deps: ClientDeps = default
       try {
         raw = await transport.invoke(op, meta, payload);
       } catch (cause: unknown) {
-        if (isG9Error(cause)) {
+        if (isCZError(cause)) {
           return cause;
         }
         return transportFailure(op, cause);
       }
-      if (isG9Error(raw)) {
+      if (isCZError(raw)) {
         return raw;
       }
       if (isCommandOutcome(raw)) {

@@ -100,11 +100,11 @@ PY
 fi
 
 if [ "$E2E" -gt 0 ]; then
-  (cd "$REPO" && cargo build --offline --locked -p g9-cli --example bridge_stdio) >"$OUT/bridge-build.log" 2>&1
+  (cd "$REPO" && cargo build --offline --locked -p cz-cli --example bridge_stdio) >"$OUT/bridge-build.log" 2>&1
   (cd "$REPO/apps/desktop" && npm run build) >"$OUT/vite-build.log" 2>&1
   for i in $(seq 1 "$E2E"); do
     echo "e2e run $i/$E2E"
-    G9_BRIDGE="$TARGET/debug/examples/bridge_stdio" \
+    CZ_BRIDGE="$TARGET/debug/examples/bridge_stdio" \
       node "$REPO/scripts/e2e/personal.cjs" --out "$OUT/e2e-$i" >"$OUT/e2e-$i.log" 2>&1 || true
     grep -E '^(PASS|FAIL) ' "$OUT/e2e-$i.log" | sed -E 's/^(PASS|FAIL)  ?(.*)$/e2e\t\2\t\1/' \
       | sed -E 's/  \(.*\)\t/\t/' | sort >"$OUT/e2e-$i.tsv" || true

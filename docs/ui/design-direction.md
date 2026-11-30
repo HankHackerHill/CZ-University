@@ -1,4 +1,4 @@
-# G9 MENTOR — design direction (Ledger 2, 2026-11-13)
+# CZ-University MENTOR — design direction (Ledger 2, 2026-11-13)
 
 Deliverable of the `frontend-design` plan: subject, a compact token system, a layout concept, principles, and the review of that plan against the generic defaults before any code was written. The rules that follow from it are in `design-system.md`; the measurements are in `handoff.md`.
 
@@ -48,7 +48,7 @@ One idea: **the record in the middle, the reasons in the margin.** What you act 
 
 ```
 ┌───────────┬──────────────────────────────────────────────────────────────┐
-│ G9 Mentor │ D15  Wed 18 Nov        ▓▓▒▒░░░░░░░░░░░░░░░░░░░░   1:15 of 7 h │  day bar: today to scale
+│ CZ Mentor │ D15  Wed 18 Nov        ▓▓▒▒░░░░░░░░░░░░░░░░░░░░   1:15 of 7 h │  day bar: today to scale
 │ Search    │ Web application fundamentals, week 3 of 12           09:30  │
 │           ├──────────────────────────────────────────────────────────────┤
 │ Today     │ Mission Control                              [Start recall] │  page head: one primary action

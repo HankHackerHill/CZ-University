@@ -10,7 +10,7 @@ fn main() {
         eprintln!(
             "error: refusing a release build of the desktop shell in Tauri development mode \
              (it would load its UI from http://localhost:5173). Build it with `npm run tauri:build` \
-             in apps/desktop, or `cargo build --release -p g9-mentor-desktop --features tauri/custom-protocol`."
+             in apps/desktop, or `cargo build --release -p cz-mentor-desktop --features tauri/custom-protocol`."
         );
         std::process::exit(1);
     }

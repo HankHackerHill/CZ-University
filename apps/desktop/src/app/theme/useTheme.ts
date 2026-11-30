@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { parsePreference, usePreference } from './preferences';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export const THEME_STORAGE_KEY = 'g9.theme';
+export const THEME_STORAGE_KEY = 'cz.theme';
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
 export function readStoredTheme(storage: Pick<Storage, 'getItem'> | null): ThemeMode {

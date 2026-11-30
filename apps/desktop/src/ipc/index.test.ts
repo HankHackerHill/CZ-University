@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseTransport, mockOptionsFromSearch } from './index';
 import { createTauriTransport, hasTauriRuntime } from './transports/tauri';
-import { isG9Error } from './client';
+import { isCZError } from './client';
 
 describe('transport selection', () => {
   it('uses the mock without a Tauri runtime and honours an explicit override', () => {
@@ -21,7 +21,7 @@ describe('transport selection', () => {
     expect(chooseTransport(undefined, true, true)).toBe('tauri');
     expect(chooseTransport('garbage', false, true)).toBe('tauri');
     // The mock is still available where it is meant to be: the dev server, the tests, and a
-    // build that asks for it by name (`VITE_G9_TRANSPORT=mock npm run build`, a review build).
+    // build that asks for it by name (`VITE_CZ_TRANSPORT=mock npm run build`, a review build).
     expect(chooseTransport(undefined, false, false)).toBe('mock');
     expect(chooseTransport('mock', false, true)).toBe('mock');
   });
@@ -52,6 +52,6 @@ describe('transport selection', () => {
       },
       {},
     );
-    expect(isG9Error(r) && r.code === 'ipc.tauri_runtime_missing').toBe(true);
+    expect(isCZError(r) && r.code === 'ipc.tauri_runtime_missing').toBe(true);
   });
 });

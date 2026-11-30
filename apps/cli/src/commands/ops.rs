@@ -1,5 +1,5 @@
-//! `g9 ops`: the operation registry the backend enforces
-//! (`g9_app::ops::OPERATIONS`) with the client defaults the UI uses, plus the
+//! `cz ops`: the operation registry the backend enforces
+//! (`cz_app::ops::OPERATIONS`) with the client defaults the UI uses, plus the
 //! later-stage operation names that answer `PRECONDITION_FAILED
 //! <area>.not_implemented`. Needs no data directory.
 
@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 /// Run `ops`.
 pub fn run(schemas: bool) -> Value {
-    let operations: Vec<Value> = g9_app::ops::OPERATIONS
+    let operations: Vec<Value> = cz_app::ops::OPERATIONS
         .iter()
         .map(|spec| {
             let defaults = op_defaults(spec.name);
@@ -31,15 +31,15 @@ pub fn run(schemas: bool) -> Value {
         })
         .collect();
     let proposed: Vec<Value> = [
-        g9_app::teaching::PROPOSED_OPERATIONS,
-        g9_app::analytics::PROPOSED_OPERATIONS,
-        g9_app::executive::PROPOSED_OPERATIONS,
-        g9_app::research::PROPOSED_OPERATIONS,
+        cz_app::teaching::PROPOSED_OPERATIONS,
+        cz_app::analytics::PROPOSED_OPERATIONS,
+        cz_app::executive::PROPOSED_OPERATIONS,
+        cz_app::research::PROPOSED_OPERATIONS,
     ]
     .iter()
     .flat_map(|area| area.iter())
     .map(|name| {
-        let error = g9_app::not_implemented(name);
+        let error = cz_app::not_implemented(name);
         json!({
             "name": name,
             "status": "PROPOSED",

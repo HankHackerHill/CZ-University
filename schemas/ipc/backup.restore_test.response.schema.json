@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/backup.restore_test.response",
+  "$id": "https://cz.local/schemas/ipc/backup.restore_test.response",
   "title": "backup.restore_test response (v1.0)",
   "description": "`result` of CommandOutcome for `backup.restore_test` (payload_schema_version 1.0).",
   "type": "object",

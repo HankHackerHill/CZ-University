@@ -1,4 +1,4 @@
-# G9 MENTOR desktop — developer handoff (Ledger 2, 2026-11-13)
+# CZ-University MENTOR desktop — developer handoff (Ledger 2, 2026-11-13)
 
 Spec for building and changing screens of `apps/desktop`. Direction and reasons: `docs/ui/design-direction.md`. Words: `docs/ui/ux-copy.md`. Token and component reference: `docs/ui/design-system.md`. Exemplar screens to copy from: `src/app/screens/MissionControl.tsx` (dashboard with margin), `PerformanceDashboard.tsx` (stats, charts, measures table), `SessionTracker.tsx` (list that picks an instrument, composer, inline confirmation).
 

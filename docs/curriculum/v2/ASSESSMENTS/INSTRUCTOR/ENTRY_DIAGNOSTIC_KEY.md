@@ -1,10 +1,10 @@
-# Instructor key: G9 entry diagnostic (day 1)
+# Instructor key: CZ-University entry diagnostic (day 1)
 
 Instructor only. Not part of the learner's view. The learner file is `docs/curriculum/v2/ASSESSMENTS/ENTRY_DIAGNOSTIC.md`.
 
 - Reader: the owner, as the instructor, after the answers are locked by hash (section 1.1).
 - Source of requirements: plan sections 0.3, 7.1, 8.1 and 9.2 of `docs/curriculum/v2/MASTER_PLAN_V2.0.md`; rules of `docs/curriculum/v2/AUTHORING.md`; marking style of `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md`; track rule of `docs/curriculum/v2/STUDENT_GUIDE.md` (section 9).
-- Status: PROPOSED, written 2026-11-18. No answer of the learner was scored, and nothing was run, deployed, scanned, installed or tested on the G9 host or in any lab. Every sample value is invented. Plan section 8.1 is quoted for each of E01 to E30 as "Plan concept" (rendered in ASCII); everything else in the key is expansion by the author.
+- Status: PROPOSED, written 2026-11-18. No answer of the learner was scored, and nothing was run, deployed, scanned, installed or tested on the CZ-University host or in any lab. Every sample value is invented. Plan section 8.1 is quoted for each of E01 to E30 as "Plan concept" (rendered in ASCII); everything else in the key is expansion by the author.
 - Labels: PROPOSED, ASSUMED, INFERRED, VERIFIED (only with evidence in the repository), NOT RUN. A statement about a product default or a standard that the registry does not hold is ASSUMED, with a pointer to `docs/curriculum/v2/RESOURCE_REGISTRY.md` (generated later from the week registries). Registry ids named below (for example `w08-rfc3227`) are the ids in the week registries as read on 2026-11-18; they are `SEARCH_CHECKED`, which means a search result was seen and the page was not opened. The generated registry wins over this file.
 
 > **Non-execution statement.** Nothing here was run. A command or code that appears in this key is proposed text, with its row in section 8.3 where it is a command; it is never an instruction to run it and never says that running it is authorized. Reference values that depend on arithmetic or on the behaviour of a language were recomputed by the author with the Python 3.13 standard library on 2026-11-18 (a local computation, no lab, no host and no network); the script is not part of the repository, so those values are not VERIFIED in the sense of this repository. They can be recomputed by hand.
@@ -760,7 +760,7 @@ Proposed text for the owner's review. Nothing here is run by the key, and nothin
 
 | # | Command | Target | Purpose | Expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `systemctl list-unit-files 'libvirtd*' 'virtqemud*' 'virtproxyd*' --no-pager` (plan section 2.2, Stage 00) | the G9 host's systemd unit-file list | answers E29 on the real host: which libvirt units are installed and whether each is enabled | a table of matching unit files with their state, or a line saying that no unit files were listed | none: it reads the list of installed unit files | none beyond an ordinary user | the G9 host only; one read-only listing; the owner approves each Stage 00 row individually | none needed (read-only) |
+| 1 | `systemctl list-unit-files 'libvirtd*' 'virtqemud*' 'virtproxyd*' --no-pager` (plan section 2.2, Stage 00) | the CZ-University host's systemd unit-file list | answers E29 on the real host: which libvirt units are installed and whether each is enabled | a table of matching unit files with their state, or a line saying that no unit files were listed | none: it reads the list of installed unit files | none beyond an ordinary user | the CZ-University host only; one read-only listing; the owner approves each Stage 00 row individually | none needed (read-only) |
 
 ### 8.4 Open points
 

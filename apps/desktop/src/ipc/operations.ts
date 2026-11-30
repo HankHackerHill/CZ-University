@@ -6,7 +6,7 @@
  * `schemas/ipc/<op>.response.schema.json` are the cross-language contract; the types here
  * must stay field-for-field equal to them (checked by `src/ipc/schemas.test.ts`).
  *
- * Nothing in this file is authoritative: `g9-app` validates every payload again (§5 step 1).
+ * Nothing in this file is authoritative: `cz-app` validates every payload again (§5 step 1).
  */
 import type {
   Action,
@@ -69,7 +69,7 @@ export interface SystemStatus {
 export type ManifestProvenance = 'PROPOSED_SEED' | 'RECONCILED_CANDIDATE' | 'APPROVED_CANONICAL';
 
 /**
- * The shape of a curriculum (ADR-0023, `g9_domain::curriculum::StructureProfileId`): `CT9_480` is
+ * The shape of a curriculum (ADR-0023, `cz_domain::curriculum::StructureProfileId`): `CT9_480` is
  * the Appendix A shape (six days a week, Saturday assessed), `MASTERY_V2` the owner's v2.0 plan
  * (five days a week, Friday assessed).
  */
@@ -512,7 +512,7 @@ export interface AssessmentDefined {
   criteria: string[];
 }
 
-/** The IPC attachment allow-list (g9-evidence `MediaType::ALLOWED`). */
+/** The IPC attachment allow-list (cz-evidence `MediaType::ALLOWED`). */
 export type AttachmentMediaType =
   | 'text/markdown'
   | 'text/plain'

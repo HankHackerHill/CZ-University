@@ -1,13 +1,13 @@
 //! Dispatch wrapper. Every call builds the wire metadata ([`crate::meta`]),
-//! goes through [`g9_app::dispatch`] and is checked against the IPC contract
+//! goes through [`cz_app::dispatch`] and is checked against the IPC contract
 //! the UI is built against (`command-outcome.schema.json`,
-//! `<op>.response.schema.json`, `g9-error.schema.json`); a violation is
+//! `<op>.response.schema.json`, `cz-error.schema.json`); a violation is
 //! surfaced as `INTERNAL cli.envelope_schema_violation` so that scripted runs
 //! fail instead of silently accepting an unshaped answer.
 
 use crate::meta::{build_meta, IdSource, MetaOptions};
-use g9_app::AppContext;
-use g9_domain::{ErrorCategory, G9Error, UtcMillis};
+use cz_app::AppContext;
+use cz_domain::{CZError, ErrorCategory, UtcMillis};
 use serde_json::{json, Value};
 use std::fmt;
 
@@ -48,7 +48,7 @@ impl Client {
     }
 
     /// Dispatch with default metadata.
-    pub fn call(&mut self, op: &str, payload: Value) -> Result<Value, G9Error> {
+    pub fn call(&mut self, op: &str, payload: Value) -> Result<Value, CZError> {
         self.call_with(op, payload, &MetaOptions::default())
     }
 
@@ -58,30 +58,30 @@ impl Client {
         op: &str,
         payload: Value,
         opts: &MetaOptions,
-    ) -> Result<Value, G9Error> {
+    ) -> Result<Value, CZError> {
         let now = self.now();
         let meta = build_meta(op, opts, &mut self.ids, now);
-        let out = g9_app::dispatch(&mut self.ctx, op, meta, payload);
+        let out = cz_app::dispatch(&mut self.ctx, op, meta, payload);
         let envelope_ok = match &out {
             Ok(v) => {
-                g9_app::schemas::validate_outcome(v).is_ok()
+                cz_app::schemas::validate_outcome(v).is_ok()
                     && v.get("result")
-                        .is_some_and(|r| g9_app::schemas::validate_response(op, r).is_ok())
+                        .is_some_and(|r| cz_app::schemas::validate_response(op, r).is_ok())
             }
             Err(e) => serde_json::to_value(e)
                 .ok()
-                .is_some_and(|v| g9_app::schemas::validate_error(&v).is_ok()),
+                .is_some_and(|v| cz_app::schemas::validate_error(&v).is_ok()),
         };
         if envelope_ok {
             out
         } else {
-            Err(G9Error::internal_redacted("cli.envelope_schema_violation")
+            Err(CZError::internal_redacted("cli.envelope_schema_violation")
                 .with_details(json!({ "operation": op })))
         }
     }
 
     /// `approvals.decide` with `APPROVE`.
-    pub fn approve(&mut self, approval_id: &str) -> Result<Value, G9Error> {
+    pub fn approve(&mut self, approval_id: &str) -> Result<Value, CZError> {
         self.call(
             "approvals.decide",
             json!({ "approval_id": approval_id, "decision": "APPROVE" }),
@@ -89,7 +89,7 @@ impl Client {
     }
 
     /// `approvals.decide` with `REJECT`.
-    pub fn reject(&mut self, approval_id: &str) -> Result<Value, G9Error> {
+    pub fn reject(&mut self, approval_id: &str) -> Result<Value, CZError> {
         self.call(
             "approvals.decide",
             json!({ "approval_id": approval_id, "decision": "REJECT" }),
@@ -104,16 +104,16 @@ impl Client {
         op: &str,
         payload: Value,
         opts: &MetaOptions,
-    ) -> Result<(String, Value), G9Error> {
+    ) -> Result<(String, Value), CZError> {
         let first = self.call_with(op, payload.clone(), opts);
         let approval = match first {
             Err(e) if e.category == ErrorCategory::ApprovalRequired => e
                 .approval_id
                 .map(|a| a.as_str().to_string())
-                .ok_or_else(|| G9Error::internal_redacted("cli.approval_id_missing"))?,
+                .ok_or_else(|| CZError::internal_redacted("cli.approval_id_missing"))?,
             Err(e) => return Err(e),
             Ok(_) => {
-                return Err(G9Error::precondition_failed(
+                return Err(CZError::precondition_failed(
                     "cli.approval_not_required",
                     format!("{op} succeeded without an approval"),
                 ))

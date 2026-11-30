@@ -1,4 +1,4 @@
-//! `g9 perf-fixture` (PERF-1): twelve months of use at the sizes the measurement
+//! `cz perf-fixture` (PERF-1): twelve months of use at the sizes the measurement
 //! method of `docs/ui/performance-budgets.md` requires, built into a scratch
 //! data directory.
 //!
@@ -6,12 +6,12 @@
 //!
 //! | Record | Budget document | How it is produced |
 //! |---|---|---|
-//! | training days / objectives | 72 / 216 | `curriculum.validate`, `curriculum.import` (approval round trip) of `data/curriculum/g9-ct9-480.draft.v1.json`; not scaled |
+//! | training days / objectives | 72 / 216 | `curriculum.validate`, `curriculum.import` (approval round trip) of `data/curriculum/cz-ct9-480.draft.v1.json`; not scaled |
 //! | sessions | ~1,700 | `session.plan_day` on every training day of the program (408 sessions), `session.create` on the other days |
 //! | time intervals | 5,000 | every session: `session.prepare`, `session.start`, one or two `session.pause`/`session.resume` pairs, `session.complete` (one interval per start or resume) |
 //! | notes / revisions | 2,000 with 3 revisions | `notes.create` then two `notes.revise`: three stored versions, revision 3 (the budget's "3 revisions" read as the note's revision counter; a reading with 4 versions is one more `notes.revise` per note) |
 //! | attempts | 500 | `assessment.begin`, `submit`, `review_evidence`, `grade_provisional`, `approve_final` (approval round trip) on definitions made with `competency.create` and `assessment.define` |
-//! | competency observations | 20,000 | 3 per finalized attempt derived by `assessment.approve_final`; the rest **SEEDED**: one learning episode per session and observations on those episodes, through `g9_storage::repos` (no operation creates either: the same precedent as `simulate-week`, only behind `--scratch`) |
+//! | competency observations | 20,000 | 3 per finalized attempt derived by `assessment.approve_final`; the rest **SEEDED**: one learning episode per session and observations on those episodes, through `cz_storage::repos` (no operation creates either: the same precedent as `simulate-week`, only behind `--scratch`) |
 //! | audit rows | 50,000 | one per mutating command; the commands above give 23,792 at the budget sizes, the other 26,208 are `retention.record_review` commands spread over the year (the budget fixes the row count, not the command mix) |
 //!
 //! Not in the budget document, chosen here so that every measured read has
@@ -40,17 +40,17 @@ use crate::meta::{IdSource, MetaOptions};
 use crate::output::{CategoryStr, CliError};
 use crate::perf::canonical;
 use crate::seed;
-use g9_competency::{CompetencyObservation, ObservationSource};
-use g9_curriculum::CivilDate;
-use g9_domain::{
-    ActorId, AssistanceLevel, Classification, CompetencyId, Confidence, DataDomain, Difficulty,
-    DurationMs, EpisodeId, G9Error, IanaZone, InteractionMode, LearningDimension, ObservationId,
+use cz_competency::{CompetencyObservation, ObservationSource};
+use cz_curriculum::CivilDate;
+use cz_domain::{
+    ActorId, AssistanceLevel, CZError, Classification, CompetencyId, Confidence, DataDomain,
+    Difficulty, DurationMs, EpisodeId, IanaZone, InteractionMode, LearningDimension, ObservationId,
     Provenance, Revision, SessionId, SourceKind, TrustClass, UtcMillis,
 };
-use g9_storage::diagnostics;
-use g9_storage::repos::competency as competency_repo;
-use g9_storage::repos::retention::{self as retention_repo, EpisodeKind, EpisodeRow};
-use g9_storage::Database;
+use cz_storage::diagnostics;
+use cz_storage::repos::competency as competency_repo;
+use cz_storage::repos::retention::{self as retention_repo, EpisodeKind, EpisodeRow};
+use cz_storage::Database;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -79,7 +79,7 @@ pub const ID_PREFIX: &str = "perf";
 /// Label of rows written through the repositories.
 pub const SEEDED: &str = "SEEDED";
 /// Provenance reference of the seeded observations.
-pub const SEED_SOURCE_REF: &str = "g9-perf-fixture:SEEDED";
+pub const SEED_SOURCE_REF: &str = "cz-perf-fixture:SEEDED";
 /// Grade level per criterion: 2, 3 or 4 by attempt and criterion.
 const GRADE_LEVELS: [u8; 3] = [2, 3, 4];
 /// Planned minutes of `session.create` sessions, in rotation.
@@ -191,12 +191,12 @@ impl FixtureOptions {
     }
 }
 
-/// `data/curriculum/g9-ct9-480.draft.v1.json` (the curriculum that ships with the window).
+/// `data/curriculum/cz-ct9-480.draft.v1.json` (the curriculum that ships with the window).
 pub fn default_manifest() -> PathBuf {
     bootstrap::repo_root()
         .join("data")
         .join("curriculum")
-        .join("g9-ct9-480.draft.v1.json")
+        .join("cz-ct9-480.draft.v1.json")
 }
 
 /// `share(total, n, i)`: the `i`-th of `n` near-equal parts of `total` (the
@@ -303,7 +303,7 @@ pub struct FixtureReport {
 }
 
 impl FixtureReport {
-    /// JSON form (the `g9 perf-fixture` output).
+    /// JSON form (the `cz perf-fixture` output).
     pub fn to_value(&self, data_dir: &std::path::Path) -> Value {
         let mut v = serde_json::to_value(self).unwrap_or(Value::Null);
         v["scenario"] = json!("perf-fixture");
@@ -359,7 +359,7 @@ fn rotate(list: &[String], n: u64, what: &str) -> Result<String, CliError> {
         .ok_or_else(|| CliError::Usage(format!("perf-fixture: no {what} to use")))
 }
 
-fn failure(step: &str, op: &str, e: &G9Error) -> CliError {
+fn failure(step: &str, op: &str, e: &CZError) -> CliError {
     CliError::Scenario(json!({
         "scenario": "perf-fixture",
         "result": "FAIL",
@@ -392,7 +392,7 @@ impl Builder {
             Ok(v) if v["replayed"] == json!(true) => Err(failure(
                 step,
                 op,
-                &G9Error::conflict("idempotency.replayed", "a stored outcome was replayed"),
+                &CZError::conflict("idempotency.replayed", "a stored outcome was replayed"),
             )),
             Ok(v) => Ok(v),
             Err(e) => Err(failure(step, op, &e)),
@@ -424,15 +424,15 @@ impl Builder {
     fn audit_rows(&self) -> Result<u64, CliError> {
         Ok(
             diagnostics::row_count(self.client.ctx.database().conn(), "audit_metadata")
-                .map_err(G9Error::from)?,
+                .map_err(CZError::from)?,
         )
     }
 
     fn curriculum(&mut self, manifest: &Value) -> Result<(), CliError> {
         let mut seen: Vec<(String, bool)> = Vec::new();
         let imported = {
-            let mut observe = |op: &str, res: &Result<Value, G9Error>| {
-                let refused = matches!(res, Err(e) if e.category == g9_domain::ErrorCategory::ApprovalRequired);
+            let mut observe = |op: &str, res: &Result<Value, CZError>| {
+                let refused = matches!(res, Err(e) if e.category == cz_domain::ErrorCategory::ApprovalRequired);
                 seen.push((op.to_string(), refused));
             };
             import_seed::import(&mut self.client, manifest, &mut observe)
@@ -519,7 +519,7 @@ impl Builder {
             return Err(failure(
                 step,
                 "session.complete",
-                &G9Error::internal_redacted("perf.session_not_completed"),
+                &CZError::internal_redacted("perf.session_not_completed"),
             ));
         }
         self.done.push(DoneSession {
@@ -788,9 +788,9 @@ impl Builder {
             let e64 = u64::try_from(e).unwrap_or(0);
             let competency = competencies[e % competencies.len()].clone();
             let id = EpisodeId::parse(&format!("perf-ep-{:06}", e + 1))
-                .map_err(|_| G9Error::internal_redacted("perf.episode_id"))?;
+                .map_err(|_| CZError::internal_redacted("perf.episode_id"))?;
             let difficulty = Difficulty::new(u8::try_from(e % 5 + 1).unwrap_or(1))
-                .map_err(|_| G9Error::internal_redacted("perf.difficulty"))?;
+                .map_err(|_| CZError::internal_redacted("perf.difficulty"))?;
             retention_repo::insert_episode(
                 conn,
                 &EpisodeRow {
@@ -811,7 +811,7 @@ impl Builder {
                     updated_at: done.ended,
                 },
             )
-            .map_err(G9Error::from)?;
+            .map_err(CZError::from)?;
             episode_rows += 1;
             for k in 0..share(observations, n_episodes, e64) {
                 observation_rows += 1;
@@ -820,7 +820,7 @@ impl Builder {
                     [usize::try_from(o).unwrap_or(0) % LearningDimension::ALL.len()];
                 let obs = CompetencyObservation {
                     id: ObservationId::parse(&format!("perf-obs-{o:06}"))
-                        .map_err(|_| G9Error::internal_redacted("perf.observation_id"))?,
+                        .map_err(|_| CZError::internal_redacted("perf.observation_id"))?,
                     competency_id: competency.clone(),
                     dimension,
                     source: ObservationSource::Episode(id.clone()),
@@ -840,11 +840,11 @@ impl Builder {
                         version: None,
                     },
                     uncertainty: Confidence::new(0.5)
-                        .map_err(|_| G9Error::internal_redacted("perf.uncertainty"))?,
+                        .map_err(|_| CZError::internal_redacted("perf.uncertainty"))?,
                     observed_at: done.ended,
                     supersedes: None,
                 };
-                competency_repo::append_observation(conn, &obs).map_err(G9Error::from)?;
+                competency_repo::append_observation(conn, &obs).map_err(CZError::from)?;
             }
         }
         self.seeded
@@ -890,7 +890,7 @@ fn budget_counts(db: &Database) -> Result<BTreeMap<String, u64>, CliError> {
     ] {
         counts.insert(
             table.to_string(),
-            diagnostics::row_count(db.conn(), table).map_err(G9Error::from)?,
+            diagnostics::row_count(db.conn(), table).map_err(CZError::from)?,
         );
     }
     Ok(counts)
@@ -1012,7 +1012,7 @@ pub fn build(
     }
 
     let derived = diagnostics::row_count(b.client.ctx.database().conn(), "competency_observations")
-        .map_err(G9Error::from)?;
+        .map_err(CZError::from)?;
     b.seed_learning_record(u64::from(t.observations).saturating_sub(derived))?;
 
     let db = b.client.ctx.database();
@@ -1066,7 +1066,7 @@ pub fn build(
     Ok((report, b.client))
 }
 
-/// `g9 perf-fixture`: build and report. `PASS` exits 0; `FAIL` (a count that
+/// `cz perf-fixture`: build and report. `PASS` exits 0; `FAIL` (a count that
 /// missed its target) exits 2 with the report.
 pub fn run(options: &FixtureOptions) -> Result<Value, CliError> {
     let (report, client) = build(options, &mut |_| Ok(()))?;

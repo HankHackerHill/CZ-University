@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/command-meta",
+  "$id": "https://cz.local/schemas/ipc/command-meta",
   "title": "IPC command metadata (ClientCommandMeta, ADR-0013)",
-  "description": "Metadata the UI sends with every command. Deliberately has no `actor`: incoming IPC meta never sets identity; g9-app assigns the operator actor from the session (ARCHITECTURE Addendum A.8).",
+  "description": "Metadata the UI sends with every command. Deliberately has no `actor`: incoming IPC meta never sets identity; cz-app assigns the operator actor from the session (ARCHITECTURE Addendum A.8).",
   "type": "object",
   "additionalProperties": false,
   "properties": {

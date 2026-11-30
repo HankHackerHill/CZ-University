@@ -1,8 +1,8 @@
 import '../theme/screens/calendar.css';
 import { useState } from 'react';
-import { isG9Error, type InvokeResult } from '../../ipc/client';
+import { isCZError, type InvokeResult } from '../../ipc/client';
 import type { CalendarEvent, CalendarEventKind, OperatorEventKind, ProposalChangeOp } from '../../ipc/operations';
-import type { G9Error, Revision } from '../../ipc/types';
+import type { CZError, Revision } from '../../ipc/types';
 import {
   addDays,
   civilDateOf,
@@ -91,7 +91,7 @@ export function CalendarScreen() {
   // event created elsewhere is sent without `expected_revision` (the backend then checks nothing).
   const [revisions, setRevisions] = useState<Readonly<Record<string, Revision>>>({});
   const [savingEvent, setSavingEvent] = useState(false);
-  const [eventError, setEventError] = useState<G9Error | null>(null);
+  const [eventError, setEventError] = useState<CZError | null>(null);
   const [eventWarnings, setEventWarnings] = useState<readonly string[]>([]);
   const [saved, setSaved] = useState<{ event: CalendarEvent; added: boolean } | null>(null);
   const remove = useApprovalFlow<'calendar.delete_event'>();
@@ -106,9 +106,9 @@ export function CalendarScreen() {
   const rangeError =
     startAt === null || endAt === null ? null : endAt.utc <= startAt.utc ? 'The event must end after it starts.' : endAt.utc - startAt.utc > WEEK_MS ? 'An event lasts at most seven days.' : null;
   const canSave = !savingEvent && today.status !== null && title.length > 0 && titleError === null && startAt !== null && endAt !== null && rangeError === null;
-  const deleted = remove.result !== null && !isG9Error(remove.result) ? remove.result.result : null;
-  const applied = apply.result !== null && !isG9Error(apply.result) ? apply.result.result : null;
-  const proposal = proposed !== null && !isG9Error(proposed.outcome) ? proposed.outcome.result : null;
+  const deleted = remove.result !== null && !isCZError(remove.result) ? remove.result.result : null;
+  const applied = apply.result !== null && !isCZError(apply.result) ? apply.result.result : null;
+  const proposal = proposed !== null && !isCZError(proposed.outcome) ? proposed.outcome.result : null;
   const canApply = proposal !== null && proposal.feasible && proposal.changes.length > 0 && !apply.pending && applied === null;
 
   // The week in view and, inside it, the day whose events are listed under the grid: the day of
@@ -166,7 +166,7 @@ export function CalendarScreen() {
             known === undefined ? {} : { expectedRevision: known },
           );
     setEventWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       // Refused: the composer stays open with what was typed; the reason is shown above it.
       setEventError(r);
       setSaved(null);
@@ -418,7 +418,7 @@ export function CalendarScreen() {
           </button>
         </div>
 
-        {proposed === null ? null : isG9Error(proposed.outcome) ? (
+        {proposed === null ? null : isCZError(proposed.outcome) ? (
           <ErrorDisplay error={proposed.outcome} />
         ) : proposal === null ? null : (
           <>

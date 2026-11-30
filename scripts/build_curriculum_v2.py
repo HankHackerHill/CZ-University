@@ -7,10 +7,10 @@ Sources (never edited by this script):
   data/competency-packs/*/pack.json               the competency ids and difficulty bands
 
 Generated (never edited by hand):
-  data/curriculum/g9-cyber-mastery-480.seed.v2.json    the plan's skeleton (manifest format 1.1.0)
-  data/curriculum/g9-cyber-mastery-480.draft.v2.json   the enriched manifest, provenance PROPOSED_SEED
-  data/curriculum/g9-cyber-mastery-480.sheets.v2.json  the lesson sheets (schemas/curriculum/lesson-sheets.schema.json)
-  data/curriculum/g9-cyber-mastery-480.keys.v2.json    the answer keys, instructor material (schemas/curriculum/answer-keys.schema.json)
+  data/curriculum/cz-cyber-mastery-480.seed.v2.json    the plan's skeleton (manifest format 1.1.0)
+  data/curriculum/cz-cyber-mastery-480.draft.v2.json   the enriched manifest, provenance PROPOSED_SEED
+  data/curriculum/cz-cyber-mastery-480.sheets.v2.json  the lesson sheets (schemas/curriculum/lesson-sheets.schema.json)
+  data/curriculum/cz-cyber-mastery-480.keys.v2.json    the answer keys, instructor material (schemas/curriculum/answer-keys.schema.json)
   data/curriculum/assessments-v2/<code>.json           one `assessment.define` payload per Friday
   docs/curriculum/v2/WEEKS/Wnn/QUIZZES/DAY_NN_QUIZ.md  the eight questions of a day, without keys
   docs/curriculum/v2/SCHEDULE_60_DAYS.md, CURRICULUM_MAP.md, RESOURCE_REGISTRY.md
@@ -60,10 +60,10 @@ PLAN_REL = f"{V2_REL}/MASTER_PLAN_V2.0.md"
 WEEKS_DIR = V2_DIR / "WEEKS"
 PACKS = REPO / "data" / "competency-packs"
 DATA = REPO / "data" / "curriculum"
-OUT_SEED = DATA / "g9-cyber-mastery-480.seed.v2.json"
-OUT_DRAFT = DATA / "g9-cyber-mastery-480.draft.v2.json"
-OUT_SHEETS = DATA / "g9-cyber-mastery-480.sheets.v2.json"
-OUT_KEYS = DATA / "g9-cyber-mastery-480.keys.v2.json"
+OUT_SEED = DATA / "cz-cyber-mastery-480.seed.v2.json"
+OUT_DRAFT = DATA / "cz-cyber-mastery-480.draft.v2.json"
+OUT_SHEETS = DATA / "cz-cyber-mastery-480.sheets.v2.json"
+OUT_KEYS = DATA / "cz-cyber-mastery-480.keys.v2.json"
 OUT_ASSESSMENTS = DATA / "assessments-v2"
 OUT_SCHEDULE = V2_DIR / "SCHEDULE_60_DAYS.md"
 OUT_MAP = V2_DIR / "CURRICULUM_MAP.md"
@@ -74,8 +74,8 @@ OUT_RECALL = V2_DIR / "ASSESSMENTS" / "SPACED_RECALL.md"
 SELF = "scripts/build_curriculum_v2.py"
 WRITE_HINT = f"python3 -I {SELF} --write"
 
-CURRICULUM_ID = "g9-cyber-mastery-480"
-CURRICULUM_NAME = "G9 Cybersecurity Mastery v2.0 (480 hours)"
+CURRICULUM_ID = "cz-cyber-mastery-480"
+CURRICULUM_NAME = "CZ-University Cybersecurity Mastery v2.0 (480 hours)"
 MANIFEST_SCHEMA_VERSION = "1.1.0"
 SEED_VERSION = "2.0.0-seed"
 DRAFT_VERSION = "2.0.0-draft1"
@@ -246,7 +246,7 @@ LAB_SECTIONS = [
 ASSESSMENT_KINDS = {"BLIND_PRACTICAL", "CAPSTONE"}
 
 # Characters that must never appear in a source file: the set scripts/build_curriculum.py defines as HIDDEN
-# (g9_domain::text::is_hidden without TAB and LF, the whitespace of a Markdown file).
+# (cz_domain::text::is_hidden without TAB and LF, the whitespace of a Markdown file).
 # scripts/tests/test_gates_build_curriculum_v2.py loads both scripts and fails if the two sets drift apart.
 HIDDEN = (
     {c for c in range(0x00, 0x20) if c not in (0x09, 0x0A)}  # C0 controls (Cc)
@@ -305,7 +305,7 @@ TICK_RE = re.compile("[\u2713\u2714\u2705\u2611\u2717\u2718\u274c\u274e\u2612]")
 # a key line of an instructor file ('- Marking: ...') in a learner file; a list marker is required (prose may say 'Why: ...')
 KEY_LINE_RE = re.compile(r"^\s*(?:>\s*)*(?:[-*+\u2022]|\d{1,3}[.)])\s+[*_`]*(?:marking|source|why|distractors?)[*_`]*\s*:", re.IGNORECASE)
 ANSWER_LABEL_MESSAGE = (
-    "a line of a learner file begins with 'Answer:', '- Answer:' or 'Correct answer' (or 'Ans:', 'Solution:', 'The answer is', 'Flag: g9{...}' "
+    "a line of a learner file begins with 'Answer:', '- Answer:' or 'Correct answer' (or 'Ans:', 'Solution:', 'The answer is', 'Flag: cz{...}' "
     "in any emphasis, numbering, bracket or quote form): answers live only under ANSWER_KEYS/"
 )
 KEY_LINE_MESSAGE = "a line of a learner file is a key line ('- Marking:', '- Source:', '- Why:', '- Distractors:'): key lines live only under ANSWER_KEYS/"
@@ -434,7 +434,7 @@ def decor_stripped(line: str) -> str:
 
 
 def answer_label(line: str, strict: bool = False) -> str | None:
-    """The answer label a line begins with ('Answer:', '**Answer**:', 'The answer is', 'Solution:', 'Flag: g9{...}' ...), or None.
+    """The answer label a line begins with ('Answer:', '**Answer**:', 'The answer is', 'Solution:', 'Flag: cz{...}' ...), or None.
     `strict` is for the lines of a question, where more is refused: 'Correct: B', 'Key: B', '(B)', 'B is correct', a '- Marking:' line."""
     s = decor_stripped(line)
     low = s.lower()
@@ -535,7 +535,7 @@ def sensitive_hits(text: str, ipv4: bool = True) -> list[tuple[int, str]]:
     for m in EMAIL_RE.finditer(text):
         domain = m.group(2).lower()
         if m.group(1).lower() != "git" and domain not in EMAIL_OK_DOMAINS and not domain.endswith(EMAIL_OK_SUFFIXES):
-            add(m.start(), f"an e-mail address at {domain}: personal data stays out of the courseware (write student@corp.g9.test or an example.com address)")
+            add(m.start(), f"an e-mail address at {domain}: personal data stays out of the courseware (write student@corp.cz.test or an example.com address)")
     if ipv4:
         for m in IPV4_RE.finditer(text):
             octets = tuple(int(x) for x in m.groups()[:4])
@@ -1164,7 +1164,7 @@ def check_day(n: int, plan_day: dict, info: dict[str, dict], registry_index: dic
     }
 
     # title
-    title_form = f"# G9 {wname} / DAY_{n:02d} — "
+    title_form = f"# CZ-University {wname} / DAY_{n:02d} — "
     first = lines[0].text if lines else ""
     if not first.startswith(title_form) or not first[len(title_form) :].strip():
         problems.add(f"{where}:1", f"line 1 must be '{title_form}<topic>'")
@@ -1454,7 +1454,7 @@ def check_day_key(n: int, registry_index: dict[str, dict], problems: Problems) -
         return None
     lines, unclosed = scan(text)
     check_structure(lines, unclosed, where, problems)
-    title = f"# Instructor key — G9 {wname} / DAY_{n:02d}"
+    title = f"# Instructor key — CZ-University {wname} / DAY_{n:02d}"
     if not lines or lines[0].text != title:
         problems.add(f"{where}:1", f"line 1 must be '{title}'")
     preamble, sections = split_sections(lines[1:], 2)
@@ -1514,7 +1514,7 @@ def check_assessment(w: int, info: dict[str, dict], problems: Problems) -> dict 
     code = exam_code(w)
     kind = "CAPSTONE" if w == 12 else "BLIND_PRACTICAL"
     exam: dict = {"where": where, "week": w, "text": text, "code": code, "kind": kind, "competency_id": "", "difficulty": 0, "title": "", "task_statement": "", "questions": []}
-    title = f"# G9 {wname} — Friday assessment (day {5 * w:02d})"
+    title = f"# CZ-University {wname} — Friday assessment (day {5 * w:02d})"
     if not lines or lines[0].text != title:
         problems.add(f"{where}:1", f"line 1 must be '{title}'")
     preamble, sections = split_sections(lines[1:], 2)
@@ -1699,7 +1699,7 @@ def check_week_guide(w: int, plan_week: dict, problems: Problems) -> dict:
         return out
     lines, unclosed = scan(text)
     check_structure(lines, unclosed, where, problems)
-    title = f"# G9 {wname} — {plan_week['title']}"
+    title = f"# CZ-University {wname} — {plan_week['title']}"
     if not lines or lines[0].text != title:
         problems.add(f"{where}:1", f"line 1 must be '{title}' (the week title of the plan)")
     preamble, sections = split_sections(lines[1:], 2)
@@ -2301,7 +2301,7 @@ def quiz_markdown(day: dict) -> str:
     lines = [
         generated_line(f"`{V2_REL}/WEEKS/{wname}/DAY_{n:02d}.md`"),
         "",
-        f"# G9 {wname} / DAY_{n:02d} — Quiz: {day['topic']}",
+        f"# CZ-University {wname} / DAY_{n:02d} — Quiz: {day['topic']}",
         "",
         f"Day {day_id(n)}, {day_date(n).isoformat()} ({WEEKDAYS[(n - 1) % 5]}). Five recall questions, closed book, and three applied questions. Write every answer before a key is opened; the keys are not part of this file.",
         "",
@@ -2319,7 +2319,7 @@ def schedule_markdown(plan: list[dict], weeks: list[dict]) -> str:
     lines = [
         generated_line(f"section 5 of `{PLAN_REL}` and the day guides under `{V2_REL}/WEEKS/`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: schedule of the 60 days",
+        "# CZ-University Cybersecurity Mastery v2.0: schedule of the 60 days",
         "",
         "The dates are the plan's original planning dates (week 1 starts on Monday 2026-11-16, five days a week); they are not evidence of completion. "
         "Every day is 480 minutes: R active recall 30, A 120, B 120, C 150, D 60. Friday is the assessment day. "
@@ -2349,7 +2349,7 @@ def map_markdown(plan: list[dict], weeks: list[dict], info: dict[str, dict]) -> 
     lines = [
         generated_line(f"the day guides and assessments under `{V2_REL}/WEEKS/` and the competency packs under `data/competency-packs/`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: curriculum map",
+        "# CZ-University Cybersecurity Mastery v2.0: curriculum map",
         "",
         f"Manifest `{CURRICULUM_ID}` version `{DRAFT_VERSION}`, provenance `PROPOSED_SEED`: nothing here is approved.",
         "",
@@ -2388,7 +2388,7 @@ def registry_markdown(weeks: list[dict]) -> str:
     lines = [
         generated_line(f"the weekly registries `{V2_REL}/WEEKS/Wnn/RESOURCES.json`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: resource registry",
+        "# CZ-University Cybersecurity Mastery v2.0: resource registry",
         "",
         "Every lab and reference a day guide may cite. The verification label says how an entry was checked: SEARCH_CHECKED means a search result on the provider's own domain on the date shown, "
         "not a page that was opened and read; ASSUMED and UNVERIFIED say so. Access tiers and prices change: check the provider's page before relying on one.",
@@ -2429,7 +2429,7 @@ def bank_markdown(weeks: list[dict]) -> str:
     lines = [
         generated_line(f"the day guides and `ASSESSMENT.md` files under `{V2_REL}/WEEKS/`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: question bank",
+        "# CZ-University Cybersecurity Mastery v2.0: question bank",
         "",
         "Every question of the course, by week and day, without keys. The keys are instructor material and live in a separate file.",
         "",
@@ -2455,7 +2455,7 @@ def answers_markdown(weeks: list[dict]) -> str:
     lines = [
         generated_line(f"the key files `{V2_REL}/WEEKS/Wnn/ANSWER_KEYS/`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: answer key (instructor)",
+        "# CZ-University Cybersecurity Mastery v2.0: answer key (instructor)",
         "",
         KEY_NOTICE + " Every key of the daily quizzes and the Friday knowledge exams. The reference observations of the labs, the fourth hints, the practical fixture maps and the scoring are in the key files of each week.",
         "",
@@ -2480,7 +2480,7 @@ def recall_markdown(weeks: list[dict], queues: dict[int, list[dict]], after: lis
     lines = [
         generated_line(f"the '## Spaced recall' sections of the day guides under `{V2_REL}/WEEKS/`"),
         "",
-        "# G9 Cybersecurity Mastery v2.0: spaced recall",
+        "# CZ-University Cybersecurity Mastery v2.0: spaced recall",
         "",
         "Each day tags its five recall questions with the offsets 1, 1, 3, 7 and 14 days. A question is placed in the recall block of the first training day on or after its day's date plus the offset "
         "(calendar days; the calendar is the plan's, week 1 starting on Monday 2026-11-16). A question that falls after day 60 is listed as post-course review. "

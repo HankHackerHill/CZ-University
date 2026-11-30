@@ -1,6 +1,6 @@
 //! Reading query plans for the PERF-3 gate (`tests/query_plans.rs`) and the
-//! static SQL inventory of `g9-storage` for its coverage report. String work
-//! over what `g9_storage::diagnostics::explain_query_plan` returns; the only
+//! static SQL inventory of `cz-storage` for its coverage report. String work
+//! over what `cz_storage::diagnostics::explain_query_plan` returns; the only
 //! SQL run here is that function, called by [`plan_all`].
 //!
 //! A plan step is a finding when it reads a whole table:
@@ -20,8 +20,8 @@
 //! A step names a table by its alias when the statement gives one;
 //! [`table_refs`] maps aliases back to tables.
 
-use g9_domain::G9Error;
-use g9_storage::{diagnostics, Database};
+use cz_domain::CZError;
+use cz_storage::{diagnostics, Database};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -54,7 +54,7 @@ pub fn normalize(sql: &str) -> String {
 
 /// Whether `sql` is one query or data change (the statements
 /// [`diagnostics::explain_query_plan`] accepts).
-pub use g9_storage::diagnostics::is_plannable;
+pub use cz_storage::diagnostics::is_plannable;
 
 fn tokens(sql: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -425,7 +425,7 @@ pub const ANY_TABLE: &str = "*";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
     /// `SELECT * FROM <table> WHERE <clause> ORDER BY rowid`, `<clause>` built
-    /// only from the filter forms of `g9_storage::export` (`filter`): `1 = 1`;
+    /// only from the filter forms of `cz_storage::export` (`filter`): `1 = 1`;
     /// `data_domain IN ('…', …) AND classification IN ('…', …)`;
     /// `<column> IN (SELECT <key> FROM <parent> WHERE <clause>)`; each
     /// optionally followed by ` AND erased = 0`; then any number of
@@ -433,7 +433,7 @@ pub enum Shape {
     /// <clause>))` and ` AND <column> IS NULL`.
     ExportSelect,
     /// `SELECT COUNT(*) FROM "<table>"`, one quoted plain identifier and
-    /// nothing else (`g9_storage::migrations::table_counts`).
+    /// nothing else (`cz_storage::migrations::table_counts`).
     QuotedTableCount,
 }
 
@@ -515,7 +515,7 @@ fn export_select(sql: &str) -> bool {
 }
 
 /// One export filter (see [`Shape::ExportSelect`]); `depth` bounds the
-/// parent chain as `g9_storage::export` does.
+/// parent chain as `cz_storage::export` does.
 fn export_clause(s: &mut &str, depth: usize) -> bool {
     if depth > 8 {
         return false;
@@ -628,7 +628,7 @@ pub struct StatementPlan {
 pub fn plan_all(
     db: &Database,
     statements: &BTreeMap<String, u64>,
-) -> Result<Vec<StatementPlan>, G9Error> {
+) -> Result<Vec<StatementPlan>, CZError> {
     let mut out = Vec::new();
     for (sql, runs) in statements {
         if !is_plannable(sql) {
@@ -1083,7 +1083,7 @@ mod tests {
             shape: Some(Shape::ExportSelect),
         };
         assert!(a.is_template());
-        // Statements `g9_storage::export::collect` builds.
+        // Statements `cz_storage::export::collect` builds.
         for sql in [
             "SELECT * FROM audit_metadata WHERE 1 = 1 ORDER BY rowid",
             "SELECT * FROM notes WHERE data_domain IN ('LEARNING', 'SECURITY_SENSITIVE') AND classification IN ('PUBLIC', 'INTERNAL') AND erased = 0 ORDER BY rowid",
@@ -1252,7 +1252,7 @@ mod tests { const T: &str = "DELETE FROM notes"; }
     fn a_test_hook_before_the_module_does_not_hide_the_sql_after_it() {
         // An indented `#[cfg(test)]` (a hook call inside a function) and a
         // top-level `#[cfg(test)]` item that is not a module must not end the
-        // scan: g9-storage's migrations.rs and restore.rs have both, above
+        // scan: cz-storage's migrations.rs and restore.rs have both, above
         // production SQL.
         let source = "fn a() {\n    #[cfg(test)]\n    hook();\n    q(\"SELECT 1 FROM t\");\n}\n#[cfg(test)]\nfn hook() {}\nfn b() { q(\"SELECT 2 FROM u\"); }\n#[cfg(test)]\n#[allow(clippy::unwrap_used)]\n\nmod tests { const T: &str = \"DELETE FROM t\"; }\n";
         let sqls: Vec<String> = sql_literals(source).into_iter().map(|l| l.sql).collect();

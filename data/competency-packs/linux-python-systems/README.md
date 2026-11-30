@@ -31,7 +31,7 @@ Host telemetry: auth/syslog/journald, process and file auditing (auditd), packag
 
 ## Safety boundaries
 
-- Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation
+- Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation
 - Preserve logs and baselines before changing state
 - No credentials in notes or fixtures
 

@@ -3,7 +3,7 @@
 
 Runs (from the repository root):
   * cargo test --all-targets            (default workspace members)
-  * cargo test -p g9-retention --features fsrs
+  * cargo test -p cz-retention --features fsrs
   * cargo fmt --all --check / cargo clippy --all-targets -- -D warnings
   * npm run typecheck / lint / vitest (JSON reporter) / build   in apps/desktop
   * the four content validators in scripts/
@@ -33,8 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Reuse an existing build directory instead of compiling the workspace twice:
-#   G9_EVIDENCE_TARGET=/abs/path/to/target-dir python3 -I scripts/collect_gate_evidence.py ...
-TARGET = Path(os.environ["G9_EVIDENCE_TARGET"]) if os.environ.get("G9_EVIDENCE_TARGET") else ROOT / "target" / "evidence"
+#   CZ_EVIDENCE_TARGET=/abs/path/to/target-dir python3 -I scripts/collect_gate_evidence.py ...
+TARGET = Path(os.environ["CZ_EVIDENCE_TARGET"]) if os.environ.get("CZ_EVIDENCE_TARGET") else ROOT / "target" / "evidence"
 TEST_LINE = re.compile(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b")
 RUNNING = re.compile(r"^\s*Running (?:unittests )?(\S+) \(.*?deps/([A-Za-z0-9_]+)-[0-9a-f]+\)")
 GATE = re.compile(r"(?:^|(?<=[^a-z0-9]))(a(?:0[1-9]|1[0-2])|b0[1-6]|st(?:0[1-9]|1[0-2]))(?=_)", re.IGNORECASE)
@@ -122,9 +122,9 @@ def main(argv: list[str]) -> int:
     checks[-1]["summary"] = summary_line(out, r"^(warning|error)") or "clean"
     code, out = check("cargo test (default members)", ["cargo", "test", "--all-targets", "--no-fail-fast"])
     tests += parse_cargo(out)
-    code, out = check("cargo test g9-retention --features fsrs", ["cargo", "test", "-p", "g9-retention", "--features", "fsrs", "--no-fail-fast"])
+    code, out = check("cargo test cz-retention --features fsrs", ["cargo", "test", "-p", "cz-retention", "--features", "fsrs", "--no-fail-fast"])
     tests += [dict(t, binary=t["binary"] + "[fsrs]") for t in parse_cargo(out)]
-    code, out = check("cargo check g9-mentor-desktop (Tauri shell)", ["cargo", "check", "-p", "g9-mentor-desktop"])
+    code, out = check("cargo check cz-mentor-desktop (Tauri shell)", ["cargo", "check", "-p", "cz-mentor-desktop"])
     checks[-1]["summary"] = "ok" if code == 0 else (summary_line(out, r"(webkit2gtk|gtk|pkg-config|error)") or "failed")[:300]
 
     if not args.skip_npm:
@@ -139,7 +139,7 @@ def main(argv: list[str]) -> int:
         checks[-1]["summary"] = summary_line(out, r"vulnerabilit") or "no vulnerabilities"
 
     for name, cmd in [
-        ("curriculum seed (A01 static)", ["python3", "-I", "scripts/check_curriculum_seed.py", "data/curriculum/g9-ct9-480.seed.v0.json"]),
+        ("curriculum seed (A01 static)", ["python3", "-I", "scripts/check_curriculum_seed.py", "data/curriculum/cz-ct9-480.seed.v0.json"]),
         ("skill packages (37)", ["python3", "-I", "scripts/check_skill_packages.py", ".agents/skills", "--expect-count", "37"]),
         ("competency packs (8)", ["python3", "-I", "scripts/check_competency_packs.py", "data/competency-packs", "--expect-count", "8"]),
         ("JSON schemas", ["python3", "-I", "scripts/check_schemas.py", "schemas", ".agents/skills"]),

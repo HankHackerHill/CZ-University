@@ -53,7 +53,7 @@ export function LessonSheetPanel({
   if (lookup.kind === 'missing') {
     return (
       <Panel title={title}>
-        <NoData title="No lesson sheet for this day" reason={`The lesson sheets that ship with the application belong to the G9/CT9 curriculum and have no sheet for ${day.day_id ?? 'this day'}.`} />
+        <NoData title="No lesson sheet for this day" reason={`The lesson sheets that ship with the application belong to the CZ-University/CT9 curriculum and have no sheet for ${day.day_id ?? 'this day'}.`} />
       </Panel>
     );
   }

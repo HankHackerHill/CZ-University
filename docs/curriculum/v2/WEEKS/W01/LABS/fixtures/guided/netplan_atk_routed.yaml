@@ -1,4 +1,4 @@
-# G9-ATK-01 static addressing, RED zone, behind G9-RTR-01 (stack B). Synthetic lab file.
+# CZ-ATK-01 static addressing, RED zone, behind CZ-RTR-01 (stack B). Synthetic lab file.
 # No default route: only the two zone prefixes the exercise may address, so that the router decides.
 network:
   version: 2

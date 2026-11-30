@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/curriculum.set_program_start.request",
+  "$id": "https://cz.local/schemas/ipc/curriculum.set_program_start.request",
   "title": "curriculum.set_program_start request (v1.0)",
   "description": "Request payload for `curriculum.set_program_start`: the Monday of week 1 and the time of day a planned day starts.",
   "type": "object",

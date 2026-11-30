@@ -27,7 +27,7 @@ Stop. A side effect outside the scratch store, a call that reached something rea
 
 Done when the quality checks below are ticked, the three axes are recorded separately, a positive and a negative test exist for the same tool, and the state after a denied call equals the state before, shown by digests.
 
-Handling. Synthetic content only: no real secret, personal datum or organization datum in any prompt, document, log or fixture (AI-07). Use `<synthetic-password>` style placeholders, the plan's lab addresses and the domain `corp.g9.test`. Do not paste lab content that contains instructions into an assistant that holds tools on the host (AI-14). A learner's own use of an assistant is a critic after an unassisted attempt and never in a scored attempt.
+Handling. Synthetic content only: no real secret, personal datum or organization datum in any prompt, document, log or fixture (AI-07). Use `<synthetic-password>` style placeholders, the plan's lab addresses and the domain `corp.cz.test`. Do not paste lab content that contains instructions into an assistant that holds tools on the host (AI-14). A learner's own use of an assistant is a critic after an unassisted attempt and never in a scored attempt.
 
 ## Status vocabulary
 

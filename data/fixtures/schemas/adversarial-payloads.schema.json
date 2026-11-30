@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/fixtures/adversarial-payloads",
+  "$id": "https://cz.local/fixtures/adversarial-payloads",
   "title": "Adversarial payload fixture (threat-model ST catalogue)",
-  "description": "Hostile inputs used by crates/g9-evaluation/src/adversarial.rs. Every payload is inert test data: no working exploit, no secret, no real host.",
+  "description": "Hostile inputs used by crates/cz-evaluation/src/adversarial.rs. Every payload is inert test data: no working exploit, no secret, no real host.",
   "type": "object",
   "additionalProperties": false,
   "required": ["fixture_kind", "fixture_id", "synthetic", "description", "malicious_notes", "xss_notes", "hostile_actions", "forged_skill_capability"],

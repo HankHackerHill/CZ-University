@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "register_id": "g9-reference-sources-v0",
+  "register_id": "cz-reference-sources-v0",
   "status": "PROPOSED_UNVERIFIED",
   "generated_on": "2026-11-08",
   "verification_note": "Candidate list only. No page was fetched by a person or an agent with network access: the build sandbox blocks these hosts (every fetch failed with ENOTFOUND). Entries marked PARTIAL rest on search-result snippets; entries marked UNVERIFIED rest on prior knowledge. License and terms statements are expectations, not confirmed text. No entry is approved for ingestion, the application has no ingestion path (Stage 12, policy denies Connect), and several entries are link-only or must never be ingested (see caveats). To verify: run scripts/verify_source_register.py on a networked host with --approve-network, read each license page, then raise verification only with evidence.",

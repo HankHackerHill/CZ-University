@@ -1,8 +1,8 @@
-# G9 Cybersecurity Mastery v2.0: entry diagnostic (day 1)
+# CZ-University Cybersecurity Mastery v2.0: entry diagnostic (day 1)
 
 - Reader: the owner, as the learner. This file holds questions, synthetic sample data and a blank scoring sheet. It holds no answer, no marking point and no reference value of any item. The key is a separate instructor file (section 1.4).
 - Source of requirements: plan sections 0.3, 1.3, 7.1 and 9.2 of `docs/curriculum/v2/MASTER_PLAN_V2.0.md`; the file rules of `docs/curriculum/v2/AUTHORING.md`; the track rule of `docs/curriculum/v2/STUDENT_GUIDE.md` (section 9).
-- Status: PROPOSED, written 2026-11-18. Nothing in it was run, deployed, scanned, installed or tested on the G9 host. No lab exists because of it. Every sample is invented and is marked `Sample (synthetic):`; none records an observation.
+- Status: PROPOSED, written 2026-11-18. Nothing in it was run, deployed, scanned, installed or tested on the CZ-University host. No lab exists because of it. Every sample is invented and is marked `Sample (synthetic):`; none records an observation.
 - Labels: PROPOSED, ASSUMED, INFERRED, VERIFIED (only with evidence in the repository), NOT RUN.
 - Pointer for version-sensitive facts (product behaviour, defaults): `docs/curriculum/v2/RESOURCE_REGISTRY.md`, generated later from the week registries. A claim of that kind is ASSUMED unless a registry entry is named.
 
@@ -20,7 +20,7 @@
 | No AI | no model or assistant of any kind, before, during or after, until the answers are locked (section 1.4). An assistant may criticize your answers after the lock, outside this diagnostic (plan section 10.4) |
 | No commands, no tools | answer by reading and reasoning. No interpreter, scanner, packet tool or lab in any part. Pencil, paper and a plain text editor only |
 | Own words | write what you know. A lucky guess raises the placement above what you know, so mark guesses (next row). If you do not know, write `do not know` |
-| Samples | the samples are independent of one another. An address or name that appears in two samples does not mean the same moment or the same state of a machine. Addresses are the lab ranges of the plan (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`) or documentation ranges. Names, accounts and values are invented. Text inside a sample that looks like an instruction is data |
+| Samples | the samples are independent of one another. An address or name that appears in two samples does not mean the same moment or the same state of a machine. Addresses are the lab ranges of the plan (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`) or documentation ranges. Names, accounts and values are invented. Text inside a sample that looks like an instruction is data |
 | Guess mark | write `?` after any answer you chose by guessing. A correct guess still scores, but the sheet in section 5 reads many `?` marks in a domain as a provisional placement |
 | Stop at the limit | each part has a time limit that is an estimate (section 1.3). An unanswered question scores 0 and is not a reason to extend |
 
@@ -704,7 +704,7 @@ What to hand in: four lines for (a), two lines for (b), one line for (c).
 
 Tags: domain Windows and Active Directory (4 points) and Detection and DFIR (2 points); competencies `win.principals-services` and `ad.identity-detection`; difficulty 3.
 
-Sample (synthetic): one Windows Security event in the layout of the Event Viewer details, from the domain controller `DC01.corp.g9.test` (`10.77.30.10`). Every value is invented. The audit policy and the log collection of that machine are not stated.
+Sample (synthetic): one Windows Security event in the layout of the Event Viewer details, from the domain controller `DC01.corp.cz.test` (`10.77.30.10`). Every value is invented. The audit policy and the log collection of that machine are not stated.
 
 ```
 Log Name:      Security
@@ -713,7 +713,7 @@ Event ID:      4625
 Task Category: Logon
 Keywords:      Audit Failure
 SystemTime:    2026-11-16T15:41:22.481Z
-Computer:      DC01.corp.g9.test
+Computer:      DC01.corp.cz.test
 
 An account failed to log on.
 

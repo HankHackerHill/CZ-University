@@ -5,7 +5,7 @@ Validates one or more manifest files against schemas/curriculum/manifest.schema.
 (JSON Schema draft 2020-12) and then recomputes every importer proof obligation
 (handoff section 8 "Structural contract", Appendix A "Importer proof obligations",
 corrections C01/C02) independently of the schema, using the same error codes and
-JSON-pointer paths as crates/g9-curriculum/src/validate.rs:
+JSON-pointer paths as crates/cz-curriculum/src/validate.rs:
 
   weeks = 12, days = 72, primary objectives = 216, weekday 420 / Saturday 300,
   2,400 min/week, 28,800 min total, Sunday absent, day ids D01..D72 in order
@@ -17,11 +17,11 @@ JSON-pointer paths as crates/g9-curriculum/src/validate.rs:
   complete reconciliation block is present.
 
 It also prints the canonical checksum (SHA-256 over key-sorted compact JSON,
-the same construction as g9_domain::hashing::sha256_json) so the value can be
-compared with g9_curriculum::manifest_checksum.
+the same construction as cz_domain::hashing::sha256_json) so the value can be
+compared with cz_curriculum::manifest_checksum.
 
 Usage:
-    python3 -I scripts/check_curriculum_seed.py data/curriculum/g9-ct9-480.seed.v0.json
+    python3 -I scripts/check_curriculum_seed.py data/curriculum/cz-ct9-480.seed.v0.json
     python3 -I scripts/check_curriculum_seed.py <manifest.json>... [--schema PATH] [--json]
 
 Exit codes: 0 every manifest valid (warnings allowed); 1 any schema error,
@@ -47,7 +47,7 @@ except ImportError:  # pragma: no cover
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SCHEMA = REPO_ROOT / "schemas" / "curriculum" / "manifest.schema.json"
 
-# ---- g9_domain::CURRICULUM_INVARIANTS -------------------------------------
+# ---- cz_domain::CURRICULUM_INVARIANTS -------------------------------------
 INV = {
     "weeks": 12,
     "days_per_week": 6,
@@ -77,7 +77,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 SCHEMA_VERSION_RE = re.compile(r"^([0-9]+)\.([0-9]+)\.([0-9]+)$")
 
-# ---- codes (must stay identical to g9_curriculum::validate::codes) ---------
+# ---- codes (must stay identical to cz_curriculum::validate::codes) ---------
 C = {
     "SCHEMA_VERSION_UNSUPPORTED": "manifest.schema_version.unsupported",
     "CURRICULUM_ID_INVALID": "manifest.curriculum_id.invalid",
@@ -225,7 +225,7 @@ def recompute(m: Any, r: Report) -> None:
             check_day(day, wi, di, dpath, prev_dow, seen_day, seen_obj, seen_text, counts, r)
             prev_dow = day.get("day_of_week")
     r.counts = counts
-    # Arithmetic invariants (g9_domain::CurriculumCounts::violations) ----
+    # Arithmetic invariants (cz_domain::CurriculumCounts::violations) ----
     for code, expected, actual in (
         ("curriculum.weeks", INV["weeks"], counts["weeks"]),
         ("curriculum.days", INV["total_days"], counts["days"]),

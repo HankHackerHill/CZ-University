@@ -3,13 +3,13 @@
  * webview's wall clock, so every screen agrees with the backend and tests stay deterministic.
  */
 import type { SystemStatus } from '../../ipc/operations';
-import type { G9Error, IanaZone, UtcMillis } from '../../ipc/types';
+import type { CZError, IanaZone, UtcMillis } from '../../ipc/types';
 import { civilDateOf, formatIsoDate, type CivilDate } from '../../lib/civil-time';
 import { useCommand } from './useCommand';
 
 export interface Today {
   status: SystemStatus | null;
-  error: G9Error | null;
+  error: CZError | null;
   loading: boolean;
   now: UtcMillis | null;
   zone: IanaZone;

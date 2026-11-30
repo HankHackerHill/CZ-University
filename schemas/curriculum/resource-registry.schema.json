@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/curriculum/resource-registry",
+  "$id": "https://cz.local/schemas/curriculum/resource-registry",
   "title": "Weekly resource registry of the v2.0 curriculum (RESOURCES.json)",
   "description": "The labs and references one week of docs/curriculum/v2/WEEKS/Wnn/ may cite: address, provider, access tier, how each entry was verified and when. A day guide cites an entry by its id. Verified by search result only (the authoring session could not open pages), so the strongest verification label is SEARCH_CHECKED. Rules the schema cannot express are enforced by scripts/build_curriculum_v2.py: the file's week equals its folder, every id starts with 'w' and the week number of the file and is unique across all registries, a fallback written as an id names an entry that exists, no hidden or control character in any text.",
   "type": "object",

@@ -19,14 +19,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "check_data_inventory.py"
-MIGRATIONS = REPO / "crates" / "g9-storage" / "src" / "migrations"
+MIGRATIONS = REPO / "crates" / "cz-storage" / "src" / "migrations"
 DOC = REPO / "docs" / "data-model.md"
 COLUMNS = 9
 
 
 class DataInventoryGate(unittest.TestCase):
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(prefix="g9-inventory-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="cz-inventory-")
         self.tmp = Path(self._tmp.name)
         self.migrations = self.tmp / "migrations"
         self.migrations.mkdir()
@@ -133,7 +133,7 @@ class DataInventoryGate(unittest.TestCase):
 
     def test_root_option_finds_both_inputs(self) -> None:
         root = self.tmp / "root"
-        shutil.copytree(self.migrations, root / "crates" / "g9-storage" / "src" / "migrations")
+        shutil.copytree(self.migrations, root / "crates" / "cz-storage" / "src" / "migrations")
         (root / "docs").mkdir()
         shutil.copyfile(self.doc, root / "docs" / "data-model.md")
         code, out = self.run_gate("--root", str(root))

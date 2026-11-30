@@ -5,7 +5,7 @@ docs/release/path-to-10.md section 5.15).
 
 Inputs
     the migrations: every *.sql file of a directory, applied in file-name order
-        (default: <root>/crates/g9-storage/src/migrations)
+        (default: <root>/crates/cz-storage/src/migrations)
     the inventory: the first Markdown table of the section "## Data inventory" of a document
         (default: <root>/docs/data-model.md)
 
@@ -298,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--migrations", type=Path, default=None, help="directory of *.sql migrations")
     parser.add_argument("--doc", type=Path, default=None, help="document holding '## Data inventory'")
     args = parser.parse_args(argv)
-    migrations = args.migrations or args.root / "crates" / "g9-storage" / "src" / "migrations"
+    migrations = args.migrations or args.root / "crates" / "cz-storage" / "src" / "migrations"
     doc = args.doc or args.root / "docs" / "data-model.md"
     if not migrations.is_dir() or not any(migrations.glob("*.sql")):
         print(f"data inventory: ERROR no *.sql migrations in {migrations}", file=sys.stderr)

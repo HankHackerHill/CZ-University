@@ -22,7 +22,7 @@ Done when all five hold:
 
 Where it is kept. The record is your own file: in the Learning Journal or a private folder, never in the course source. While an assessment attempt is open, keep your notes in a private file and attach them when you submit (`docs/curriculum/v2/STUDENT_GUIDE.md` section 10).
 
-What never goes in. Real credentials, real hosts, real people or organizations; flags, step orders, payload sequences or screenshots of an active third-party machine, challenge or room; text copied from a vendor course. Use synthetic credentials such as `<synthetic-password>` and the lab addresses of the plan only (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`).
+What never goes in. Real credentials, real hosts, real people or organizations; flags, step orders, payload sequences or screenshots of an active third-party machine, challenge or room; text copied from a vendor course. Use synthetic credentials such as `<synthetic-password>` and the lab addresses of the plan only (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`).
 
 ## Status vocabulary
 
@@ -46,7 +46,7 @@ The field names below are the plan's, in the plan's order. Keep them unchanged.
 |---|---|
 | Lab ID / Title | the day id and block with the exercise name, and one title that says what was tested, not what was found |
 | Date | the date with its zone (the plan's local zone is America/Chicago), and the original calendar date if the day was shifted |
-| Module and approved target | the registry id of the module or exercise, and the target id exactly as in the scope line (`G9-TGT-01`, `HOSTED:<provider>:<slug>`, `DATA:<set>`); "approved" means a signed scope line existed before the first action |
+| Module and approved target | the registry id of the module or exercise, and the target id exactly as in the scope line (`CZ-TGT-01`, `HOSTED:<provider>:<slug>`, `DATA:<set>`); "approved" means a signed scope line existed before the first action |
 | Status | one word from the vocabulary above, written last |
 | Authorized scope and exclusions | the scope line copied whole: target ids, addresses, source, window, allowed technique classes, exclusions, stop codes, RoE id, date the platform terms were read; plus the stop rule in your words |
 | OS, version, and network conditions | versions as read from the system (the command and its output, not memory), the guest and baseline ids, the adapters and routes as they were, and whether the isolation tests are current; write NOT RUN for any that were not, because a switch name proves no isolation |

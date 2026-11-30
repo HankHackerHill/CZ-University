@@ -8,7 +8,7 @@ The handoff's envelope lacked a success shape, correlation id and typed error de
 
 ## Decision
 
-`CommandMeta` (request_id, operation, resource, expected_revision, idempotency_key, scope, payload_schema_version, approval_id, trace_id, issued_at) — the backend sets the actor from the session, never from the payload. `CommandOutcome<T>` returns `revision`, `audit_ref`, `replayed`. `G9Error` has exactly 13 categories with machine codes and secret-free details (`STALE_REVISION` carries expected/actual; `APPROVAL_REQUIRED` carries `approval_id`). Idempotency outcomes are persisted so a crash between commit and reply is replayable.
+`CommandMeta` (request_id, operation, resource, expected_revision, idempotency_key, scope, payload_schema_version, approval_id, trace_id, issued_at) — the backend sets the actor from the session, never from the payload. `CommandOutcome<T>` returns `revision`, `audit_ref`, `replayed`. `CZError` has exactly 13 categories with machine codes and secret-free details (`STALE_REVISION` carries expected/actual; `APPROVAL_REQUIRED` carries `approval_id`). Idempotency outcomes are persisted so a crash between commit and reply is replayable.
 
 ## Alternatives considered
 
@@ -20,4 +20,4 @@ Stable UI contracts; schema-checked at both ends (gate A11, R-005).
 
 ## Verification
 
-`error_serializes_without_backtrace_or_secret_fields`, `categories_are_exactly_thirteen_and_closed`, pipeline tests in `g9-app`.
+`error_serializes_without_backtrace_or_secret_fields`, `categories_are_exactly_thirteen_and_closed`, pipeline tests in `cz-app`.

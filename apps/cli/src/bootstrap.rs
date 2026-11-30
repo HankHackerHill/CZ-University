@@ -1,20 +1,20 @@
 //! Context construction, mirroring `apps/desktop/src-tauri/src/lib.rs`
 //! (`DataLayout`, `open_context`): data layout `0700`/`0600`, binding key from
-//! `<data>/binding.key` through [`g9_app::keyfile`], `Database::open` of
-//! `<data>/g9.sqlite`, backup/scratch directories inside approved roots, the
+//! `<data>/binding.key` through [`cz_app::keyfile`], `Database::open` of
+//! `<data>/cz.sqlite`, backup/scratch directories inside approved roots, the
 //! skill registry when a skills directory exists, the backend-assigned operator
-//! and `AppContext::builder(..).open()` (which runs `g9_app::recovery`).
+//! and `AppContext::builder(..).open()` (which runs `cz_app::recovery`).
 //!
 //! The inference runtime is the builder default (`NullRuntime`): the CLI never
 //! configures a model, so `system.status` reports `model.available = false`.
 
 use crate::clock::SimClock;
 use crate::output::CliError;
-use g9_app::{keyfile, AppConfig, AppContext, Transport};
-use g9_curriculum::CivilDate;
-use g9_domain::{ActorId, G9Error, IanaZone};
-use g9_skills::Registry;
-use g9_storage::Database;
+use cz_app::{keyfile, AppConfig, AppContext, Transport};
+use cz_curriculum::CivilDate;
+use cz_domain::{ActorId, CZError, IanaZone};
+use cz_skills::Registry;
+use cz_storage::Database;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -26,25 +26,25 @@ pub const OPERATOR_ID: &str = "local-operator";
 /// Application version recorded in migrations, backups and `system.status`.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Database file inside the data directory.
-pub const DATABASE_FILE: &str = "g9.sqlite";
+pub const DATABASE_FILE: &str = "cz.sqlite";
 /// Primary approved root (attachments).
 pub const ATTACHMENTS_DIR: &str = "attachments";
-/// Backup directory (inside an approved root, as `g9-app` requires).
+/// Backup directory (inside an approved root, as `cz-app` requires).
 pub const BACKUPS_DIR: &str = "backups";
 /// Restore-test and migration dry-run scratch directory.
 pub const SCRATCH_DIR: &str = "scratch";
 /// Where `export.request` writes exports (an approved root of its own).
 pub const EXPORTS_DIR: &str = "exports";
-/// Where `g9 restore` moves the replaced database and its sidecars (never deleted).
+/// Where `cz restore` moves the replaced database and its sidecars (never deleted).
 pub const QUARANTINE_DIR: &str = "quarantine";
-/// `<data>/logs`: the operations log (`g9_app::oplog`).
-pub const LOGS_DIR: &str = g9_app::oplog::LOG_DIR_NAME;
-/// Append-only, metadata-only log of `g9 restore` runs.
+/// `<data>/logs`: the operations log (`cz_app::oplog`).
+pub const LOGS_DIR: &str = cz_app::oplog::LOG_DIR_NAME;
+/// Append-only, metadata-only log of `cz restore` runs.
 pub const RESTORE_LOG_FILE: &str = "restore-log.jsonl";
 /// Default data directory name under `$XDG_DATA_HOME` / `~/.local/share`.
-pub const DEFAULT_DATA_DIR_NAME: &str = "g9-mentor";
+pub const DEFAULT_DATA_DIR_NAME: &str = "cz-mentor";
 
-/// `$XDG_DATA_HOME/g9-mentor`, else `~/.local/share/g9-mentor`.
+/// `$XDG_DATA_HOME/cz-mentor`, else `~/.local/share/cz-mentor`.
 pub fn default_data_dir() -> Result<PathBuf, CliError> {
     if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
         let base = PathBuf::from(xdg);
@@ -82,7 +82,7 @@ pub fn default_seed_manifest() -> PathBuf {
     repo_root()
         .join("data")
         .join("curriculum")
-        .join("g9-ct9-480.seed.v0.json")
+        .join("cz-ct9-480.seed.v0.json")
 }
 
 /// Resolve an IANA zone from host hints, in order: `TZ` (a name, `:name` or a
@@ -131,7 +131,7 @@ pub fn host_zone() -> Option<IanaZone> {
 pub struct DataLayout {
     /// `<data>` (mode `0700`).
     pub root: PathBuf,
-    /// `<data>/g9.sqlite` (created `0600`).
+    /// `<data>/cz.sqlite` (created `0600`).
     pub database: PathBuf,
     /// `<data>/attachments` (primary approved root).
     pub attachments: PathBuf,
@@ -147,7 +147,7 @@ pub struct DataLayout {
 
 impl DataLayout {
     /// Create the root if needed and build the layout over its canonical path
-    /// (`g9-app` requires absolute, normalized approved roots).
+    /// (`cz-app` requires absolute, normalized approved roots).
     pub fn prepare(requested: &Path) -> Result<Self, CliError> {
         let root = prepare_root(requested)?;
         let layout = Self {
@@ -234,7 +234,7 @@ pub struct BootOptions {
     /// `bridge_stdio` example (a stand-in for it in tests) set `true`.
     pub native_confirmation: bool,
     /// Also send the backend's diagnostic events of this process to the log of
-    /// this data directory (`g9_app::oplog::install_event_log`). The `g9`
+    /// this data directory (`cz_app::oplog::install_event_log`). The `cz`
     /// binary sets it; a library caller that opens several data directories
     /// in one process leaves it off (the first installed log would get them all).
     pub event_log: bool,
@@ -281,7 +281,7 @@ pub struct Booted {
     /// Zone in use.
     pub zone: IanaZone,
     /// The operations log, when it could be opened.
-    pub log: Option<std::sync::Arc<g9_app::oplog::OpLog>>,
+    pub log: Option<std::sync::Arc<cz_app::oplog::OpLog>>,
 }
 
 /// Open the backend exactly as the bridge does.
@@ -291,7 +291,7 @@ pub fn open(opts: &BootOptions) -> Result<Booted, CliError> {
 
 /// [`open`], with `before_context` run on the opened database before the
 /// context is built (and recovery runs). The performance tooling uses it to
-/// attach a statement capture (`g9_storage::diagnostics`) to the connection;
+/// attach a statement capture (`cz_storage::diagnostics`) to the connection;
 /// [`open`] passes a no-op.
 pub fn open_with(
     opts: &BootOptions,
@@ -302,13 +302,13 @@ pub fn open_with(
     // and handed to the context, which holds it for its lifetime. Taken after
     // `Database::open`, a second process starting on a fresh directory
     // migrated the file alongside the first (storage-core-8).
-    let data_lock = g9_app::lock::DataLock::acquire(&layout.database)?;
+    let data_lock = cz_app::lock::DataLock::acquire(&layout.database)?;
     let mut warnings = Vec::new();
     let provisioned = keyfile::provision(&layout.root, &layout.database, &mut keyfile::os_random)?;
     warnings.extend(provisioned.warnings);
     // The log never decides whether the backend opens: without it the
     // commands run and the warning says why there is no record.
-    let log = match g9_app::oplog::OpLog::open(&layout.logs) {
+    let log = match cz_app::oplog::OpLog::open(&layout.logs) {
         Ok(log) => Some(log),
         Err(e) => {
             warnings.push(keyfile::warning(&e.code, &e.message));
@@ -316,7 +316,7 @@ pub fn open_with(
         }
     };
     if let (true, Some(log)) = (opts.event_log, &log) {
-        g9_app::oplog::install_event_log(log.clone());
+        cz_app::oplog::install_event_log(log.clone());
     }
 
     let mut config = AppConfig::new(APP_VERSION)?;
@@ -348,7 +348,7 @@ pub fn open_with(
         layout.scratch.clone(),
         layout.exports.clone(),
     ];
-    // `g9_app::Transport` has a single variant; `system.status.transport`
+    // `cz_app::Transport` has a single variant; `system.status.transport`
     // therefore reads `tauri` from the CLI as well (reported in the testing guide).
     config.transport = Transport::Tauri;
     // A terminal surface: the operator types the approval command, so there is
@@ -357,10 +357,10 @@ pub fn open_with(
     config.native_confirmation = opts.native_confirmation;
 
     let open_options = match &opts.clock {
-        Some(clock) => g9_app::database_options(APP_VERSION).applied_at(clock.now()),
-        None => g9_app::database_options(APP_VERSION),
+        Some(clock) => cz_app::database_options(APP_VERSION).applied_at(clock.now()),
+        None => cz_app::database_options(APP_VERSION),
     };
-    let mut db = Database::open(&layout.database, open_options).map_err(G9Error::from)?;
+    let mut db = Database::open(&layout.database, open_options).map_err(CZError::from)?;
     before_context(&mut db)?;
     let operator = ActorId::parse(&opts.operator_id).map_err(|_| {
         CliError::Usage(format!(
@@ -435,7 +435,7 @@ fn load_skills(dir: Option<&Path>, warnings: &mut Vec<String>) -> (Option<Regist
             )
         }
         Err(error) => {
-            let error = G9Error::from(error);
+            let error = CZError::from(error);
             warnings.push(keyfile::warning(
                 "skills.registry_refused",
                 &format!(
@@ -612,7 +612,7 @@ mod tests {
         let mut opts = BootOptions::new(data);
         opts.skills_dir = None;
         opts.zone = Some(IanaZone::utc());
-        let held = g9_app::lock::DataLock::acquire(&layout.database).unwrap();
+        let held = cz_app::lock::DataLock::acquire(&layout.database).unwrap();
         let err = open(&opts).unwrap_err();
         assert!(
             matches!(&err, CliError::Backend(e) if e.code == "app.data_in_use"),

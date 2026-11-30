@@ -1,6 +1,6 @@
 # FSRS evaluation protocol (Stage 09 option gate)
 
-Scope: FSRS schedules **declarative recall items** only. Practical cybersecurity competencies are validated through unseen transfer checks on their own validity windows (B02, handoff §10, §23 item 46). The default scheduler is the fixed baseline (`g9-retention::baseline`, offsets 1/3/7/21/60 days). The `fsrs` cargo feature wraps `rs-fsrs` 1.2.1 (MIT) and is **off by default**.
+Scope: FSRS schedules **declarative recall items** only. Practical cybersecurity competencies are validated through unseen transfer checks on their own validity windows (B02, handoff §10, §23 item 46). The default scheduler is the fixed baseline (`cz-retention::baseline`, offsets 1/3/7/21/60 days). The `fsrs` cargo feature wraps `rs-fsrs` 1.2.1 (MIT) and is **off by default**.
 
 ## Questions the evaluation must answer
 

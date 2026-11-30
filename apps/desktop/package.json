@@ -1,8 +1,8 @@
 {
-  "name": "g9-mentor-desktop",
+  "name": "cz-mentor-desktop",
   "private": true,
   "version": "0.1.0",
-  "description": "G9 MENTOR desktop UI (React 19 + strict TypeScript). Every screen renders and is testable without Tauri and without a model (R-002, A09).",
+  "description": "CZ-University MENTOR desktop UI (React 19 + strict TypeScript). Every screen renders and is testable without Tauri and without a model (R-002, A09).",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

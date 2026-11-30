@@ -1,26 +1,26 @@
-//! The second curriculum shape (ADR-0023, structure profile `MASTERY_V2`) through the `g9`
+//! The second curriculum shape (ADR-0023, structure profile `MASTERY_V2`) through the `cz`
 //! command-line driver: a v2 manifest file validates, imports, reconciles and promotes like the
 //! Appendix A one, the Appendix A tooling (the default seed path, `simulate-week`, the
 //! performance fixture) keeps its shape, and a version of the other shape is answered with a
 //! `PRECONDITION_FAILED` error, never a panic.
 //!
-//! The v2 manifests are generated (`crates/g9-curriculum/tests/common/mastery_v2.rs`): a
+//! The v2 manifests are generated (`crates/cz-curriculum/tests/common/mastery_v2.rs`): a
 //! structural fixture with placeholder texts, not the owner's syllabus. Each command runs in its
 //! own process on a throwaway data directory; the test is the operator of a scratch installation.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-// `CliError` carries a `G9Error` by value (the closed IPC error contract).
+// `CliError` carries a `CZError` by value (the closed IPC error contract).
 #![allow(clippy::result_large_err)]
 
 mod common;
-#[path = "../../../crates/g9-curriculum/tests/common/mastery_v2.rs"]
+#[path = "../../../crates/cz-curriculum/tests/common/mastery_v2.rs"]
 mod v2;
 
-use common::g9;
-use g9_cli::bootstrap::{self, BootOptions};
-use g9_cli::commands::simulate::{self, SimulateOptions};
-use g9_cli::perf::fixture::{self, FixtureOptions};
-use g9_cli::{seed, CliError};
-use g9_domain::{ErrorCategory, IanaZone};
+use common::cz;
+use cz_cli::bootstrap::{self, BootOptions};
+use cz_cli::commands::simulate::{self, SimulateOptions};
+use cz_cli::perf::fixture::{self, FixtureOptions};
+use cz_cli::{seed, CliError};
+use cz_domain::{ErrorCategory, IanaZone};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -56,7 +56,7 @@ impl Env {
         path
     }
 
-    /// One `g9` process on the scratch data directory; the program starts on Monday 2026-11-16.
+    /// One `cz` process on the scratch data directory; the program starts on Monday 2026-11-16.
     fn run(&self, args: &[&str]) -> (i32, Value, String) {
         let data = self.data.to_string_lossy().into_owned();
         let mut all: Vec<&str> = args.to_vec();
@@ -69,7 +69,7 @@ impl Env {
             "--zone",
             "Europe/Berlin",
         ]);
-        g9(&all)
+        cz(&all)
     }
 
     fn call(&self, op: &str, payload: &str) -> Value {
@@ -160,7 +160,7 @@ fn a_v2_manifest_file_validates_and_imports_through_the_import_seed_path() {
     let env = Env::new();
     let file = env.write("v2.draft.json", &v2::draft());
 
-    // `curriculum.validate` on the file's content, as `g9 call` sends it.
+    // `curriculum.validate` on the file's content, as `cz call` sends it.
     let request = env.write("validate.json", &json!({ "manifest": v2::draft() }));
     let (code, validated, stderr) =
         env.run(&["call", "curriculum.validate", "--payload-file", &request]);
@@ -241,7 +241,7 @@ fn an_invalid_v2_manifest_is_refused_with_the_validation_report_and_nothing_is_s
 fn the_default_seed_path_and_the_scripted_tooling_stay_on_the_appendix_a_shape() {
     let seed_path = bootstrap::default_seed_manifest();
     assert!(
-        seed_path.ends_with("data/curriculum/g9-ct9-480.seed.v0.json"),
+        seed_path.ends_with("data/curriculum/cz-ct9-480.seed.v0.json"),
         "{seed_path:?}"
     );
     let seed_json: Value = serde_json::from_str(&fs::read_to_string(&seed_path).unwrap()).unwrap();
@@ -251,7 +251,7 @@ fn the_default_seed_path_and_the_scripted_tooling_stay_on_the_appendix_a_shape()
         .is_none());
     seed::require_appendix_a_manifest(&seed_json).unwrap();
     assert!(
-        fixture::default_manifest().ends_with("data/curriculum/g9-ct9-480.draft.v1.json"),
+        fixture::default_manifest().ends_with("data/curriculum/cz-ct9-480.draft.v1.json"),
         "the performance fixture is sized for the Appendix A draft"
     );
     let default = FixtureOptions::new(PathBuf::from("unused"), 50).unwrap();
@@ -414,7 +414,7 @@ fn a_v2_pair_reconciles_and_its_reviewed_candidate_is_promoted_through_two_appro
     let draft_file = env.write("v2.draft.json", &v2::draft());
 
     // The report alone: every day is enriched, nothing differs in structure.
-    let (code, report, stderr) = g9(&[
+    let (code, report, stderr) = cz(&[
         "reconcile",
         "--original",
         &seed_file,
@@ -429,7 +429,7 @@ fn a_v2_pair_reconciles_and_its_reviewed_candidate_is_promoted_through_two_appro
 
     // The operator names the review; the candidate and both payloads are written.
     let target = env.p("rc1.json");
-    let (code, written, stderr) = g9(&[
+    let (code, written, stderr) = cz(&[
         "reconcile",
         "--original",
         &seed_file,
@@ -456,7 +456,7 @@ fn a_v2_pair_reconciles_and_its_reviewed_candidate_is_promoted_through_two_appro
     assert_eq!(imported["result"]["provenance"], "RECONCILED_CANDIDATE");
     assert_eq!(
         imported["result"]["curriculum_version_id"],
-        "g9-cyber-mastery-480:2.0.0-rc1"
+        "cz-cyber-mastery-480:2.0.0-rc1"
     );
     assert_eq!(imported["result"]["days"], 60);
     let (code, promoted, stderr) = env.with_approval("curriculum.promote", &promote_file);

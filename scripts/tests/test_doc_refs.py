@@ -88,7 +88,7 @@ class Fixture(unittest.TestCase):
     """A small tree: one crate, one Python script, a .gitignore with a build output, one document."""
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(prefix="g9-docrefs-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="cz-docrefs-")
         self.root = Path(self._tmp.name)
         self.write(".gitignore", "/target\nnode_modules\n")
         self.write("README.md", "# Fixture\n\nSee `crates/x/src/lib.rs`.\n")
@@ -371,7 +371,7 @@ class RealTree(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="g9-docrefs-real-")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="cz-docrefs-real-")
         cls.root = Path(cls._tmp.name) / "repo"
         copy_repository(cls.root)
 
@@ -393,7 +393,7 @@ class RealTree(unittest.TestCase):
         self.assertIsNotNone(named, "no resolving file.rs::name reference in the documents")
         assert named is not None
         doc, path, name = named.group(1), named.group(2), named.group(4)
-        with tempfile.TemporaryDirectory(prefix="g9-docrefs-real-neg-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="cz-docrefs-real-neg-") as tmp:
             root = Path(tmp) / "repo"
             copy_repository(root)
             source = root / path
@@ -412,7 +412,7 @@ class RealTree(unittest.TestCase):
     def test_real_allow_list_entry_for_an_existing_file_is_stale(self) -> None:
         allow = json.loads((self.root / "scripts/doc_refs_allow.json").read_text(encoding="utf-8"))
         planned = next(e for e in allow["entries"] if e["reason"] == "planned" and "." in e["ref"].rsplit("/", 1)[-1])
-        with tempfile.TemporaryDirectory(prefix="g9-docrefs-real-stale-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="cz-docrefs-real-stale-") as tmp:
             root = Path(tmp) / "repo"
             copy_repository(root)
             created = root / planned["ref"]

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { EvidenceItemView, NoteSummary, NoteView } from '../../ipc/operations';
-import type { Classification, G9Error } from '../../ipc/types';
+import type { Classification, CZError } from '../../ipc/types';
 import { CLASSIFICATIONS } from '../../ipc/types';
 import { ATTACHMENT_MEDIA_TYPES, MAX_ATTACHMENT_BYTES, attachmentMediaType, base64FromDataUrl, formatBytes } from '../../lib/attachment';
 import { classificationLabel, domainLabel } from '../../lib/copy';
@@ -74,7 +74,7 @@ export function LearningJournal() {
   const [body, setBody] = useState(STARTER);
   const [classification, setClassification] = useState<Classification>('PRIVATE');
   const [current, setCurrent] = useState<NoteView | null>(null);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveWarnings, setSaveWarnings] = useState<readonly string[]>([]);
   // What the last save posted; cleared by the next edit, so the receipt never describes older text.
@@ -102,8 +102,8 @@ export function LearningJournal() {
   const noteEvidenceFlow = useApprovalFlow<'evidence.from_note'>();
   const [attachProblem, setAttachProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  const attached = attachFlow.result !== null && !isG9Error(attachFlow.result) ? attachFlow.result.result : null;
-  const madeEvidence = noteEvidenceFlow.result !== null && !isG9Error(noteEvidenceFlow.result) ? noteEvidenceFlow.result.result : null;
+  const attached = attachFlow.result !== null && !isCZError(attachFlow.result) ? attachFlow.result.result : null;
+  const madeEvidence = noteEvidenceFlow.result !== null && !isCZError(noteEvidenceFlow.result) ? noteEvidenceFlow.result.result : null;
   const evidenceBusy = reading || attachFlow.pending || noteEvidenceFlow.pending;
   // The editor holds text the backend does not have: a new note that was touched, or a saved one that was changed.
   const dirty = current === null ? title !== '' || body !== STARTER : title !== current.title || body !== current.body_markdown;
@@ -189,7 +189,7 @@ export function LearningJournal() {
   const openStored = async (summary: NoteSummary) => {
     setOpening(true);
     const r = await client.invoke('notes.get', { note_id: summary.note_id }, { domain: summary.domain });
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
     } else {
       openNote(r.result);
@@ -234,7 +234,7 @@ export function LearningJournal() {
 
   // The approved erasure was applied: nothing of the note is left to edit.
   const afterErase = (answer: Awaited<ReturnType<typeof eraseFlow.applyWithApproval>>) => {
-    if (answer === null || isG9Error(answer) || answer.result.state !== 'APPLIED' || current === null) {
+    if (answer === null || isCZError(answer) || answer.result.state !== 'APPLIED' || current === null) {
       return;
     }
     const title = current.title;
@@ -253,7 +253,7 @@ export function LearningJournal() {
         ? await client.invoke('notes.create', { title, body_markdown: body, classification, domain: 'LEARNING' })
         : await client.invoke('notes.revise', { note_id: current.note_id, title, body_markdown: body }, { expectedRevision: current.revision });
     setSaveWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
       setSaved(null);
     } else {

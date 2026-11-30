@@ -23,7 +23,7 @@ Order of work.
 
 Done when the quality checks below are ticked, every edge has its label and evidence reference, every path has a classification, and a stranger could redraw the graph from the registers.
 
-Handling. Names are synthetic. Use the plan's lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP) and the domain `corp.g9.test`, and no real domain, host or person. Any test that changes state is under an approval record (`docs/curriculum/v2/TEMPLATES/CHANGE_APPROVAL.md`).
+Handling. Names are synthetic. Use the plan's lab addresses (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP) and the domain `corp.cz.test`, and no real domain, host or person. Any test that changes state is under an approval record (`docs/curriculum/v2/TEMPLATES/CHANGE_APPROVAL.md`).
 
 ## What the graph proves and does not prove
 
@@ -143,13 +143,13 @@ Nothing below was observed. The graph, the names and the outcomes are invented t
 ```mermaid
 %% Sample (synthetic): not a result of any collection or test
 flowchart LR
-  subgraph CORP["CORP, 10.77.30.0/24, corp.g9.test"]
+  subgraph CORP["CORP, 10.77.30.0/24, corp.cz.test"]
     U1["SYN-USER-A: standard user"]
     G1["SYN-GRP-HELPDESK: group"]
     G2["SYN-GRP-SVC-OPS: group"]
     G3["SYN-GRP-DOMAIN-OPS: group"]
-    R1["SYN-RES-DOCS: file share on G9-DC-01"]
-    H2["G9-DC-01: domain controller, 10.77.30.10"]
+    R1["SYN-RES-DOCS: file share on CZ-DC-01"]
+    H2["CZ-DC-01: domain controller, 10.77.30.10"]
   end
   U1 -->|"E1 member_of, OBSERVED"| G1
   G1 -->|"E2 member_of, OBSERVED"| G2

@@ -1,6 +1,6 @@
 /**
  * Text that is stored as a name (a title, a file name, a label): the TypeScript twin of
- * `crates/g9-domain/src/text.rs`, used by the mock transport so that it refuses what the backend
+ * `crates/cz-domain/src/text.rs`, used by the mock transport so that it refuses what the backend
  * refuses (security audit 2026-11-13). A name has visible text and no hidden character: a control
  * character, a line or paragraph separator, an invisible or bidirectional format character or a
  * tag character. Such a character can forge a second line in a native confirmation or reorder
@@ -10,7 +10,7 @@
  * wording before a request is sent.
  */
 
-/** Hidden characters: the set of `g9_domain::text::is_hidden`. `\p{Cc}` is Rust's `char::is_control`. */
+/** Hidden characters: the set of `cz_domain::text::is_hidden`. `\p{Cc}` is Rust's `char::is_control`. */
 const HIDDEN = /[\p{Cc}\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/u;
 
 /**
@@ -55,12 +55,12 @@ function charDefect(prev: string | null, ch: string): string | null {
   }
   return null;
 }
-/** Keys of a request whose value is a name (`NAME_KEYS` in `crates/g9-app/src/dispatch.rs`). */
+/** Keys of a request whose value is a name (`NAME_KEYS` in `crates/cz-app/src/dispatch.rs`). */
 export const NAME_KEYS: readonly string[] = ['title', 'filename', 'label'];
 
 /**
  * The code point (upper-case hex, at least four digits) of the first hidden character of `text`
- * other than TAB and LF, or `null`. Twin of `hidden_character` in `g9-curriculum`.
+ * other than TAB and LF, or `null`. Twin of `hidden_character` in `cz-curriculum`.
  */
 export function hiddenCharacter(text: string): string | null {
   for (const ch of text) {

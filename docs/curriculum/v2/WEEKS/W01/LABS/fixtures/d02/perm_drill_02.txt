@@ -47,9 +47,9 @@ $ id
 uid=1006(labuser6) gid=1006(labuser6) groups=1006(labuser6)
 
 $ sudo dmesg | grep -i apparmor     (excerpt)
-[ 5120.331904] audit: type=1400 audit(4071031200.321:211): apparmor="DENIED" operation="open" class="file" profile="/usr/bin/g9tool" name="/srv/drill2/exports/report.csv" pid=4410 comm="g9tool" requested_mask="r" denied_mask="r" fsuid=1004 ouid=1004
-$ sudo aa-status | grep g9tool
-   /usr/bin/g9tool
+[ 5120.331904] audit: type=1400 audit(4071031200.321:211): apparmor="DENIED" operation="open" class="file" profile="/usr/bin/cztool" name="/srv/drill2/exports/report.csv" pid=4410 comm="cztool" requested_mask="r" denied_mask="r" fsuid=1004 ouid=1004
+$ sudo aa-status | grep cztool
+   /usr/bin/cztool
 
 Requests: for each, say whether the kernel allows it, and name the one element of the evidence that decides it.
  1. labuser5 reads /srv/drill2/exports/report.csv
@@ -60,4 +60,4 @@ Requests: for each, say whether the kernel allows it, and name the one element o
  6. labuser6, in a session opened at 10:00, creates a new file in /srv/drill2/exports
  7. labuser7 reads /srv/drill2/exports/report.csv
  8. root writes to /srv/drill2/archive/old.csv
- 9. labuser4 runs /usr/bin/g9tool, which opens /srv/drill2/exports/report.csv for reading
+ 9. labuser4 runs /usr/bin/cztool, which opens /srv/drill2/exports/report.csv for reading

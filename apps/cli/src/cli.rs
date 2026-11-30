@@ -1,15 +1,15 @@
 //! Command-line surface (clap derive). Global options may be written before or
-//! after the subcommand (`g9 init --data-dir D` and `g9 --data-dir D init`).
+//! after the subcommand (`cz init --data-dir D` and `cz --data-dir D init`).
 
 use clap::{ArgGroup, Args, Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
-/// G9 MENTOR command-line driver: a thin client of the backend command pipeline.
+/// CZ-University MENTOR command-line driver: a thin client of the backend command pipeline.
 #[derive(Debug, Parser)]
 #[command(
-    name = "g9",
+    name = "cz",
     version,
-    about = "G9 MENTOR command-line driver (thin client of g9_app::dispatch)",
+    about = "CZ-University MENTOR command-line driver (thin client of cz_app::dispatch)",
     long_about = None,
     propagate_version = true
 )]
@@ -18,7 +18,7 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub human: bool,
 
-    /// Data directory (default: $XDG_DATA_HOME/g9-mentor or ~/.local/share/g9-mentor).
+    /// Data directory (default: $XDG_DATA_HOME/cz-mentor or ~/.local/share/cz-mentor).
     #[arg(long, global = true, value_name = "DIR")]
     pub data_dir: Option<PathBuf>,
 
@@ -82,7 +82,7 @@ pub enum Command {
     },
     /// curriculum.validate then curriculum.import of the seed manifest as PROPOSED_SEED.
     ImportSeed {
-        /// Manifest path (default: data/curriculum/g9-ct9-480.seed.v0.json, the Appendix A skeleton; the Appendix A draft is data/curriculum/g9-ct9-480.draft.v1.json, and a manifest of the owner's v2.0 plan, structure profile MASTERY_V2, imports and validates the same way: data/curriculum/g9-cyber-mastery-480.draft.v2.json, ADR-0023).
+        /// Manifest path (default: data/curriculum/cz-ct9-480.seed.v0.json, the Appendix A skeleton; the Appendix A draft is data/curriculum/cz-ct9-480.draft.v1.json, and a manifest of the owner's v2.0 plan, structure profile MASTERY_V2, imports and validates the same way: data/curriculum/cz-cyber-mastery-480.draft.v2.json, ADR-0023).
         #[arg(long, value_name = "PATH")]
         manifest: Option<PathBuf>,
     },
@@ -90,7 +90,7 @@ pub enum Command {
     Reconcile(ReconcileArgs),
     /// Deterministic scripted week (Stage 03 exit criterion): sessions, journal, Saturday assessment, backups, audit. Exit 0 only on PASS (INCOMPLETE/FAIL exit 2). Writes seed rows straight to storage: requires --scratch. It runs on the Appendix A shape (six days, a Saturday); a version of the owner's v2.0 plan (MASTERY_V2) is refused with PRECONDITION_FAILED cli.appendix_a_required.
     SimulateWeek(SimulateArgs),
-    /// Prepare and start a session, then exit without completing it (simulated crash); run `g9 init` afterwards. Writes seed rows straight to storage: requires --scratch.
+    /// Prepare and start a session, then exit without completing it (simulated crash); run `cz init` afterwards. Writes seed rows straight to storage: requires --scratch.
     CrashDrill(CrashDrillArgs),
     /// Offline restore: replace the live database with a verified backup snapshot; the old database is moved to <data dir>/quarantine, never deleted. Stop the application first. Prints the plan and exits 1 unless --confirm-replace-live-database is given.
     Restore(RestoreArgs),
@@ -100,13 +100,13 @@ pub enum Command {
     CopyBackup(CopyBackupArgs),
 }
 
-/// `g9 reconcile` arguments.
+/// `cz reconcile` arguments.
 #[derive(Debug, Args)]
 pub struct ReconcileArgs {
     /// The operator's original approved plan (a manifest file).
     #[arg(long, value_name = "PATH")]
     pub original: PathBuf,
-    /// The candidate manifest to compare, for example data/curriculum/g9-ct9-480.draft.v1.json.
+    /// The candidate manifest to compare, for example data/curriculum/cz-ct9-480.draft.v1.json.
     #[arg(long, value_name = "PATH")]
     pub candidate: PathBuf,
     /// Write the RECONCILED_CANDIDATE manifest to this new file, and beside it <stem>.import.json and <stem>.promote.json (the payloads of curriculum.import and curriculum.promote). An existing file is never overwritten. Needs --candidate-version, --approved-by and --approved-at: the block it writes says that this operator reviewed this diff.
@@ -127,13 +127,13 @@ pub struct ReconcileArgs {
     pub approved_at: Option<String>,
 }
 
-/// `g9 perf-fixture` arguments.
+/// `cz perf-fixture` arguments.
 #[derive(Debug, Args)]
 pub struct PerfFixtureArgs {
     /// Divide every scaled count by N (rounded up) and keep every N-th day; 1 builds the budget sizes.
     #[arg(long, default_value_t = 1, value_name = "N")]
     pub divisor: u32,
-    /// Curriculum manifest (default: data/curriculum/g9-ct9-480.draft.v1.json).
+    /// Curriculum manifest (default: data/curriculum/cz-ct9-480.draft.v1.json).
     #[arg(long, value_name = "PATH")]
     pub manifest: Option<PathBuf>,
     /// Acknowledge that `--data-dir` is a disposable directory: the fixture
@@ -142,7 +142,7 @@ pub struct PerfFixtureArgs {
     pub scratch: bool,
 }
 
-/// `g9 copy-backup` arguments.
+/// `cz copy-backup` arguments.
 #[derive(Debug, Args)]
 pub struct CopyBackupArgs {
     /// Backup id (a RETAINED backup of this installation).
@@ -153,7 +153,7 @@ pub struct CopyBackupArgs {
     pub to: PathBuf,
 }
 
-/// `g9 call` arguments.
+/// `cz call` arguments.
 #[derive(Debug, Args)]
 pub struct CallArgs {
     /// Operation name, e.g. session.start.
@@ -188,7 +188,7 @@ pub struct CallArgs {
 /// command pipeline.
 pub const SCRATCH_REFUSAL: &str = "this command writes seed rows directly to storage, bypassing the command pipeline, and must only be pointed at a throwaway data directory; pass --scratch to confirm that --data-dir is disposable (it does not inspect the directory)";
 
-/// `g9 crash-drill` arguments.
+/// `cz crash-drill` arguments.
 #[derive(Debug, Args)]
 pub struct CrashDrillArgs {
     /// Acknowledge that `--data-dir` is a disposable directory: the drill writes
@@ -197,7 +197,7 @@ pub struct CrashDrillArgs {
     pub scratch: bool,
 }
 
-/// `g9 restore` arguments.
+/// `cz restore` arguments.
 #[derive(Debug, Args)]
 #[command(group(ArgGroup::new("source").required(true).multiple(false).args(["backup_id", "snapshot"])))]
 pub struct RestoreArgs {
@@ -222,7 +222,7 @@ pub struct RestoreArgs {
     pub attachments: Option<PathBuf>,
 }
 
-/// `g9 simulate-week` arguments.
+/// `cz simulate-week` arguments.
 #[derive(Debug, Args)]
 pub struct SimulateArgs {
     /// Monday of the simulated week (YYYY-MM-DD).
@@ -305,8 +305,8 @@ mod tests {
 
     #[test]
     fn global_options_work_before_and_after_the_subcommand() {
-        let a = parse(&["g9", "--data-dir", "/tmp/x", "init"]);
-        let b = parse(&["g9", "init", "--data-dir", "/tmp/x"]);
+        let a = parse(&["cz", "--data-dir", "/tmp/x", "init"]);
+        let b = parse(&["cz", "init", "--data-dir", "/tmp/x"]);
         assert_eq!(a.data_dir, b.data_dir);
         assert_eq!(a.data_dir.as_deref(), Some(std::path::Path::new("/tmp/x")));
         assert!(matches!(a.command, Command::Init));
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn call_parses_payload_mode_domain_and_approval() {
         let c = parse(&[
-            "g9",
+            "cz",
             "call",
             "skills.invoke",
             "--payload",
@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn payload_and_payload_file_are_exclusive_and_modes_are_validated() {
         assert!(Cli::try_parse_from([
-            "g9",
+            "cz",
             "call",
             "x.y",
             "--payload",
@@ -367,14 +367,14 @@ mod tests {
             "p.json"
         ])
         .is_err());
-        assert!(Cli::try_parse_from(["g9", "call", "x.y", "--mode", "exam"]).is_err());
-        assert!(Cli::try_parse_from(["g9", "--skills-dir", "s", "--no-skills", "status"]).is_err());
-        assert!(Cli::try_parse_from(["g9"]).is_err());
+        assert!(Cli::try_parse_from(["cz", "call", "x.y", "--mode", "exam"]).is_err());
+        assert!(Cli::try_parse_from(["cz", "--skills-dir", "s", "--no-skills", "status"]).is_err());
+        assert!(Cli::try_parse_from(["cz"]).is_err());
     }
 
     #[test]
     fn simulate_week_defaults() {
-        let c = parse(&["g9", "simulate-week", "--start-date", "2026-11-16"]);
+        let c = parse(&["cz", "simulate-week", "--start-date", "2026-11-16"]);
         match c.command {
             Command::SimulateWeek(a) => {
                 assert_eq!(a.start_date, "2026-11-16");
@@ -386,7 +386,7 @@ mod tests {
             other => panic!("unexpected {other:?}"),
         }
         let c = parse(&[
-            "g9",
+            "cz",
             "simulate-week",
             "--start-date",
             "2026-11-16",
@@ -409,16 +409,16 @@ mod tests {
 
     #[test]
     fn other_subcommands_parse() {
-        assert!(matches!(parse(&["g9", "status"]).command, Command::Status));
+        assert!(matches!(parse(&["cz", "status"]).command, Command::Status));
         assert!(matches!(
-            parse(&["g9", "ops", "--schemas"]).command,
+            parse(&["cz", "ops", "--schemas"]).command,
             Command::Ops { schemas: true }
         ));
         assert!(matches!(
-            parse(&["g9", "approve", "apr-1"]).command,
+            parse(&["cz", "approve", "apr-1"]).command,
             Command::Approve { .. }
         ));
-        match parse(&["g9", "reject", "apr-1", "--reason", "no"]).command {
+        match parse(&["cz", "reject", "apr-1", "--reason", "no"]).command {
             Command::Reject {
                 approval_id,
                 reason,
@@ -428,24 +428,24 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
-        match parse(&["g9", "approvals", "--state", "PENDING"]).command {
+        match parse(&["cz", "approvals", "--state", "PENDING"]).command {
             Command::Approvals { state } => assert_eq!(state.as_deref(), Some("PENDING")),
             other => panic!("unexpected {other:?}"),
         }
         assert!(matches!(
-            parse(&["g9", "import-seed"]).command,
+            parse(&["cz", "import-seed"]).command,
             Command::ImportSeed { manifest: None }
         ));
-        match parse(&["g9", "crash-drill", "--data-dir", "d"]).command {
+        match parse(&["cz", "crash-drill", "--data-dir", "d"]).command {
             Command::CrashDrill(args) => assert!(!args.scratch),
             other => panic!("unexpected {other:?}"),
         }
-        match parse(&["g9", "crash-drill", "--scratch"]).command {
+        match parse(&["cz", "crash-drill", "--scratch"]).command {
             Command::CrashDrill(args) => assert!(args.scratch),
             other => panic!("unexpected {other:?}"),
         }
         match parse(&[
-            "g9",
+            "cz",
             "simulate-week",
             "--start-date",
             "2026-11-16",
@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn restore_takes_exactly_one_source_and_a_checksum_with_a_snapshot() {
-        match parse(&["g9", "restore", "--backup-id", "b1"]).command {
+        match parse(&["cz", "restore", "--backup-id", "b1"]).command {
             Command::Restore(a) => {
                 assert_eq!(a.backup_id.as_deref(), Some("b1"));
                 assert!(a.snapshot.is_none() && a.expect_sha256.is_none());
@@ -470,7 +470,7 @@ mod tests {
         }
         let hex = "ab".repeat(32);
         match parse(&[
-            "g9",
+            "cz",
             "restore",
             "--snapshot",
             "s.sqlite",
@@ -493,9 +493,9 @@ mod tests {
             other => panic!("unexpected {other:?}"),
         }
         // No source, two sources, and a snapshot without a checksum are usage errors.
-        assert!(Cli::try_parse_from(["g9", "restore"]).is_err());
+        assert!(Cli::try_parse_from(["cz", "restore"]).is_err());
         assert!(Cli::try_parse_from([
-            "g9",
+            "cz",
             "restore",
             "--backup-id",
             "b1",
@@ -505,7 +505,7 @@ mod tests {
             &hex
         ])
         .is_err());
-        assert!(Cli::try_parse_from(["g9", "restore", "--snapshot", "s.sqlite"]).is_err());
-        assert!(Cli::try_parse_from(["g9", "restore", "--expect-sha256", &hex]).is_err());
+        assert!(Cli::try_parse_from(["cz", "restore", "--snapshot", "s.sqlite"]).is_err());
+        assert!(Cli::try_parse_from(["cz", "restore", "--expect-sha256", &hex]).is_err());
     }
 }

@@ -38,8 +38,8 @@ HAVE_YAML = have_module("yaml")
 # Where the gates run for real (the preflight and CI set it), a missing jsonschema must
 # fail the run, not skip most of it: without it the suite would pass after testing
 # almost nothing.
-if os.environ.get("G9_REQUIRE_JSONSCHEMA") == "1" and not HAVE_JSONSCHEMA:
-    raise RuntimeError("G9_REQUIRE_JSONSCHEMA=1 but the python3 module jsonschema is not importable")
+if os.environ.get("CZ_REQUIRE_JSONSCHEMA") == "1" and not HAVE_JSONSCHEMA:
+    raise RuntimeError("CZ_REQUIRE_JSONSCHEMA=1 but the python3 module jsonschema is not importable")
 NEEDS_JSONSCHEMA = unittest.skipUnless(HAVE_JSONSCHEMA, "python3 module jsonschema is not installed (CI pins jsonschema==4.26.0)")
 
 
@@ -205,7 +205,7 @@ class GateTestCase(unittest.TestCase):
     maxDiff = None
 
     def setUp(self) -> None:
-        holder = tempfile.TemporaryDirectory(prefix="g9-gate-test-")
+        holder = tempfile.TemporaryDirectory(prefix="cz-gate-test-")
         self.addCleanup(holder.cleanup)
         self.tmp = Path(holder.name).resolve()
 

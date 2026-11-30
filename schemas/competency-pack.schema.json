@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/competency-pack",
-  "title": "G9 competency pack (v1.0)",
+  "$id": "https://cz.local/schemas/competency-pack",
+  "title": "CZ-University competency pack (v1.0)",
   "description": "One of the eight domain knowledge packs (handoff section 11): competency map, NICE references with pinned release identifier, misconceptions, lab fixtures, independent assessments, detection/defense visibility, safety boundaries and a versioned maintenance policy. Validated by scripts/check_competency_packs.py, which also resolves prerequisites (within the pack, or `pack_id:competency_id` across packs) and rejects cycles.",
   "type": "object",
   "additionalProperties": false,
@@ -58,7 +58,7 @@
             "minItems": 1,
             "uniqueItems": true,
             "items": { "type": "string", "enum": ["RECALL", "UNDERSTANDING", "APPLICATION", "TRANSFER"] },
-            "description": "Learning dimensions in which this competency is tracked (g9_domain::competency::LearningDimension)."
+            "description": "Learning dimensions in which this competency is tracked (cz_domain::competency::LearningDimension)."
           },
           "difficulty_band": {
             "type": "object",
@@ -148,7 +148,7 @@
                       "detection_visibility", "evidence_documentation", "scope_compliance_reporting"
                     ]
                   },
-                  "description": "Criterion codes of g9_domain::assessment::BaselineRubric. BLIND_PRACTICAL and TRANSFER_CHECK need at least one (script rule)."
+                  "description": "Criterion codes of cz_domain::assessment::BaselineRubric. BLIND_PRACTICAL and TRANSFER_CHECK need at least one (script rule)."
                 },
                 "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 }
               }

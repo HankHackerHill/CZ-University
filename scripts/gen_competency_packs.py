@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_competency_packs.py — generate the eight G9 knowledge packs (data/competency-packs/<pack>/pack.json + README.md)
+"""gen_competency_packs.py — generate the eight CZ-University knowledge packs (data/competency-packs/<pack>/pack.json + README.md)
 from the structured table below. Re-run after editing the table; validate with
     python3 -I scripts/check_competency_packs.py data/competency-packs --expect-count 8
 Status of every pack is PROPOSED. NICE v2.2.0 TKS ids are NOT pinned here: each nice_ref carries
@@ -21,7 +21,7 @@ DIMS = ["RECALL", "UNDERSTANDING", "APPLICATION", "TRANSFER"]
 PACKS = [
  ("linux-python-systems", "Linux, Python and systems engineering", "M12", "Week 1", "VM",
   "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
-  ["Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+  ["Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
    "Preserve logs and baselines before changing state", "No credentials in notes or fixtures"],
   [("Linux Filesystem Hierarchy Standard", "Linux Foundation", "STANDARD", "freely available specification", "ASSUMED"),
    ("Python 3 documentation", "Python Software Foundation", "DOC", "PSF license, freely available", "ASSUMED"),
@@ -52,7 +52,7 @@ PACKS = [
      ("One cause explains all symptoms", "Multiple faults coexist; keep competing hypotheses")], "blind practical with rubric scoring on independent execution and root cause")]),
  ("networking-protocols-recon", "Networking, protocol analysis and scoped reconnaissance", "M12", "Week 2", "VM",
   "Flow records, packet captures, firewall and DNS logs; scoped discovery produces an auditable target list and timing.",
-  ["Reconnaissance only against explicitly scoped lab targets", "No scanning from the G9 host; use the isolated lab network", "Capture files may contain credentials: classify PRIVATE"],
+  ["Reconnaissance only against explicitly scoped lab targets", "No scanning from the CZ-University host; use the isolated lab network", "Capture files may contain credentials: classify PRIVATE"],
   [("RFC 793 / RFC 9293 TCP", "IETF", "STANDARD", "public RFC", "ASSUMED"), ("Wireshark User's Guide", "Wireshark Foundation", "DOC", "GPL documentation", "ASSUMED"),
    ("Nmap Reference Guide", "Nmap Project", "DOC", "freely available; tool license is NPSL", "ASSUMED")],
   [("net.layers-addressing", "Layers, addressing and subnetting", "Map OSI/TCP-IP layers, addressing and subnetting; diagram pathways.", (1,2), [], 240,

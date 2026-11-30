@@ -1,4 +1,4 @@
-//! `g9 call <op>`: one dispatch with client-built metadata. The payload is
+//! `cz call <op>`: one dispatch with client-built metadata. The payload is
 //! inline JSON, a file, or `{}`; it is passed to the backend untouched (the
 //! backend validates it against the operation's request schema before
 //! deserializing it).

@@ -2,11 +2,11 @@
  * Deterministic in-memory transport. Seeded from the week-3 fixture slice of the curriculum
  * seed; no randomness, no wall clock (an injectable `MockClock`), no network.
  *
- * It mirrors the `g9-app` command pipeline (ARCHITECTURE §5) closely enough to exercise every
+ * It mirrors the `cz-app` command pipeline (ARCHITECTURE §5) closely enough to exercise every
  * screen without Tauri or a model:
  *   1. schema-version check, 2. idempotency lookup, 3. policy/approval, 4. approval consumption
  *   (single-use, hash-bound), 5. expected_revision check, 6. state-machine transition,
- *   7. audit metadata (hash-chained), 9. `CommandOutcome` / closed-category `G9Error`.
+ *   7. audit metadata (hash-chained), 9. `CommandOutcome` / closed-category `CZError`.
  *
  * Addendum A.8: the UI never sets identity. The mock refuses meta that carries an `actor`
  * and assigns the operator actor itself, exactly as the backend does.
@@ -97,7 +97,7 @@ import type {
   CompetencyState,
   DataDomain,
   ErrorCategory,
-  G9Error,
+  CZError,
   IanaZone,
   Id,
   InteractionMode,
@@ -208,8 +208,8 @@ export function createMockClock(start: UtcMillis = MOCK_DEFAULT_NOW): MockClock 
 // ---------------------------------------------------------------------------
 
 class CommandFailure extends Error {
-  readonly error: G9Error;
-  constructor(error: G9Error) {
+  readonly error: CZError;
+  constructor(error: CZError) {
     super(error.message);
     this.name = 'CommandFailure';
     this.error = error;
@@ -217,7 +217,7 @@ class CommandFailure extends Error {
 }
 
 function fail(category: ErrorCategory, code: string, message: string, details?: JsonValue): CommandFailure {
-  const error: G9Error = { category, code, message };
+  const error: CZError = { category, code, message };
   if (details !== undefined) {
     error.details = details;
   }
@@ -225,7 +225,7 @@ function fail(category: ErrorCategory, code: string, message: string, details?: 
 }
 
 /**
- * g9-app pipeline step 1 (`schemas::validate_request`): a payload that does not match its request
+ * cz-app pipeline step 1 (`schemas::validate_request`): a payload that does not match its request
  * schema is INVALID_INPUT `ipc.payload_invalid`, with the violations (JSON pointer and message).
  */
 function schemaViolation(key: string, message: string): CommandFailure {
@@ -233,7 +233,7 @@ function schemaViolation(key: string, message: string): CommandFailure {
 }
 
 /**
- * g9-app `dispatch`: a title, file name or label that is blank or holds a hidden character is
+ * cz-app `dispatch`: a title, file name or label that is blank or holds a hidden character is
  * refused for every operation, before the handler runs (`refuse_unprintable_names`). The backend
  * runs it after the schema check; here the schema checks live inside the handlers, so the order
  * of two simultaneous refusals can differ.
@@ -374,7 +374,7 @@ function json(rec: Rec, key: string, op: string): JsonValue {
 
 interface SessionRecord extends SessionView {
   date: string;
-  /** Objective code `session.create` linked the session to (g9-app `study_sessions.objective_id`). */
+  /** Objective code `session.create` linked the session to (cz-app `study_sessions.objective_id`). */
   objective_id?: Id;
 }
 
@@ -382,7 +382,7 @@ interface IdempotencyRecord {
   request_sha256: string;
   outcome: CommandOutcome<unknown>;
   /**
-   * The stored result held the view of this calendar event, deleted since: g9-app replaces the
+   * The stored result held the view of this calendar event, deleted since: cz-app replaces the
    * result with a content-free record and a replay answers `NOT_FOUND calendar.event_deleted`
    * (data inventory gap G1).
    */
@@ -403,14 +403,14 @@ interface Criterion {
 }
 
 /**
- * Baseline rubric (handoff §9, `g9_domain::assessment::BaselineRubric`): six criteria, weights
+ * Baseline rubric (handoff §9, `cz_domain::assessment::BaselineRubric`): six criteria, weights
  * 25/20/20/15/10/10, `scope_compliance_reporting` is the only critical gate. Mirrored in
  * `src/lib/rubric.ts`, which is parity-tested against the Rust source.
  */
 export const BASELINE_CRITERIA: readonly Criterion[] = BASELINE_RUBRIC.map((c) => ({ code: c.code, weight: c.weight, critical: c.critical_gate }));
 
 const GENESIS_HASH = '0'.repeat(64);
-const APPROVAL_TTL_MS = 10 * 60_000; // owner decision 2026-11-13 (g9-policy DEFAULT_APPROVAL_TTL)
+const APPROVAL_TTL_MS = 10 * 60_000; // owner decision 2026-11-13 (cz-policy DEFAULT_APPROVAL_TTL)
 const REVIEW_OFFSETS_DAYS = [1, 3, 7, 21, 60];
 const REVIEW_ITEM_MS = 3 * 60_000;
 const REVIEW_BUDGET_MS = 15 * 60_000;
@@ -468,8 +468,8 @@ export interface MockOptions {
   fresh?: boolean;
 }
 
-/** Tauri `app_data_dir()` of `com.g9.mentor` on Linux, for a user named `operator` (fixture value). */
-export const MOCK_DATA_DIR = '/home/operator/.local/share/com.g9.mentor';
+/** Tauri `app_data_dir()` of `com.cz.mentor` on Linux, for a user named `operator` (fixture value). */
+export const MOCK_DATA_DIR = '/home/operator/.local/share/com.cz.mentor';
 export const MOCK_ATTACHMENT_DIR = `${MOCK_DATA_DIR}/attachments`;
 export const MOCK_EXPORT_DIR = `${MOCK_DATA_DIR}/exports`;
 
@@ -478,7 +478,7 @@ export interface MockTransport extends IpcTransport {
   readonly clock: MockClock;
   readonly zone: IanaZone;
   /**
-   * Test-only control mirroring `g9_calendar::Ledger::on_process_restart` followed by
+   * Test-only control mirroring `cz_calendar::Ledger::on_process_restart` followed by
    * `SessionEvent::Interrupt` (A03): every open interval is closed as UNCERTAIN at the current
    * clock and its session becomes INTERRUPTED. Returns the affected session ids. This is how a
    * second interruption of the same session is reached in mock mode.
@@ -494,7 +494,7 @@ interface CatalogPack {
   competencies: { id: string; name: string; prerequisites: string[] }[];
 }
 
-/** The competency packs that ship with the application (a copy of what g9-app embeds). */
+/** The competency packs that ship with the application (a copy of what cz-app embeds). */
 const PACK_CATALOG: readonly CatalogPack[] = catalogJson.packs;
 const PACK_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DAY_START_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -565,7 +565,7 @@ class MockState {
   private readonly packEdges = new Set<string>();
   /**
    * The approval the running command verified. It is consumed only when the command succeeds;
-   * a failure afterwards leaves it APPROVED (g9-app: the command transaction rolls back and the
+   * a failure afterwards leaves it APPROVED (cz-app: the command transaction rolls back and the
    * approval is not spent).
    */
   private pendingConsume: ApprovalRequest | null = null;
@@ -602,7 +602,7 @@ class MockState {
       name: this.fixture.name,
       version_label: this.fixture.version,
       provenance: this.fixture.provenance as ManifestProvenance,
-      // The fixture is the Appendix A shape (g9-app `curriculum.program`: `profile`, `days_per_week`).
+      // The fixture is the Appendix A shape (cz-app `curriculum.program`: `profile`, `days_per_week`).
       profile: CT9_480.id,
       days_per_week: CT9_480.days_per_week,
       weeks: 1,
@@ -655,7 +655,7 @@ class MockState {
   }
 
   /**
-   * The training day on `date`, as g9-app `training_day_on` finds it: the program runs on the
+   * The training day on `date`, as cz-app `training_day_on` finds it: the program runs on the
    * training days of the profile (Monday to Saturday, or Monday to Friday in `MASTERY_V2`) of each
    * week counted from the program start. `week` is the program week the date falls in, whether or
    * not the program holds it; `row` is that week when it does. The Appendix A shape holds the one
@@ -680,7 +680,7 @@ class MockState {
 
   /**
    * When block `seq` of `day` starts: the day starts at the operator's time and each block follows
-   * the one before it, after the pause the profile puts behind it (g9-app `plan_day`: none in the
+   * the one before it, after the pause the profile puts behind it (cz-app `plan_day`: none in the
    * Appendix A shape; 15 minutes after the second block and 60 after the third in `MASTERY_V2`).
    */
   private blockStart(day: FixtureDay, seq: number, weekNumber: number = this.fixture.week.week_number): UtcMillis {
@@ -840,7 +840,7 @@ class MockState {
    * Fixture review queue: for every objective of a non-assessment day of the loaded week, one
    * baseline-scheduled item per ladder offset (1, 3, 7, 21, 60 days after the lesson, 08:30
    * local) at the stage of that offset. These are fixture rows, not a measurement; recording a
-   * review moves an item along the g9-retention ladder exactly as the backend does.
+   * review moves an item along the cz-retention ladder exactly as the backend does.
    */
   private seedReviewItems(): void {
     for (const day of this.fixture.week.days) {
@@ -924,7 +924,7 @@ class MockState {
   // ----- pipeline ------------------------------------------------------------
 
   execute(opName: string, clientMeta: ClientCommandMeta, payload: unknown): unknown {
-    // Same order as `g9_app::dispatch`: the operation name is checked before the metadata is parsed.
+    // Same order as `cz_app::dispatch`: the operation name is checked before the metadata is parsed.
     if (!isOperationName(opName)) {
       return fail('INVALID_INPUT', 'ipc.unknown_operation', 'unknown operation').error;
     }
@@ -941,13 +941,13 @@ class MockState {
         accepted: `${spec.schemaVersion.major}.${spec.schemaVersion.minor}`,
       }).error;
     }
-    // The boundary refuses a revision that cannot exist (revisions start at 1) before anything else, as g9-app does.
+    // The boundary refuses a revision that cannot exist (revisions start at 1) before anything else, as cz-app does.
     if (clientMeta.expected_revision !== undefined && (!Number.isSafeInteger(clientMeta.expected_revision) || clientMeta.expected_revision < 1)) {
       return fail('INVALID_INPUT', 'meta.invalid', 'command metadata is malformed').error;
     }
     const meta: CommandMeta = { ...clientMeta, actor: OPERATOR };
 
-    // g9-app `dispatch::refuse_oversized`: the serialized payload is measured against the
+    // cz-app `dispatch::refuse_oversized`: the serialized payload is measured against the
     // operation's byte cap before its schema is checked (app-9).
     const cap = payloadCap(opName);
     if (new TextEncoder().encode(JSON.stringify(payload ?? null)).length > cap) {
@@ -1142,7 +1142,7 @@ class MockState {
    * it APPROVED, as the backend's rolled-back transaction does.
    *
    * `storedRevision` (an existing resource) binds the approval to the stored revision the way
-   * g9-app does (ADR-0003, SEC-02): a request from a stale view gets no approval
+   * cz-app does (ADR-0003, SEC-02): a request from a stale view gets no approval
    * (STALE_REVISION), and a resource changed between grant and use refuses the approval
    * (`approval.revision_mismatch`). Without it the client's `expected_revision` is bound.
    */
@@ -1175,7 +1175,7 @@ class MockState {
         revision: 1,
       };
       this.approvals.set(approval.approval_id, approval);
-      const error: G9Error = {
+      const error: CZError = {
         category: 'APPROVAL_REQUIRED',
         code: 'policy.approval_required',
         message: `${op} requires an operator approval (${capability})`,
@@ -1217,7 +1217,7 @@ class MockState {
   }
 
   /**
-   * Step 2 replay. g9-app keeps no file name or note title in its idempotency records (erasable
+   * Step 2 replay. cz-app keeps no file name or note title in its idempotency records (erasable
    * content): an `evidence.attach_file` or `evidence.from_note` replay is rebuilt from the rows as
    * they are now (after an erasure the file name and the summary read `[REDACTED]`) and carries a
    * warning saying so. Every other outcome is replayed as stored.
@@ -1260,7 +1260,7 @@ class MockState {
   }
 
   /**
-   * g9-app `creation_id`: a retry carrying an approval stored for this action on this resource
+   * cz-app `creation_id`: a retry carrying an approval stored for this action on this resource
    * kind reuses the id the approval was granted for (so the approved resource matches); every
    * other call mints a fresh id. The binding is still verified in full.
    */
@@ -1351,7 +1351,7 @@ class MockState {
       throw fail('UNAUTHORIZED', 'curriculum.promote_requires_approval', 'importing directly as APPROVED_CANONICAL is denied; use PROMOTE_CANONICAL');
     }
     const violations = validateManifest(manifest);
-    // g9-app `checked_import`: a manifest that is not the manifest format at all is refused before it is validated.
+    // cz-app `checked_import`: a manifest that is not the manifest format at all is refused before it is validated.
     const unparseable = violations.find((x) => x.code === MANIFEST_CODES.unparseable);
     if (unparseable !== undefined) {
       throw fail('INVALID_INPUT', MANIFEST_CODES.unparseable, unparseable.message);
@@ -1381,7 +1381,7 @@ class MockState {
         plannedMinutes += typeof d === 'object' && d !== null && typeof (d as Rec).planned_minutes === 'number' ? ((d as Rec).planned_minutes as number) : 0;
       }
     }
-    // The active version is the current canonical one, else the latest import (g9-app `active_version`).
+    // The active version is the current canonical one, else the latest import (cz-app `active_version`).
     if (this.program.curriculum?.provenance !== 'APPROVED_CANONICAL') {
       this.program.curriculum = {
         version_id: versionId,
@@ -1479,7 +1479,7 @@ class MockState {
   }
 
   private dailyPlan(payload: unknown): Handled<DailyPlan> {
-    // Same disclosure as g9-app commands/curriculum.rs: a plan from a non-canonical version says so.
+    // Same disclosure as cz-app commands/curriculum.rs: a plan from a non-canonical version says so.
     const result = this.dailyPlanResult(payload);
     const warnings = this.program.curriculum?.provenance === 'APPROVED_CANONICAL' ? [] : [NON_CANONICAL_PLAN_WARNING];
     return { result, warnings };
@@ -1510,7 +1510,7 @@ class MockState {
       blocks: [],
     });
     if (this.program.weeks !== null) {
-      // An imported program holds every week, as the backend does (g9-app `daily_plan`): outside the
+      // An imported program holds every week, as the backend does (cz-app `daily_plan`): outside the
       // weeks no week is named; a day the profile does not train on (a Sunday; a Saturday of
       // MASTERY_V2) is answered as unscheduled, with the week it falls in.
       if (row === null) {
@@ -1571,12 +1571,12 @@ class MockState {
     const to = int(rec, 'to', op, 0);
     const intent = oneOf(rec, 'intent', ['FILL_CURRICULUM', 'ADD_REVIEWS', 'RESCHEDULE'] as const, op);
     if (intent === 'RESCHEDULE') {
-      throw fail('PRECONDITION_FAILED', 'calendar.reschedule.not_implemented', 'rescheduling proposals land with g9-calendar::proposal');
+      throw fail('PRECONDITION_FAILED', 'calendar.reschedule.not_implemented', 'rescheduling proposals land with cz-calendar::proposal');
     }
     const changes: ScheduleProposal['changes'] = [];
     const violated: ScheduleProposal['violated_constraints'] = [];
     if (intent === 'ADD_REVIEWS') {
-      // g9-app `calendar.propose`: every due item sizes the block (no silent truncation).
+      // cz-app `calendar.propose`: every due item sizes the block (no silent truncation).
       const due = this.retentionDue({}).result;
       const items = [...due.overdue, ...due.due, ...due.overflow];
       if (items.length > 0) {
@@ -1638,7 +1638,7 @@ class MockState {
     const resource: ResourceRef = { kind: 'SCHEDULE_PROPOSAL', id: proposalId };
     this.requireApproval(op, { proposal_id: proposalId }, resource, 'SCHEDULE_APPLY', meta, `Apply schedule proposal (${proposal.changes.length} changes)`);
     const applied: CalendarEvent[] = [];
-    // g9-app `calendar.apply` writes the placements with source SCHEDULER: they are listed as
+    // cz-app `calendar.apply` writes the placements with source SCHEDULER: they are listed as
     // SYSTEM_DETERMINISTIC and, like every event the operator did not add, cannot be edited.
     for (const change of proposal.changes) {
       if (change.op === 'CREATE') {
@@ -1723,7 +1723,7 @@ class MockState {
   }
 
   /**
-   * g9-app `curriculum::objective_status` (app-7): what the sessions linked to the objective show.
+   * cz-app `curriculum::objective_status` (app-7): what the sessions linked to the objective show.
    * PLANNED while none has started, IN_PROGRESS once one has, COMPLETED when every linked session
    * that was not cancelled is completed. Block sessions of `session.plan_day` are not linked to an
    * objective; nothing derives VERIFIED.
@@ -1756,7 +1756,7 @@ class MockState {
         max_ms: interval.end_utc - interval.start_utc,
       });
     }
-    // g9-app `correct_time`: a correction is accepted in every session state (policy rule
+    // cz-app `correct_time`: a correction is accepted in every session state (policy rule
     // `operator.correct.allow` has no finalized condition; the mode is never EXAM for a study
     // session), supersedes the credit of the named interval, and recovers an INTERRUPTED
     // session only once no closed UNCERTAIN interval is left without a correction.
@@ -1896,7 +1896,7 @@ class MockState {
     const refs = uniqueArray(boundedArray(strArray(rec, 'evidence_refs', op), 'evidence_refs', op, IPC_LIMITS.evidenceRefs), 'evidence_refs', op);
     this.checkRevision(meta, attempt.revision);
     const next = applyMachine(ASSESSMENT_MACHINE, attempt.state, 'SUBMIT', 'assessment_attempt');
-    // g9-app `require_domain_evidence` (app-6): every item must exist in the attempt's domain
+    // cz-app `require_domain_evidence` (app-6): every item must exist in the attempt's domain
     // (LEARNING); anything else is NOT_FOUND, before anything is linked.
     const missing = refs.find((r) => this.evidence.get(r)?.domain !== 'LEARNING');
     if (missing !== undefined) {
@@ -1934,7 +1934,7 @@ class MockState {
       }
       return r as Rec;
     });
-    // Same checks and order as g9-app commands/assessment.rs grade_provisional: evidence of
+    // Same checks and order as cz-app commands/assessment.rs grade_provisional: evidence of
     // this attempt → unknown code → level range → every rubric criterion present →
     // source/actor provenance.
     const linked = this.attemptEvidence.get(attempt.attempt_id) ?? [];
@@ -1965,7 +1965,7 @@ class MockState {
       }
       const source = oneOf(e, 'source', ['DETERMINISTIC_CHECKER', 'HUMAN_REVIEWER', 'MODEL_ADVISORY'] as const satisfies readonly GradeSource[], op);
       // The operator may record HUMAN_REVIEWER (or advisory) results; a DETERMINISTIC_CHECKER
-      // result can only come from a System checker (g9-assessment CriterionResult::new).
+      // result can only come from a System checker (cz-assessment CriterionResult::new).
       if (source === 'DETERMINISTIC_CHECKER') {
         throw fail('UNAUTHORIZED', 'assessment.grade.source_actor_mismatch', 'grade source DETERMINISTIC_CHECKER cannot be recorded by an OPERATOR actor');
       }
@@ -1997,7 +1997,7 @@ class MockState {
     attempt.grade = { ...attempt.grade, final: true };
     attempt.finalized_at = this.now();
     attempt.revision += 1;
-    // Same step as the backend finalization transaction (g9-app `finalize_attempt`).
+    // Same step as the backend finalization transaction (cz-app `finalize_attempt`).
     const notDerived = this.deriveObservations(attempt, attempt.grade);
     return { result: attempt, revision: attempt.revision, resource, warnings: notDerived === null ? [] : [observationsNotDerivedWarning(notDerived)] };
   }
@@ -2014,7 +2014,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `derive_observations` (over g9-assessment `observations_from_decision`): one
+   * Port of cz-app `derive_observations` (over cz-assessment `observations_from_decision`): one
    * observation per dimension that has criteria, scored by the weighted mean of that dimension's
    * criteria (rounded half up), carrying the difficulty the version declared. The attempt is EXAM
    * mode and unaided; the operator finalized their own grade, so the decision is SELF_ADJUDICATED and
@@ -2079,8 +2079,8 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `retention.due`: every item due at `as_of` (`due_at <= as_of`, no row limit),
-   * planned like g9-retention `plan_reviews` (most overdue first, then the lower stage, then the
+   * Port of cz-app `retention.due`: every item due at `as_of` (`due_at <= as_of`, no row limit),
+   * planned like cz-retention `plan_reviews` (most overdue first, then the lower stage, then the
    * id) into the budget; what does not fit is `overflow`, never dropped. Overdue = due before
    * local midnight of `as_of`.
    */
@@ -2207,7 +2207,7 @@ class MockState {
     const code = boundedStr(rec, 'skill_code', op, IPC_LIMITS.skillCodeChars);
     json(rec, 'input', op);
     const mode = optOneOf(rec, 'mode', INTERACTION_MODES, op) ?? meta.scope.mode;
-    if (!/^(?:[ETLPK]\d{2}|g9-[a-z0-9-]+)$/.test(code)) {
+    if (!/^(?:[ETLPK]\d{2}|cz-[a-z0-9-]+)$/.test(code)) {
       throw fail('INVALID_INPUT', 'skill.code_invalid', 'skill code must be E01–K03 or an Agent Skills name', { field: 'skill_code' });
     }
     const invocationId = this.nextId('invocation');
@@ -2224,7 +2224,7 @@ class MockState {
   }
 
   /**
-   * Mock of g9-app `export.request` (privacy.rs): approval-gated (DATA_EXPORT); the export
+   * Mock of cz-app `export.request` (privacy.rs): approval-gated (DATA_EXPORT); the export
    * directory is checked after the approval, so an install without one refuses the approved
    * retry with `export.dir_not_configured` and the approval is not spent (rolled back). The
    * approved command "writes" `<exports>/<export_id>/` from the mock's own rows (see
@@ -2272,7 +2272,7 @@ class MockState {
   }
 
   /**
-   * Stand-in for g9-storage `export::collect` + `export::write` over the mock's in-memory rows:
+   * Stand-in for cz-storage `export::collect` + `export::write` over the mock's in-memory rows:
    * every table of the model is listed (empty or not); a row is exported when its domain is
    * selected and its classification is PUBLIC or INTERNAL, or PRIVATE with `include_private`
    * (SECRET never); erased rows are left out. JSON is one `data.json`, CSV one file per table;
@@ -2317,7 +2317,7 @@ class MockState {
       { name: 'review_attempts', rows: items.flatMap((r) => r.attempts.map((a) => ({ review_item_id: r.view.review_item_id, outcome: a.outcome, attempted_at: a.at }))) },
       { name: 'competencies', rows: learning ? this.knownCompetencies().map((c) => ({ id: c.id, title: c.name })) : [] },
       { name: 'assessment_definitions', rows: learning ? this.definitions.map((d) => ({ id: d.assessment_id, title: d.title })) : [] },
-      // Attempts are PRIVATE rows (g9-app `assessment.begin`).
+      // Attempts are PRIVATE rows (cz-app `assessment.begin`).
       { name: 'attempts', rows: exported('LEARNING', 'PRIVATE') ? [...this.attempts.values()].map((a) => ({ id: a.attempt_id, state: a.state })) : [] },
     ];
     if (domains.includes('SYSTEM')) {
@@ -2336,7 +2336,7 @@ class MockState {
       files.push({ path: `attachments/${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}`, sha256: sha });
     }
     const manifest = {
-      format: 'g9-export',
+      format: 'cz-export',
       version: 1,
       export_id: exportId,
       created_at: this.now(),
@@ -2375,9 +2375,9 @@ class MockState {
       const note = this.notes.get(resource.id);
       if (note !== undefined) {
         const requestedAt = this.now();
-        // g9-storage `tombstone_digest`: identifies the tombstone (request, table, row, time) and is
+        // cz-storage `tombstone_digest`: identifies the tombstone (request, table, row, time) and is
         // never derived from the erased content (ADR-0017: the digest of a short text is the text).
-        const tombstone = sha256Hex(`g9-tombstone-v1\n${deletionId}\nnotes\n${resource.id}\n${requestedAt}`);
+        const tombstone = sha256Hex(`cz-tombstone-v1\n${deletionId}\nnotes\n${resource.id}\n${requestedAt}`);
         this.notes.delete(resource.id);
         const filesLeft = this.eraseNote(note);
         return {
@@ -2393,7 +2393,7 @@ class MockState {
   }
 
   /**
-   * g9-storage deletion `erase_note`, reduced to what the mock keeps: the note is remembered as
+   * cz-storage deletion `erase_note`, reduced to what the mock keeps: the note is remembered as
    * erased (attaching to it answers `note.erased`), its attachments are erased (their file name
    * is no longer listed), and the evidence items of the note and of those attachments are
    * invalidated. Returns true when the erased attachments held bytes that no remaining attachment
@@ -2417,7 +2417,7 @@ class MockState {
     return bytesLeft;
   }
 
-  /** g9-storage deletion `invalidate_evidence`: the summary repeats erased content, so it is redacted with the item. */
+  /** cz-storage deletion `invalidate_evidence`: the summary repeats erased content, so it is redacted with the item. */
   private invalidateEvidence(match: (e: EvidenceRecord) => boolean): void {
     for (const e of this.evidence.values()) {
       if (!e.invalidated && match(e)) {
@@ -2430,7 +2430,7 @@ class MockState {
   // ----- wave-2 operations: authoring, scheduling, evidence ---------------------
 
   /**
-   * Port of g9-app `session.create` (sessions.rs): a PLANNED session the operator schedules,
+   * Port of cz-app `session.create` (sessions.rs): a PLANNED session the operator schedules,
    * optionally checked against an objective code. It is not linked to a curriculum block, so
    * its view is labelled `UNLINKED` (as `session_view` labels it); it then runs like any session.
    * The mock knows the objectives of the loaded fixture week, or of every week of an imported v2 program.
@@ -2501,7 +2501,7 @@ class MockState {
     }
     const revision = (this.program.start?.revision ?? 0) + 1;
     this.program.start = { monday: dateStr, day_start: dayStart, revision };
-    // The plan belongs to the curriculum of the active version (g9-app `active_curriculum_id`).
+    // The plan belongs to the curriculum of the active version (cz-app `active_curriculum_id`).
     const curriculumId = this.program.curriculumId ?? this.fixture.curriculum_id;
     const resource: ResourceRef = { kind: 'CURRICULUM', id: curriculumId };
     return { result: { curriculum_id: curriculumId, monday: dateStr, day_start: dayStart }, revision, resource };
@@ -2552,7 +2552,7 @@ class MockState {
       };
       this.sessions.set(session.session_id, session);
       created.push(stripSession(session));
-      // Like g9-app: each block is also placed on the calendar, by the scheduler (the operator cannot edit it);
+      // Like cz-app: each block is also placed on the calendar, by the scheduler (the operator cannot edit it);
       // the blind practical is an assessment slot the scheduler may not move. `block` and `session_id` stay null.
       // The title carries the profile's label of the block on this kind of day (`label_or_code`).
       const isAssessment = block.block === 'blind_practical';
@@ -2707,7 +2707,7 @@ class MockState {
     return event;
   }
 
-  /** Port of g9-app `calendar.create_event`: an event the operator adds (source OPERATOR). */
+  /** Port of cz-app `calendar.create_event`: an event the operator adds (source OPERATOR). */
   private calendarCreateEvent(payload: unknown): Handled<CalendarEvent> {
     const op = 'calendar.create_event';
     const rec = asRecord(payload, op);
@@ -2737,7 +2737,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `calendar.update_event`, in the backend's order: unknown event (NOT_FOUND),
+   * Port of cz-app `calendar.update_event`, in the backend's order: unknown event (NOT_FOUND),
    * immutable event (policy `immutable.finalized.deny`), `expected_revision`, then only events
    * the operator added (`calendar.event_not_editable`), then the new range.
    */
@@ -2750,7 +2750,7 @@ class MockState {
     const start = optInt(rec, 'start', op, 0);
     const end = optInt(rec, 'end', op, 0);
     const event = this.findEvent(id);
-    // g9-app checks this before policy: an event that cannot be changed is refused, and never put to an approval.
+    // cz-app checks this before policy: an event that cannot be changed is refused, and never put to an approval.
     assertEditable(event);
     const revision = this.eventRevisions.get(id) ?? 1;
     this.checkRevision(meta, revision);
@@ -2771,7 +2771,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `calendar.delete_event`: policy `operator.delete.approval` asks for a
+   * Port of cz-app `calendar.delete_event`: policy `operator.delete.approval` asks for a
    * DATA_DELETE approval bound to the event's stored revision (immutable events are denied
    * first); with the approval, only events the operator added are deleted. A refusal after the
    * approval rolls back and leaves the approval APPROVED.
@@ -2781,7 +2781,7 @@ class MockState {
     const rec = asRecord(payload, op);
     const id = idField(rec, 'event_id', op);
     const event = this.findEvent(id);
-    // g9-app checks this before policy: the operator is never asked to approve a deletion that cannot happen.
+    // cz-app checks this before policy: the operator is never asked to approve a deletion that cannot happen.
     assertEditable(event);
     const revision = this.eventRevisions.get(id) ?? 1;
     const resource: ResourceRef = { kind: 'CALENDAR_EVENT', id };
@@ -2789,7 +2789,7 @@ class MockState {
     this.checkRevision(meta, revision);
     this.events = this.events.filter((e) => e.event_id !== id);
     this.eventRevisions.delete(id);
-    // g9-app `pipeline::forget_event_results` (G1): a stored result that holds the event's view
+    // cz-app `pipeline::forget_event_results` (G1): a stored result that holds the event's view
     // (its id next to its title) no longer keeps it; a replay says the event was deleted.
     for (const record of this.idempotency.values()) {
       if (quotesEvent(record.outcome.result, id)) {
@@ -2801,7 +2801,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `retention.create_item`: a baseline-scheduled item due one day later at
+   * Port of cz-app `retention.create_item`: a baseline-scheduled item due one day later at
    * stage 0; a non-blank answer is kept as an erasable note ("Review answer"), never on the item.
    */
   private retentionCreateItem(payload: unknown): Handled<ReviewItem> {
@@ -2850,8 +2850,8 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `retention.record_review`: the attempt is appended (append-only); SUCCESS and
-   * FAILURE move the item along g9-retention's `BaselineSchedule` (`baselineNext`); SKIPPED is
+   * Port of cz-app `retention.record_review`: the attempt is appended (append-only); SUCCESS and
+   * FAILURE move the item along cz-retention's `BaselineSchedule` (`baselineNext`); SKIPPED is
    * recorded and leaves due date, stage and revision as they were.
    */
   private retentionRecordReview(payload: unknown, meta: CommandMeta): Handled<ReviewRecord> {
@@ -2909,7 +2909,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `competency.create` (authoring.rs): validated like `g9_competency::Competency`
+   * Port of cz-app `competency.create` (authoring.rs): validated like `cz_competency::Competency`
    * (a blank title is refused; validity default 180 days); the code is unique.
    */
   private competencyCreate(payload: unknown): Handled<CompetencyCreated> {
@@ -2932,7 +2932,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `assessment.define`: the competency must exist, the definition (EXAM mode,
+   * Port of cz-app `assessment.define`: the competency must exist, the definition (EXAM mode,
    * listed under its code), version 1 with the declared difficulty and the baseline rubric are
    * written together; the code is unique.
    */
@@ -3005,10 +3005,10 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `evidence.attach_file`, in the backend's order: the request schema; the file
+   * Port of cz-app `evidence.attach_file`, in the backend's order: the request schema; the file
    * name and the base64 (before the pipeline); the attachment store and the owning note (facts);
    * the policy (a SECURITY_SENSITIVE note needs a PROTECTED_RECORD_WRITE approval); then the bytes
-   * (g9-evidence `AttachmentRef::new`: empty, refused signature, declared type mismatch). The
+   * (cz-evidence `AttachmentRef::new`: empty, refused signature, declared type mismatch). The
    * bytes are content-addressed: identical bytes are stored once (`already_stored`).
    */
   private evidenceAttachFile(payload: unknown, meta: CommandMeta): Handled<AttachmentView> {
@@ -3105,7 +3105,7 @@ class MockState {
     };
   }
 
-  /** Port of g9-app `evidence.from_note`: a typed note becomes a NOTE evidence item (summary = its title). */
+  /** Port of cz-app `evidence.from_note`: a typed note becomes a NOTE evidence item (summary = its title). */
   private evidenceFromNote(payload: unknown, meta: CommandMeta): Handled<ResponseOf<'evidence.from_note'>> {
     const op = 'evidence.from_note';
     const rec = asRecord(payload, op);
@@ -3130,7 +3130,7 @@ class MockState {
   }
 
   /**
-   * Port of g9-app `evidence.list` (read-only): with `note_id`, the note's NOTE items and its
+   * Port of cz-app `evidence.list` (read-only): with `note_id`, the note's NOTE items and its
    * attachments' ATTACHMENT items, oldest first; without, the newest items. Only items of the
    * command's scope domain are listed; `limit` defaults to 100.
    */
@@ -3175,7 +3175,7 @@ interface Handled<T = unknown> {
   result: T;
   revision?: Revision;
   resource?: ResourceRef;
-  /** Becomes `CommandOutcome.warnings` (omitted when empty), as in g9-app. */
+  /** Becomes `CommandOutcome.warnings` (omitted when empty), as in cz-app. */
   warnings?: readonly string[];
 }
 
@@ -3183,7 +3183,7 @@ interface Handled<T = unknown> {
 interface ReviewItemRecord {
   view: ReviewItem;
   authoredKind: ReviewItemAuthoredKind;
-  /** Baseline ladder stage reached (g9-retention `ItemState::stage_index`). */
+  /** Baseline ladder stage reached (cz-retention `ItemState::stage_index`). */
   stage: number;
   revision: Revision;
   /** `review_attempts` rows (append-only). */
@@ -3299,7 +3299,7 @@ function patterned(rec: Rec, key: string, op: string, pattern: RegExp): string {
   return v;
 }
 
-/** The summary g9-app shows for an approval request (approvals.rs `view`). */
+/** The summary cz-app shows for an approval request (approvals.rs `view`). */
 function approvalSummary(op: OperationName, resource: ResourceRef, capability: Capability): string {
   return `${op}: ${resource.kind} ${resource.id} (requires ${capability})`;
 }
@@ -3322,7 +3322,7 @@ function assertEditable(event: CalendarEvent): void {
 }
 
 /**
- * g9-retention `BaselineSchedule::next_after` with the default ladder (offsets 1, 3, 7, 21, 60
+ * cz-retention `BaselineSchedule::next_after` with the default ladder (offsets 1, 3, 7, 21, 60
  * days; failure resets to stage 0). Success: the interval is the offset of the stage just
  * completed and the stage advances (capped at the last); failure: stage 0 and its offset.
  */
@@ -3338,7 +3338,7 @@ function compareIds(a: Id, b: Id): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-// Warning texts copied from g9-app (commands/curriculum.rs, privacy.rs, assessment.rs, notes.rs, retention.rs).
+// Warning texts copied from cz-app (commands/curriculum.rs, privacy.rs, assessment.rs, notes.rs, retention.rs).
 const NON_CANONICAL_PLAN_WARNING = 'curriculum.non_canonical: plan derived from a version that is not APPROVED_CANONICAL';
 /** privacy.rs `deletion.request`: erased attachments whose bytes no remaining attachment uses. */
 const ATTACHMENT_BYTES_NOT_PURGED_WARNING =
@@ -3346,7 +3346,7 @@ const ATTACHMENT_BYTES_NOT_PURGED_WARNING =
 /** evidence.rs: an `evidence.attach_file` / `evidence.from_note` replay rebuilt from current rows. */
 const REPLAY_REBUILT_WARNING =
   'idempotency.replay_rebuilt: names and titles are not retained in idempotency records; the result shows the evidence as currently stored';
-/** g9-storage deletion `REDACTED`: what an erased attachment's file name reads. */
+/** cz-storage deletion `REDACTED`: what an erased attachment's file name reads. */
 const REDACTED = '[REDACTED]';
 
 /**
@@ -3370,12 +3370,12 @@ export function evidenceSummary(title: string): string {
 function proceduralLabelWarning(count: number): string {
   return `retention.due.procedural_label: ${count} PROCEDURAL review item(s) are memory-scheduled recall items labelled PRACTICAL_TRANSFER because the v1.0 response has no PROCEDURAL kind; they are not practical transfer checks`;
 }
-/** g9-app commands/assessment.rs: names why nothing was derived; the difficulty is never guessed. */
+/** cz-app commands/assessment.rs: names why nothing was derived; the difficulty is never guessed. */
 function observationsNotDerivedWarning(reason: string): string {
   return `competency.observations_not_derived: ${reason}; no competency observation was recorded from this decision and the difficulty is never guessed`;
 }
 const NOTE_EVIDENCE_NOT_PERSISTED_WARNING = 'notes.evidence_refs_not_persisted: note-level evidence links are PROPOSED (wave-1 storage gap)';
-/** g9-app commands/sessions.rs `correct_time`; the remaining interval ids follow after a space. */
+/** cz-app commands/sessions.rs `correct_time`; the remaining interval ids follow after a space. */
 export const UNCORRECTED_UNCERTAIN_WARNING =
   'session.uncorrected_uncertain_time: the session stays INTERRUPTED until every UNCERTAIN interval has a correction; remaining:';
 
@@ -3462,7 +3462,7 @@ export const FIXTURE_DECLARED_DIFFICULTY = 3;
 
 const LEARNING_DIMENSIONS: readonly LearningDimension[] = ['RECALL', 'UNDERSTANDING', 'APPLICATION', 'TRANSFER'];
 
-/** `g9_assessment::Rubric::baseline_dimension` (crates/g9-assessment/src/rubric.rs). */
+/** `cz_assessment::Rubric::baseline_dimension` (crates/cz-assessment/src/rubric.rs). */
 const BASELINE_DIMENSION: Readonly<Record<string, LearningDimension>> = {
   independent_execution: 'APPLICATION',
   root_cause_reasoning: 'UNDERSTANDING',
@@ -3489,7 +3489,7 @@ function assessedCompetencyId(assessmentId: Id): Id {
 }
 
 /**
- * Reduced port of g9-competency `derive_state_excluding_validation` over the observations the mock
+ * Reduced port of cz-competency `derive_state_excluding_validation` over the observations the mock
  * can hold (all EXAM mode, unaided, from SELF_ADJUDICATED decisions: the MVP operator is the
  * learner, so no mock observation is validation-eligible, ADR-0005/0012, Addendum A.2):
  *  - UNASSESSED without observations, else INTRODUCED;
@@ -3543,8 +3543,8 @@ function emptyDay(): FixtureDay {
 }
 
 /**
- * Port of the backend provisional grade view (g9-app commands/assessment.rs `grade_view` over
- * g9-assessment `score_breakdown`, ADR-0012, LRN-10 option a):
+ * Port of the backend provisional grade view (cz-app commands/assessment.rs `grade_view` over
+ * cz-assessment `score_breakdown`, ADR-0012, LRN-10 option a):
  *  - a level maps through the anchored scale 0/25/50/80/100 (level 3 everywhere = 80 = PASS);
  *  - per criterion the best HUMAN_REVIEWER result counts, else the best DETERMINISTIC_CHECKER;
  *    MODEL_ADVISORY results never count;

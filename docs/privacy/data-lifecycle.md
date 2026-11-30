@@ -5,7 +5,7 @@
 Every content-bearing record carries `data_domain` (LEARNING, BUSINESS, PERSONAL, SECURITY_SENSITIVE, SYSTEM) and `classification` (PUBLIC, INTERNAL, PRIVATE, SECRET). Rules:
 
 - Cross-domain reads require `Capability::CrossDomainRead`, granted only by an operator approval bound to the operation (R-017).
-- `PRIVATE`/`SECRET` content never enters model context or an export without an approval; `SECRET` never enters model context at all (`g9-ai-adapter::context`).
+- `PRIVATE`/`SECRET` content never enters model context or an export without an approval; `SECRET` never enters model context at all (`cz-ai-adapter::context`).
 - Audit metadata is **metadata only**: actor, operation, resource ids, decision, hashes, timestamps. Raw prompts, note bodies, answers and attachments are never written to audit or diagnostic logs (handoff C19).
 
 ## Retention
@@ -18,7 +18,7 @@ Every content-bearing record carries `data_domain` (LEARNING, BUSINESS, PERSONAL
 | Opt-in reflections, capacity self-reports | 365 days default, configurable | PERSONAL domain; excluded from exports by default |
 | Skill invocation records | 180 days | metadata only |
 | Idempotency records | 30 days | purged at open, counted back from the earlier of the clock and the newest stored record (a clock set ahead purges nothing recent); a deleted calendar event's title is removed from them at once |
-| Backups | per `data_retention_rules` (daily 14, weekly 8, monthly 12 proposed) | NOT encrypted by the application: a snapshot and every copy (`g9 copy-backup`, attachment files) is a plain SQLite file or plain file, mode 0600, protected only by the host's full-disk encryption (ADR-0015). A copy on a USB drive or a synced folder is readable by whoever holds it. Application-level encryption is PROPOSED (row below) |
+| Backups | per `data_retention_rules` (daily 14, weekly 8, monthly 12 proposed) | NOT encrypted by the application: a snapshot and every copy (`cz copy-backup`, attachment files) is a plain SQLite file or plain file, mode 0600, protected only by the host's full-disk encryption (ADR-0015). A copy on a USB drive or a synced folder is readable by whoever holds it. Application-level encryption is PROPOSED (row below) |
 
 Retention is enforced by a deterministic maintenance command (`system.retention_sweep`, Stage 03) that requires an approval per run and writes a `domain_events` row summarizing counts.
 
@@ -38,17 +38,17 @@ Retention is enforced by a deterministic maintenance command (`system.retention_
 
 ## Operations log
 
-`<data>/logs/g9.log` (`crates/g9-app/src/oplog.rs`, plan step OBS-1): one JSON line per command (registry operation name, request id, outcome category, error code, duration) and the backend's diagnostic events with allow-listed fields only. It holds no payload, title, file name, path or free text (TESTED: `crates/g9-app/tests/oplog_probe.rs`; every logging call site is literal, allow-listed and registered: `crates/g9-app/tests/log_call_sites.rs`). Directory `0700`, files `0600`; at most four files of 1 MiB (rotated). It is not part of a backup or an export, and an erasure has nothing to remove from it. It is metadata about activity (which operation, when, how long): it stays on the machine like the database.
+`<data>/logs/cz.log` (`crates/cz-app/src/oplog.rs`, plan step OBS-1): one JSON line per command (registry operation name, request id, outcome category, error code, duration) and the backend's diagnostic events with allow-listed fields only. It holds no payload, title, file name, path or free text (TESTED: `crates/cz-app/tests/oplog_probe.rs`; every logging call site is literal, allow-listed and registered: `crates/cz-app/tests/log_call_sites.rs`). Directory `0700`, files `0600`; at most four files of 1 MiB (rotated). It is not part of a backup or an export, and an erasure has nothing to remove from it. It is metadata about activity (which operation, when, how long): it stays on the machine like the database.
 
 ## Encryption and key management (decision: layered, operator-chosen)
 
 | Layer | Option | Status |
 |---|---|---|
-| Host | LUKS full-disk encryption on the G9 OS workstation | ASSUMED available; verified in Stage 15 |
+| Host | LUKS full-disk encryption on the CZ-University OS workstation | ASSUMED available; verified in Stage 15 |
 | Database at rest | (a) rely on FDE (default); (b) SQLCipher via `rusqlite` `bundled-sqlcipher` feature | (b) PROPOSED behind a feature flag; key from OS keyring (Secret Service API on Linux) — never from a file inside the repo |
 | Backups | age/XChaCha20-Poly1305 encryption of the snapshot file with a key in the OS keyring; manifest stores key id, not key | PROPOSED (Stage 03); unencrypted snapshots allowed only inside an FDE volume and flagged in the manifest |
-| Approval binding key | 32 random bytes generated on first run, stored in the OS keyring (fallback: `0600` file under the app data dir with a WARNING state in Settings/Recovery) | IMPLEMENTED in `g9-policy::binding` (key supplied by `g9-app`) |
-| Key unavailable | app opens in RECOVERY-READONLY mode: refuses decryption, never overwrites, offers restore from a verified backup | contract in `g9-storage`; UI state in Settings/Recovery |
+| Approval binding key | 32 random bytes generated on first run, stored in the OS keyring (fallback: `0600` file under the app data dir with a WARNING state in Settings/Recovery) | IMPLEMENTED in `cz-policy::binding` (key supplied by `cz-app`) |
+| Key unavailable | app opens in RECOVERY-READONLY mode: refuses decryption, never overwrites, offers restore from a verified backup | contract in `cz-storage`; UI state in Settings/Recovery |
 
 No key material is ever logged, serialized into IPC, or included in exports.
 

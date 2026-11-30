@@ -6,7 +6,7 @@ requested until you pass --approve-network after reading the plan.
 
 What it does with --approve-network, and nothing more:
   * one HTTPS GET per distinct URL (each entry's `url` and `license_url`), User-Agent
-    "g9-source-verifier/0.1", no cookies, no credentials
+    "cz-source-verifier/0.1", no cookies, no credentials
   * at most 5 redirects, https only; a redirect to a different host is recorded, not hidden
   * reads at most 256 KiB per response; never downloads datasets, archives or binaries
     (a response whose Content-Type is not text/html, text/plain, application/xhtml+xml,
@@ -38,7 +38,7 @@ from urllib.parse import urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTER = ROOT / "data" / "sources" / "reference-source-register.v0.json"
-USER_AGENT = "g9-source-verifier/0.1"
+USER_AGENT = "cz-source-verifier/0.1"
 MAX_BYTES = 256 * 1024
 MAX_REDIRECTS = 5
 TEXT_TYPES = ("text/html", "text/plain", "application/xhtml+xml", "application/json", "application/pdf")

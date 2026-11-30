@@ -7,7 +7,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import { createInterceptHarness } from '../../test/intercept';
 import { renderWithIpc } from '../../test/render';
 import { LearningJournal } from './LearningJournal';
@@ -16,7 +16,7 @@ type Harness = ReturnType<typeof createInterceptHarness>;
 
 async function store(harness: Harness, title: string, body: string): Promise<string> {
   const r = await harness.client.invoke('notes.create', { title, body_markdown: body, classification: 'INTERNAL', domain: 'LEARNING' });
-  if (isG9Error(r)) {
+  if (isCZError(r)) {
     throw new Error(`could not store the note: ${r.code}`);
   }
   harness.transport.clock.advance(60_000);
@@ -117,9 +117,9 @@ describe('Learning Journal: erase a note', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe('');
     expect(document.body.textContent).not.toContain('4711');
     const opened = await harness.client.invoke('notes.get', { note_id: gone });
-    expect(isG9Error(opened) && opened.code).toBe('note.erased');
+    expect(isCZError(opened) && opened.code).toBe('note.erased');
     const kept = await harness.client.invoke('notes.get', { note_id: keep });
-    expect(isG9Error(kept)).toBe(false);
+    expect(isCZError(kept)).toBe(false);
   });
 
   it('cancels without sending anything and refuses a reason that is too long', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The lesson sheets that ship with the application (`data/curriculum/g9-ct9-480.sheets.v1.json`):
+ * The lesson sheets that ship with the application (`data/curriculum/cz-ct9-480.sheets.v1.json`):
  * the generated file is valid against its schema and fits the draft manifest it was generated with
  * (checked here in TypeScript, independently of the Python builder), a sheet is found only for the
  * objectives it was written for, and the block to open first follows the sessions.
@@ -23,8 +23,8 @@ interface Manifest {
 }
 
 const schema = read('schemas/curriculum/lesson-sheets.schema.json') as Record<string, unknown>;
-const sheets = read('data/curriculum/g9-ct9-480.sheets.v1.json') as LessonSheets;
-const manifest = read('data/curriculum/g9-ct9-480.draft.v1.json') as Manifest;
+const sheets = read('data/curriculum/cz-ct9-480.sheets.v1.json') as LessonSheets;
+const manifest = read('data/curriculum/cz-ct9-480.draft.v1.json') as Manifest;
 
 /** The sheet of a day that must exist. */
 function dayOf(file: LessonSheets, id: string): DaySheet {
@@ -133,7 +133,7 @@ describe('findSheet', () => {
     expect(findSheet(sheets, 'D15', texts('D15').slice(0, 2)).kind).toBe('other_version');
     expect(findSheet(sheets, 'D15', [...texts('D15'), 'extra']).kind).toBe('other_version');
     // The Appendix A wording alone is not the text the sheet was written for.
-    const seed = read('data/curriculum/g9-ct9-480.seed.v0.json') as Manifest;
+    const seed = read('data/curriculum/cz-ct9-480.seed.v0.json') as Manifest;
     expect(findSheet(sheets, 'D15', objectiveTexts(seed, 'D15')).kind).toBe('other_version');
   });
 

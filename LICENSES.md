@@ -2,7 +2,7 @@
 
 ## Project license (OPERATOR DECISION PENDING)
 
-The workspace manifests currently declare `Apache-2.0` as a **PROPOSED** placeholder so that tooling (cargo-deny, SBOM) has a value. The operator must confirm or replace it before any release; until then the repository is private to G9 / Cyber Team 9.
+The workspace manifests currently declare `Apache-2.0` as a **PROPOSED** placeholder so that tooling (cargo-deny, SBOM) has a value. The operator must confirm or replace it before any release; until then the repository is private to CZ-University / Cyber Team 9.
 
 ## Third-party components (pinned 2026-11-05; VERIFIED from registry metadata)
 

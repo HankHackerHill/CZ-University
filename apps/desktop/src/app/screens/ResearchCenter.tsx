@@ -8,7 +8,7 @@ import { Stat } from '../components/Stat';
 import { useToday } from '../hooks/useToday';
 
 /**
- * The states a source leaves the sequence through (`crates/g9-domain/src/state.rs`): an approved
+ * The states a source leaves the sequence through (`crates/cz-domain/src/state.rs`): an approved
  * reference can be superseded, and any source can be revoked. The others are the steps from
  * untrusted to approved reference, in the order the machine walks them.
  */

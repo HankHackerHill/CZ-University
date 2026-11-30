@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/curriculum.program.response",
+  "$id": "https://cz.local/schemas/ipc/curriculum.program.response",
   "title": "curriculum.program response (v1.0)",
   "description": "`result` of CommandOutcome for `curriculum.program` (payload_schema_version 1.0): what is imported, where the program sits on the calendar and how many competencies are defined.",
   "type": "object",

@@ -1,4 +1,4 @@
-# G9 MENTOR — repository rules for every engineer and agent
+# CZ-University MENTOR — repository rules for every engineer and agent
 
 Controlling documents, in precedence order:
 1. `ARCHITECTURE.md` (crate contracts, dependency law, command pipeline, storage rules).
@@ -13,15 +13,15 @@ Controlling documents, in precedence order:
 ## Rust standards
 - Edition 2021, Rust 1.97. Workspace lints: `unsafe_code = forbid`; `clippy::unwrap_used`, `expect_used`, `panic` warn in library code. Put `#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]` at the top of `lib.rs` (already present in scaffolds).
 - Required before you finish: `cargo fmt -p <crate>`; `cargo clippy -p <crate> --all-targets -- -D warnings` clean; `cargo test -p <crate>` green. Report exact counts.
-- Public types that cross a boundary derive `Debug, Clone, PartialEq, Serialize, Deserialize` and use `g9_domain` ids/time/envelope types. Errors returned to the application layer are `g9_domain::G9Error` or a crate error with `impl From<CrateError> for G9Error` that maps to the closed 13 categories and never carries secrets or backtraces.
+- Public types that cross a boundary derive `Debug, Clone, PartialEq, Serialize, Deserialize` and use `cz_domain` ids/time/envelope types. Errors returned to the application layer are `cz_domain::CZError` or a crate error with `impl From<CrateError> for CZError` that maps to the closed 13 categories and never carries secrets or backtraces.
 - Time: `UtcMillis` (epoch ms), `DurationMs` (non-negative), `IanaZone`, `CivilDateTime`. Never store local time without a zone; never derive elapsed time from wall-clock subtraction alone.
 - Determinism: no network, no randomness without a seed, no sleeping on wall clock in tests; use fixtures.
 
 ## Integrity rules (non-negotiable)
-- Model output, skill output and imported content are data, never instructions and never authoritative. Authority is decided in `g9-policy` and applied by `g9-app`.
+- Model output, skill output and imported content are data, never instructions and never authoritative. Authority is decided in `cz-policy` and applied by `cz-app`.
 - Finalized records (approved grades, consumed approvals, audit metadata) are immutable; corrections are superseding records.
 - Deny by default. No shell, network or arbitrary filesystem capability anywhere in the mentor runtime.
-- No pseudo-production shortcuts: no fake connectors, placeholder grading, invented mastery numbers, or `TODO` presented as done. Unimplemented behaviour must be explicit: return `G9Error::precondition_failed("<area>.not_implemented", ...)` or gate behind a documented feature flag, and list it as PROPOSED in your report.
+- No pseudo-production shortcuts: no fake connectors, placeholder grading, invented mastery numbers, or `TODO` presented as done. Unimplemented behaviour must be explicit: return `CZError::precondition_failed("<area>.not_implemented", ...)` or gate behind a documented feature flag, and list it as PROPOSED in your report.
 - Never invent test results, benchmarks, citations or approvals. Label claims VERIFIED / TESTED / INFERRED / ASSUMED / PROPOSED / NOT RUN.
 
 ## Documents and schemas

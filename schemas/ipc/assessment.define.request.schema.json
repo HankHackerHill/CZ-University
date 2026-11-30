@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/assessment.define.request",
+  "$id": "https://cz.local/schemas/ipc/assessment.define.request",
   "title": "assessment.define request (v1.0)",
   "description": "Request payload for `assessment.define`: definition, version 1 and its baseline rubric, written in one transaction.",
   "type": "object",

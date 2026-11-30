@@ -1,4 +1,4 @@
-Sample (synthetic): outputs of the Stage 00 resource rows on an invented host, and the week 1 stack the plan allocates. Not an observation of the G9 host.
+Sample (synthetic): outputs of the Stage 00 resource rows on an invented host, and the week 1 stack the plan allocates. Not an observation of the CZ-University host.
 Host label: host-05. Capture time (invented): 2099-01-01T11:00:00Z.
 
 $ lscpu
@@ -21,6 +21,6 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 Week 1 stack from the plan (configured, thin disks):
 guest        vCPU   RAM GiB   disk GiB
-G9-RTR-01       2         2         20
-G9-ATK-01       4         6         80
-G9-TGT-01       2         3         40
+CZ-RTR-01       2         2         20
+CZ-ATK-01       4         6         80
+CZ-TGT-01       2         3         40

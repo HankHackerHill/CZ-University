@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/curriculum/manifest",
-  "title": "G9 curriculum manifest (format v1.0.0 and v1.1.0)",
-  "description": "Machine-readable curriculum manifest (ARCHITECTURE.md M02; handoff section 8 'Structural contract' and Appendix A 'Importer proof obligations'; ADR-0023). Mirrors the serde types in crates/g9-curriculum/src/manifest.rs (deny_unknown_fields at every level). Two structure profiles are accepted (g9_domain::curriculum). CT9_480, the Appendix A shape, with data/curriculum/g9-ct9-480.seed.v0.json as its reference instance: 12 weeks x 6 days x 3 objectives, 420-minute weekdays, 300-minute Saturdays, days D01..D72. MASTERY_V2, declared by structure.assessment_day_of_week = 5 (format 1.1.0 only; the field is absent in every 1.0.0 manifest and absent means 6): 12 weeks x 5 days x 3 objectives, 480-minute days, Friday assessed, days D01..D60. Sunday is unscheduled in both. saturday_minutes and saturday_blocks keep their names in both formats and describe the assessment day. The constants of each profile are encoded directly ($defs shape_ct9_480 and shape_mastery_v2, selected by the declared assessment day). Cross-field rules the schema cannot express (day ids in order, objective ids <day>-O<seq>, block sums, which day is the assessment day, canonical block lists per day type, duplicate ids) are enforced by g9_curriculum::validate; scripts/check_curriculum_seed.py recomputes them for the Appendix A shape. Optional extensions absent in the seed: objective.competency_ids, day.resources, top-level reconciliation.",
+  "$id": "https://cz.local/schemas/curriculum/manifest",
+  "title": "CZ-University curriculum manifest (format v1.0.0 and v1.1.0)",
+  "description": "Machine-readable curriculum manifest (ARCHITECTURE.md M02; handoff section 8 'Structural contract' and Appendix A 'Importer proof obligations'; ADR-0023). Mirrors the serde types in crates/cz-curriculum/src/manifest.rs (deny_unknown_fields at every level). Two structure profiles are accepted (cz_domain::curriculum). CT9_480, the Appendix A shape, with data/curriculum/cz-ct9-480.seed.v0.json as its reference instance: 12 weeks x 6 days x 3 objectives, 420-minute weekdays, 300-minute Saturdays, days D01..D72. MASTERY_V2, declared by structure.assessment_day_of_week = 5 (format 1.1.0 only; the field is absent in every 1.0.0 manifest and absent means 6): 12 weeks x 5 days x 3 objectives, 480-minute days, Friday assessed, days D01..D60. Sunday is unscheduled in both. saturday_minutes and saturday_blocks keep their names in both formats and describe the assessment day. The constants of each profile are encoded directly ($defs shape_ct9_480 and shape_mastery_v2, selected by the declared assessment day). Cross-field rules the schema cannot express (day ids in order, objective ids <day>-O<seq>, block sums, which day is the assessment day, canonical block lists per day type, duplicate ids) are enforced by cz_curriculum::validate; scripts/check_curriculum_seed.py recomputes them for the Appendix A shape. Optional extensions absent in the seed: objective.competency_ids, day.resources, top-level reconciliation.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,7 @@
     },
     "curriculum_id": {
       "$ref": "#/$defs/slug_id",
-      "description": "Stable curriculum slug, e.g. g9-ct9-480."
+      "description": "Stable curriculum slug, e.g. cz-ct9-480."
     },
     "name": { "type": "string", "minLength": 1, "maxLength": 200 },
     "version": {
@@ -97,7 +97,7 @@
     "slug_id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9._:-]{1,128}$",
-      "description": "g9_domain typed-id character set."
+      "description": "cz_domain typed-id character set."
     },
     "sha256_hex": {
       "type": "string",

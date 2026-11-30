@@ -13,7 +13,7 @@ import { useToday } from '../hooks/useToday';
 import '../theme/screens/interventions.css';
 
 /**
- * The states an intervention leaves the sequence through (`crates/g9-domain/src/state.rs`):
+ * The states an intervention leaves the sequence through (`crates/cz-domain/src/state.rs`):
  * Rejected, Retained and Retired are terminal; Revised goes back to Proposed. Every other state
  * of `INTERVENTION_STATES` is a step of the sequence, in the order the machine walks them.
  */

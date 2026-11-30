@@ -2,11 +2,11 @@
  * `CommandOutcome.warnings` is the backend's disclosure channel: unimplemented (PROPOSED)
  * behaviour behind a successful response, non-canonical provenance, and host facts the
  * Tauri bridge appends to `system.status`. Formats seen on the wire:
- *   `<code>: <message>`                (g9-app handlers)
+ *   `<code>: <message>`                (cz-app handlers)
  *   `WARNING <code>: <message>`        (keyfile / bridge host facts)
  */
 import type { InvokeResult } from '../ipc/client';
-import { isG9Error } from '../ipc/client';
+import { isCZError } from '../ipc/client';
 import type { OperationName } from '../ipc/operations';
 
 /** Backend code emitted by `curriculum.daily_plan` when the plan's version is not APPROVED_CANONICAL. */
@@ -32,7 +32,7 @@ export function hasWarning(warnings: readonly string[], code: string): boolean {
 
 /** Warnings of a successful invoke result; an error or no result has none. */
 export function warningsOf<K extends OperationName>(result: InvokeResult<K> | null | undefined): string[] {
-  if (result === null || result === undefined || isG9Error(result)) {
+  if (result === null || result === undefined || isCZError(result)) {
     return [];
   }
   return result.warnings ?? [];

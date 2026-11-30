@@ -1,16 +1,16 @@
-//! `g9 restore`: offline replacement of the live database with a verified backup
+//! `cz restore`: offline replacement of the live database with a verified backup
 //! snapshot (ADR-0001; `docs/runbooks/backup-restore.md` § Restore).
 //!
 //! ```text
-//! g9 restore --backup-id ID            [--attachments DIR] [--data-dir DIR] [--confirm-replace-live-database]
-//! g9 restore --snapshot PATH --expect-sha256 HEX [--attachments DIR] [--data-dir DIR] [--confirm-replace-live-database]
+//! cz restore --backup-id ID            [--attachments DIR] [--data-dir DIR] [--confirm-replace-live-database]
+//! cz restore --snapshot PATH --expect-sha256 HEX [--attachments DIR] [--data-dir DIR] [--confirm-replace-live-database]
 //! ```
 //!
 //! The application must be stopped: a database that another connection holds is
 //! refused (`restore.database_in_use`) and nothing is changed.
 //!
 //! * `--backup-id` reads the manifest from the live database through
-//!   `g9_storage::backup::read_manifest_from_file` (read-only), requires the
+//!   `cz_storage::backup::read_manifest_from_file` (read-only), requires the
 //!   state `RETAINED` and a snapshot inside `<data dir>/backups`, and takes the
 //!   checksum from the manifest. When the live database itself cannot be read,
 //!   use `--snapshot` with the checksum recorded elsewhere.
@@ -19,7 +19,7 @@
 //! * Without `--confirm-replace-live-database` the plan (snapshot, checksum,
 //!   live path, quarantine directory) is printed and the command exits 1 having
 //!   changed nothing, not even the data directory.
-//! * With it, `g9_storage::restore::restore_over_live` swaps the file: the old
+//! * With it, `cz_storage::restore::restore_over_live` swaps the file: the old
 //!   database and its sidecars are moved to `<data dir>/quarantine` (never
 //!   deleted), one metadata-only JSON line (timestamp, snapshot path, checksum,
 //!   quarantined paths; no content, no key) is appended to
@@ -28,12 +28,12 @@
 //! * Attachment files: the restored database's attachments are copied into
 //!   `<data dir>/attachments` from `--attachments <dir>`, by default the
 //!   `attachments` folder beside the snapshot (`<data dir>/backups/attachments`
-//!   for a backup id; the folder `g9 copy-backup` writes beside a copy). Each
+//!   for a backup id; the folder `cz copy-backup` writes beside a copy). Each
 //!   file is hash-checked while copying; files already in place are kept. A file
 //!   that cannot be found or is damaged is listed and reported as a warning: the
 //!   database restore has happened and is not undone.
 //!
-//! The CLI writes no SQL: every database access is a `g9-storage` function.
+//! The CLI writes no SQL: every database access is a `cz-storage` function.
 
 use super::init;
 use crate::bootstrap::{
@@ -42,8 +42,8 @@ use crate::bootstrap::{
 };
 use crate::cli::RestoreArgs;
 use crate::output::CliError;
-use g9_domain::{BackupId, BackupState, G9Error, UtcMillis};
-use g9_storage::{
+use cz_domain::{BackupId, BackupState, CZError, UtcMillis};
+use cz_storage::{
     attachment_store, backup, restore_over_live, RestoreCode, RestoreOptions, StorageError,
 };
 use serde_json::{json, Value};
@@ -82,7 +82,7 @@ pub fn run(boot: &BootOptions, args: &RestoreArgs) -> Result<Value, CliError> {
     let plan = plan(&root, args)?;
 
     if !confirmed {
-        let actual = backup::sha256_of_file(&plan.snapshot).map_err(G9Error::from)?;
+        let actual = backup::sha256_of_file(&plan.snapshot).map_err(CZError::from)?;
         return Err(CliError::Unconfirmed(plan_value(&plan, &actual)));
     }
 
@@ -91,7 +91,7 @@ pub fn run(boot: &BootOptions, args: &RestoreArgs) -> Result<Value, CliError> {
     // swap only (the backend opened below takes it again).
     let now = UtcMillis::now();
     let report = {
-        let _data_lock = g9_app::lock::DataLock::acquire(&plan.live)?;
+        let _data_lock = cz_app::lock::DataLock::acquire(&plan.live)?;
         restore_over_live(
             &plan.snapshot,
             &plan.live,
@@ -101,7 +101,7 @@ pub fn run(boot: &BootOptions, args: &RestoreArgs) -> Result<Value, CliError> {
                 now,
             },
         )
-        .map_err(G9Error::from)?
+        .map_err(CZError::from)?
     };
 
     // Metadata only: a failure to write the log must not hide a restore that happened.
@@ -205,7 +205,7 @@ fn plan(root: &Path, args: &RestoreArgs) -> Result<Plan, CliError> {
         (Some(raw), None) => {
             let (snapshot, manifest_sha) = from_manifest(root, &live, raw)?;
             if given.as_ref().is_some_and(|g| *g != manifest_sha) {
-                return Err(G9Error::from(StorageError::restore(
+                return Err(CZError::from(StorageError::restore(
                     RestoreCode::ChecksumMismatch,
                     "--expect-sha256 differs from the checksum recorded in the manifest",
                 ))
@@ -257,7 +257,7 @@ fn require_utf8(path: &Path, what: &str) -> Result<(), CliError> {
         Ok(())
     } else {
         Err(CliError::Usage(format!(
-            "{what} is not valid UTF-8; g9 restore reports and logs paths as JSON text (rename it)"
+            "{what} is not valid UTF-8; cz restore reports and logs paths as JSON text (rename it)"
         )))
     }
 }
@@ -278,23 +278,23 @@ pub(crate) fn from_manifest(
     let id = BackupId::parse(raw_id)
         .map_err(|_| CliError::Usage(format!("--backup-id {raw_id:?} is not a valid backup id")))?;
     if !live.is_file() {
-        return Err(G9Error::precondition_failed(
+        return Err(CZError::precondition_failed(
             "restore.live_database_missing",
             "there is no database in the data directory to read the manifest from; restore with --snapshot and --expect-sha256",
         )
         .into());
     }
     let stored = backup::read_manifest_from_file(live, &id)
-        .map_err(G9Error::from)?
+        .map_err(CZError::from)?
         .ok_or_else(|| {
-            G9Error::not_found(
+            CZError::not_found(
                 "restore.backup_not_found",
                 "the live database has no backup manifest with this id",
             )
         })?;
     let manifest = stored.manifest;
     if manifest.state != BackupState::Retained {
-        return Err(G9Error::precondition_failed(
+        return Err(CZError::precondition_failed(
             "restore.backup_not_retained",
             format!(
                 "the backup is {}; only RETAINED backups can be restored (run backup.verify and backup.restore_test first)",
@@ -304,13 +304,13 @@ pub(crate) fn from_manifest(
         .into());
     }
     let recorded = manifest.path.ok_or_else(|| {
-        G9Error::precondition_failed(
+        CZError::precondition_failed(
             "restore.backup_has_no_snapshot",
             "the manifest records no snapshot file",
         )
     })?;
     let snapshot = fs::canonicalize(&recorded).map_err(|e| {
-        G9Error::not_found(
+        CZError::not_found(
             "restore.snapshot_missing",
             format!(
                 "the recorded snapshot file cannot be resolved ({:?})",
@@ -322,7 +322,7 @@ pub(crate) fn from_manifest(
         .map(|dir| snapshot.starts_with(dir))
         .unwrap_or(false);
     if !inside {
-        return Err(G9Error::unauthorized(
+        return Err(CZError::unauthorized(
             "restore.snapshot_outside_backups",
             "the recorded snapshot is not inside <data dir>/backups; restore it with --snapshot and --expect-sha256 if it is the file you mean",
         )
@@ -347,7 +347,7 @@ fn plan_value(plan: &Plan, actual_sha256: &str) -> Value {
     // The confirming command, built from arguments and never from text: a path
     // is data, and a folder named `$(...)` must not become a command when the
     // operator copies this line (security audit 2026-11-13).
-    let mut argv: Vec<String> = vec!["g9".to_string(), "restore".to_string()];
+    let mut argv: Vec<String> = vec!["cz".to_string(), "restore".to_string()];
     match &plan.backup_id {
         Some(id) => argv.extend(["--backup-id".to_string(), id.to_string()]),
         None => argv.extend([
@@ -431,7 +431,7 @@ mod tests {
         let p = plan(root, &args(None, Some("/s/snap.sqlite"), Some(&hex))).unwrap();
         assert_eq!(p.expected_sha256, "ab".repeat(32));
         assert_eq!(p.source, "snapshot");
-        assert_eq!(p.live, Path::new("/data/g9.sqlite"));
+        assert_eq!(p.live, Path::new("/data/cz.sqlite"));
         assert_eq!(p.quarantine_dir, Path::new("/data/quarantine"));
         assert_eq!(p.restore_log, Path::new("/data/restore-log.jsonl"));
         assert!(matches!(
@@ -495,11 +495,11 @@ mod tests {
         assert_eq!(v["confirmed"], false);
         assert_eq!(v["changed"], false);
         assert_eq!(v["snapshot_matches_expected"], true);
-        assert_eq!(v["live"], "/data/g9.sqlite");
+        assert_eq!(v["live"], "/data/cz.sqlite");
         assert_eq!(v["quarantine_dir"], "/data/quarantine");
         let command = v["to_confirm"].as_str().unwrap();
         assert!(command.ends_with("--data-dir /data --confirm-replace-live-database"));
-        assert_eq!(v["to_confirm_argv"][0], "g9");
+        assert_eq!(v["to_confirm_argv"][0], "cz");
         assert_eq!(v["to_confirm_argv"][3], "/s/snap.sqlite");
         assert_eq!(
             plan_value(&p, &"00".repeat(32))["snapshot_matches_expected"],

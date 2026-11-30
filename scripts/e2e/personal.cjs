@@ -7,7 +7,7 @@
 //
 //   node scripts/e2e/personal.cjs --out <dir>
 //
-// Needs `apps/desktop/dist` (npm run build) and the bridge (cargo build -p g9-cli --example bridge_stdio).
+// Needs `apps/desktop/dist` (npm run build) and the bridge (cargo build -p cz-cli --example bridge_stdio).
 // It does not exercise the Tauri shell itself (the GTK dialog, the window, WebKitGTK): that needs the host.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -122,13 +122,13 @@ function check(name, ok, detail = '') {
     await page.setViewportSize({ width: 1280, height: 2100 });
     await page.emulateMedia({ colorScheme: 'dark' });
     await shot(page, '04d-classroom-lesson-dark');
-    await page.evaluate(() => localStorage.setItem('g9.skin', 'classic-desktop'));
+    await page.evaluate(() => localStorage.setItem('cz.skin', 'classic-desktop'));
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('lesson-sheet').waitFor({ timeout: 15000 });
     await shot(page, '04e-classroom-lesson-classic-dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await shot(page, '04f-classroom-lesson-classic-light');
-    await page.evaluate(() => localStorage.removeItem('g9.skin'));
+    await page.evaluate(() => localStorage.removeItem('cz.skin'));
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('lesson-sheet').waitFor({ timeout: 15000 });
     await page.setViewportSize({ width: 1280, height: 800 });

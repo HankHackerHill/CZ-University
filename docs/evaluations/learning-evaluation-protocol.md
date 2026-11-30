@@ -31,7 +31,7 @@ Not allowed: withholding safety guidance or accommodations; randomizing within a
 
 ## Calibration
 
-Discrete questions ask for a probability of correctness in [0, 1] (slider with numeric entry). Brier score, reliability diagram (bins) and over/under-confidence direction are computed in `g9-retention::calibration`. If a 0–5 scale is ever used for UX reasons, it must be mapped through an explicitly validated table stored with the experiment, never implicitly.
+Discrete questions ask for a probability of correctness in [0, 1] (slider with numeric entry). Brier score, reliability diagram (bins) and over/under-confidence direction are computed in `cz-retention::calibration`. If a 0–5 scale is ever used for UX reasons, it must be mapped through an explicitly validated table stored with the experiment, never implicitly.
 
 ## Rubric validity (B01)
 

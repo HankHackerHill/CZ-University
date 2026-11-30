@@ -1,4 +1,4 @@
-# G9 MENTOR — triple security audit (2026-11-13)
+# CZ-University MENTOR — triple security audit (2026-11-13)
 
 Labels: VERIFIED (checked by running it or reading the exact code), TESTED (a test in the repository proves it), INFERRED, ASSUMED, PROPOSED, NOT RUN.
 
@@ -6,22 +6,22 @@ Labels: VERIFIED (checked by running it or reading the exact code), TESTED (a te
 
 | Finding | Severity | Status | Change | Proof |
 |---|---|---|---|---|
-| Digests of erased and of SECRET content, erasure reasons and approval MACs leave in exports; the digest of a short text is the text | MEDIUM | Fixed in two rounds (the second found by pass C) | ADR-0017: erasure replaces every stored digest of the erased content with a tombstone identity digest (migration 0014); append-only tables never receive a digest of erasable content; the approved erasure removes the files; exports withhold governance digests, reasons, MACs, **every hash of a whole request and the audit chain's check values**; the attempt's submission digest no longer covers the notes text; `deletion.request.reason` is 1 to 500 characters | `crates/g9-app/tests/erasure_digests.rs` (10; scans every column of every table and every file of every export; the export cases failed before), `crates/g9-storage/tests/gates.rs::a10_deletion_request_redacts_and_tombstones`, `repos::evidence::tests::note_create_revise_and_load_ledger` (the schema refuses an erasure that keeps the digest), `migrations::tests::the_schema_at_version_14_is_pinned_too`, `attachment_store::tests::remove_*`, `an_export_holds_no_hash_of_a_request_that_carried_a_secret_and_no_value_that_could_confirm_one` and `an_erased_submission_note_leaves_no_digest_of_its_text_in_the_attempt` (both failed first); the auditor's probe re-run after the fix |
-| The native approval confirmation does not say what is approved | MEDIUM | Fixed in the backend; the GTK dialog itself NOT RUN | `ApprovalSummary::text()` is written by the backend from storage: what the record is, what policy granted, the request's own context, a fingerprint of the exact values; stored words are sanitised; "Approve" is inert for 1.5 s | `crates/g9-app/tests/native_confirmation.rs` (10; the six new ones did not exist before, and the text they check could not have passed on the old code), `crates/g9-storage/src/describe.rs` tests; the shell type-checks and lints clean (stub pkg-config) |
-| `g9 restore` prints a paste-ready command built from unquoted paths; pasting it runs the commands in a folder name | MEDIUM | Fixed | The command is printed as an exact argument list and as one line quoted for a POSIX shell, and the line is `null` when a path holds a control or invisible character; the same for `g9 crash-drill`; no `g9` output carries a raw control character | `apps/cli/tests/restore.rs` (2 new; both failed before), `apps/cli/src/output.rs` tests (4); the auditor's probe re-run after the fix |
+| Digests of erased and of SECRET content, erasure reasons and approval MACs leave in exports; the digest of a short text is the text | MEDIUM | Fixed in two rounds (the second found by pass C) | ADR-0017: erasure replaces every stored digest of the erased content with a tombstone identity digest (migration 0014); append-only tables never receive a digest of erasable content; the approved erasure removes the files; exports withhold governance digests, reasons, MACs, **every hash of a whole request and the audit chain's check values**; the attempt's submission digest no longer covers the notes text; `deletion.request.reason` is 1 to 500 characters | `crates/cz-app/tests/erasure_digests.rs` (10; scans every column of every table and every file of every export; the export cases failed before), `crates/cz-storage/tests/gates.rs::a10_deletion_request_redacts_and_tombstones`, `repos::evidence::tests::note_create_revise_and_load_ledger` (the schema refuses an erasure that keeps the digest), `migrations::tests::the_schema_at_version_14_is_pinned_too`, `attachment_store::tests::remove_*`, `an_export_holds_no_hash_of_a_request_that_carried_a_secret_and_no_value_that_could_confirm_one` and `an_erased_submission_note_leaves_no_digest_of_its_text_in_the_attempt` (both failed first); the auditor's probe re-run after the fix |
+| The native approval confirmation does not say what is approved | MEDIUM | Fixed in the backend; the GTK dialog itself NOT RUN | `ApprovalSummary::text()` is written by the backend from storage: what the record is, what policy granted, the request's own context, a fingerprint of the exact values; stored words are sanitised; "Approve" is inert for 1.5 s | `crates/cz-app/tests/native_confirmation.rs` (10; the six new ones did not exist before, and the text they check could not have passed on the old code), `crates/cz-storage/src/describe.rs` tests; the shell type-checks and lints clean (stub pkg-config) |
+| `cz restore` prints a paste-ready command built from unquoted paths; pasting it runs the commands in a folder name | MEDIUM | Fixed | The command is printed as an exact argument list and as one line quoted for a POSIX shell, and the line is `null` when a path holds a control or invisible character; the same for `cz crash-drill`; no `cz` output carries a raw control character | `apps/cli/tests/restore.rs` (2 new; both failed before), `apps/cli/src/output.rs` tests (4); the auditor's probe re-run after the fix |
 | The window can be navigated away from the application (links in notes, redirects, forms) | MEDIUM (plausible) | Fixed in three layers; NOT RUN on a display | Rendered Markdown carries no link; the shell refuses every navigation but the application's (`may_load`, one command-less plugin); CSP `form-action 'none'` | `lib/markdown.test.ts` (14 link forms; failed before), `navigation_tests` (URL logic, run in a scratch crate against the same `url` 2.5.8), shell clippy |
-| `evidence.attach_file` with a `note_id` drops the stricter classification that was asked for | LOW | Fixed | The file takes the stricter of its own and the note's classification | `crates/g9-app/tests/feature_evidence.rs::a_file_on_a_note_takes_the_stricter_of_its_own_and_the_notes_classification` (failed before; also reads the export), the same in the mock |
-| Backup snapshots are created `0644`; `g9 copy-backup` keeps that mode | LOW | Fixed | Snapshots and copies are created `0600` before SQLite or `copy` writes to them | `apps/cli/tests/restore.rs::a_backup_copied_to_another_drive_restores_from_its_own_manifest` (mode check; failed before) |
-| Event titles, file names and labels accept blank text, control characters and bidirectional overrides (`pin<U+202E>txt.exe` is shown as `pinexe.txt`) | LOW | Fixed | One check at the boundary, by key (`title`, `filename`, `label`), for every operation: `input.name_not_printable`; the refusal names the field and the code point, never the text | `crates/g9-app/tests/names.rs` (3; the refusal case failed before), `g9_domain::text` tests, the same in the mock |
+| `evidence.attach_file` with a `note_id` drops the stricter classification that was asked for | LOW | Fixed | The file takes the stricter of its own and the note's classification | `crates/cz-app/tests/feature_evidence.rs::a_file_on_a_note_takes_the_stricter_of_its_own_and_the_notes_classification` (failed before; also reads the export), the same in the mock |
+| Backup snapshots are created `0644`; `cz copy-backup` keeps that mode | LOW | Fixed | Snapshots and copies are created `0600` before SQLite or `copy` writes to them | `apps/cli/tests/restore.rs::a_backup_copied_to_another_drive_restores_from_its_own_manifest` (mode check; failed before) |
+| Event titles, file names and labels accept blank text, control characters and bidirectional overrides (`pin<U+202E>txt.exe` is shown as `pinexe.txt`) | LOW | Fixed | One check at the boundary, by key (`title`, `filename`, `label`), for every operation: `input.name_not_printable`; the refusal names the field and the code point, never the text | `crates/cz-app/tests/names.rs` (3; the refusal case failed before), `cz_domain::text` tests, the same in the mock |
 | The confirmation accepts a click at once; two confirmations can stack; `core:default` exposes cursor and window functions to the webview | LOW (plausible) | Partly fixed | "Approve" is inert for 1.5 s. Stacked dialogs and `core:default` are left: see section 2 | NOT RUN (the dialog needs a display); `core:default` is named by ARCHITECTURE.md, which this change may not edit |
-| `g9 --human` writes untrusted strings to the terminal (earlier audit, LOW) | LOW | Fixed | Escaped in `--human` (`\u{...}`) and in JSON (a `\u` escape) | `apps/cli/src/output.rs` tests |
-| `--scratch` accepted without `--data-dir`; `g9 ops` says `approval_expected: false` for `calendar.delete_event` | INFO | Fixed | Both commands name the directory; the list includes the deletion | `apps/cli/src/commands/mod.rs`, `meta.rs` tests |
+| `cz --human` writes untrusted strings to the terminal (earlier audit, LOW) | LOW | Fixed | Escaped in `--human` (`\u{...}`) and in JSON (a `\u` escape) | `apps/cli/src/output.rs` tests |
+| `--scratch` accepted without `--data-dir`; `cz ops` says `approval_expected: false` for `calendar.delete_event` | INFO | Fixed | Both commands name the directory; the list includes the deletion | `apps/cli/src/commands/mod.rs`, `meta.rs` tests |
 | Markdown allow-list kept `href="/\evil.example/x"` (earlier audit, INFO) | INFO | Moot | Rendered Markdown carries no link | `lib/markdown.test.ts` |
-| Audit tail truncation; client-declared interaction mode; skill pin hashed from a second read; revision 0 refusal; the INFO items below | LOW, INFO | The four LOW items fixed 2026-11-14; the INFO items below partly | see the 2026-11-12 report's remediation table, ADR-0004 addendum and ADR-0019 | `crates/g9-storage/tests/audit_tail.rs`, `crates/g9-app/tests/{audit_tail,exam_mode_derivation,boundary_revision}.rs`, `crates/g9-skills/tests/package_hardening.rs` |
+| Audit tail truncation; client-declared interaction mode; skill pin hashed from a second read; revision 0 refusal; the INFO items below | LOW, INFO | The four LOW items fixed 2026-11-14; the INFO items below partly | see the 2026-11-12 report's remediation table, ADR-0004 addendum and ADR-0019 | `crates/cz-storage/tests/audit_tail.rs`, `crates/cz-app/tests/{audit_tail,exam_mode_derivation,boundary_revision}.rs`, `crates/cz-skills/tests/package_hardening.rs` |
 
 Found while fixing (2026-11-13), kept because each changes what to trust:
 
-- **The tool that wrote two of the fixes wrote raw hidden characters into source.** Text I passed to the editing tool as a JavaScript escape (a backslash, `u`, four hex digits) arrived as the character it names: `apps/desktop/src/lib/text.ts` and `text.test.ts` held U+202E, U+2028 and U+FEFF raw, and a doc comment in the new Rust test held U+202E (rustc's `text_direction_codepoint_in_comment` lint stopped that one; the TypeScript compiler and the test runner did not notice the others). This is the class of defect the audit was about, in the repository itself. `crates/g9-domain/tests/source_text.rs` now scans every text file of the repository for `g9_domain::text::is_hidden` characters on every `cargo test`; one UTF-8 byte order mark in a test fixture is allowed by exact count. The scan found nothing else in 1,120 files.
+- **The tool that wrote two of the fixes wrote raw hidden characters into source.** Text I passed to the editing tool as a JavaScript escape (a backslash, `u`, four hex digits) arrived as the character it names: `apps/desktop/src/lib/text.ts` and `text.test.ts` held U+202E, U+2028 and U+FEFF raw, and a doc comment in the new Rust test held U+202E (rustc's `text_direction_codepoint_in_comment` lint stopped that one; the TypeScript compiler and the test runner did not notice the others). This is the class of defect the audit was about, in the repository itself. `crates/cz-domain/tests/source_text.rs` now scans every text file of the repository for `cz_domain::text::is_hidden` characters on every `cargo test`; one UTF-8 byte order mark in a test fixture is allowed by exact count. The scan found nothing else in 1,120 files.
 - **The first version of the confirmation sanitiser turned line breaks into the replacement character** instead of a space, because the control-character test ran before the whitespace test; the forged-line test caught it. A stored title can now never add a line to the confirmation.
 - **The approved erasure had to change more than the audit asked.** The trigger of migration 0010 required a version's body digest to survive its erasure; erasing the digest was refused by the schema (`storage.immutable`). Migration 0014 recreates that trigger so that the one allowed update must change the digest. Schema pin for version 14: `7f6b7505670598abc96287fea675ae2457aa92153248329e0274e04378dbfc9e` (452 objects).
 - **Decision taken without the owner:** ADR-0016 left it open whether an approved erasure may also remove the attachment files. ADR-0017 decides yes, because a file is named by the digest of its content and keeping it makes the digest fix void. The confirmation says how many files go with a note. Reversal is one argument (ADR-0017, Consequences).
@@ -32,9 +32,9 @@ Revision audited: `9aed4a9` (branch `ccr-0cea681c-p9jbru`). The audit passes wer
 
 | Pass | Who | Method |
 |---|---|---|
-| A | Two independent auditors with no access to each other's results: A1 core boundary (g9-app, g9-policy, g9-domain, g9-storage; a model of the Opus tier), A2 perimeter (Tauri shell, CLI, skills, AI adapter, evidence, curriculum import, UI rendering, supply chain, CI; a model of the Fable tier) | Code reading in full of their scope, executable probes (shell scripts against the real `g9` binary, Rust probe crates, a Markdown sanitiser probe), a standing instruction to label NOT RUN what could not run |
+| A | Two independent auditors with no access to each other's results: A1 core boundary (cz-app, cz-policy, cz-domain, cz-storage; a model of the Opus tier), A2 perimeter (Tauri shell, CLI, skills, AI adapter, evidence, curriculum import, UI rendering, supply chain, CI; a model of the Fable tier) | Code reading in full of their scope, executable probes (shell scripts against the real `cz` binary, Rust probe crates, a Markdown sanitiser probe), a standing instruction to label NOT RUN what could not run |
 | B | Lead auditor | Attack-surface map, whole-repository sink sweeps (`unsafe`, process spawn, network, SQL identifiers, HTML sinks), supply chain and CI review, offline RustSec scan, `npm audit` |
-| C | Lead auditor | Adversarial verification: every candidate from A and B was re-read in the code; the export finding was reproduced by running A1's probe myself (it printed `RECOVERED SECRET BODY: 4711`) and the restore-command finding through the real CLI; the confirmation finding was confirmed by reading the code (the dialog needs a display); after the fixes every probe was re-run against a rebuilt `g9`, and a new probe was written for what the re-run suggested (section 4) |
+| C | Lead auditor | Adversarial verification: every candidate from A and B was re-read in the code; the export finding was reproduced by running A1's probe myself (it printed `RECOVERED SECRET BODY: 4711`) and the restore-command finding through the real CLI; the confirmation finding was confirmed by reading the code (the dialog needs a display); after the fixes every probe was re-run against a rebuilt `cz`, and a new probe was written for what the re-run suggested (section 4) |
 
 Severity follows the security-review-method rubric, calibrated for a single-operator offline desktop app: the realistic attackers are hostile content (files, notes, packages, model output, a path or a title that someone else chose), a compromised webview, a tampered file at rest, and supply chain. A same-user local process is out of scope except where a documented control claims to hold against it.
 
@@ -54,9 +54,9 @@ Unchanged from the 2026-11-12 report, except:
 ### [MEDIUM] Digests of erased and of SECRET content, erasure reasons and approval MACs leave in exports
 
 ```
-Location:   crates/g9-storage/src/deletion.rs (tombstone content_sha256_before; redaction kept notes.body_sha256, note_versions.body_sha256,
-            attachments.content_sha256, evidence_items.content_sha256); crates/g9-storage/src/export.rs (WITHHELD list);
-            crates/g9-app/src/commands/notes.rs and evidence.rs (events and provenance carried content_sha256)
+Location:   crates/cz-storage/src/deletion.rs (tombstone content_sha256_before; redaction kept notes.body_sha256, note_versions.body_sha256,
+            attachments.content_sha256, evidence_items.content_sha256); crates/cz-storage/src/export.rs (WITHHELD list);
+            crates/cz-app/src/commands/notes.rs and evidence.rs (events and provenance carried content_sha256)
 Class:      CWE-759 Use of a One-Way Hash without a Salt (low-entropy input) / OWASP A02:2021 Cryptographic Failures
 Confidence: Confirmed (A1; reproduced by the lead auditor with A1's probe)
 ```
@@ -69,16 +69,16 @@ RECOVERED SECRET BODY: 4711
 
 Impact: erasure did not erase. A file or text that was erased, or that was SECRET and never exported, was recoverable from an export that the operator may copy, mail or keep on a USB drive; a known file was recognised without any guessing. The deletion reason (operator text) and the approval MACs left in the same files.
 
-Fix (ADR-0017): see the status table. The identity digest of a tombstone is `SHA-256("g9-tombstone-v1\n<request>\n<table>\n<row>\n<time>")`, derived from nothing the content holds; no append-only table receives a digest of erasable content; the approved erasure removes exactly the files it made unreferenced, before it commits; seven columns are withheld from exports.
+Fix (ADR-0017): see the status table. The identity digest of a tombstone is `SHA-256("cz-tombstone-v1\n<request>\n<table>\n<row>\n<time>")`, derived from nothing the content holds; no append-only table receives a digest of erasable content; the approved erasure removes exactly the files it made unreferenced, before it commits; seven columns are withheld from exports.
 
 **Found by pass C: the first fix was incomplete.** Re-running A1's probe against the fixed build showed no digest of the body, and I then asked whether a hash of the whole request could stand in for it. It can: `policy_decisions.parameters_sha256` is the SHA-256 of `{operation, payload}`, the SYSTEM export carried it, and with the title guessed (`pin`) a script recovered the body (`4711`) from it in 10,000 tries (`passc_request_oracle.sh`, VERIFIED, before the second fix). `approval_requests.parameters_sha256` and `.operation_json`, `approval_decisions.parameters_sha256` and the audit chain's `details_sha256`, `prev_hash` and `row_hash` carry the same value or confirm it one hash further on. A second, direct instance sat in an evidentiary row: `attempts.submission_sha256` was the hash of `{evidence_refs, notes}`, so after the submission notes were erased, anyone with the (exported) evidence ids could attack the text. Fixed by withholding those columns from exports and by hashing `has_notes` instead of the text; after the second fix the same probe finds no match.
 
-Residual: rows erased before migration 0014 keep their old digests (PROPOSED: a data migration; no such database is known), and backup snapshots keep everything they held. **The immutable ledgers still hold hashes of whole requests in the database file and in every snapshot** (`policy_decisions`, `approval_requests`, `approval_decisions`, `audit_metadata`, `idempotency_records`): an erased low-entropy text can be confirmed from a snapshot by whoever can guess the rest of the request. **Closed 2026-11-14 by ADR-0021** (owner decision ADR-0020 row 6): those hashes are HMAC-SHA-256 under a subkey of the binding key, one label per use; the probe that recovered a four-digit body from the database file (`crates/g9-app/tests/ledger_digests.rs`) failed on the old code and passes now. Rows written before the upgrade, and snapshots taken before it, keep their plain digests.
+Residual: rows erased before migration 0014 keep their old digests (PROPOSED: a data migration; no such database is known), and backup snapshots keep everything they held. **The immutable ledgers still hold hashes of whole requests in the database file and in every snapshot** (`policy_decisions`, `approval_requests`, `approval_decisions`, `audit_metadata`, `idempotency_records`): an erased low-entropy text can be confirmed from a snapshot by whoever can guess the rest of the request. **Closed 2026-11-14 by ADR-0021** (owner decision ADR-0020 row 6): those hashes are HMAC-SHA-256 under a subkey of the binding key, one label per use; the probe that recovered a four-digit body from the database file (`crates/cz-app/tests/ledger_digests.rs`) failed on the old code and passes now. Rows written before the upgrade, and snapshots taken before it, keep their plain digests.
 
 ### [MEDIUM] The native approval confirmation does not say what is approved
 
 ```
-Location:   crates/g9-app/src/dispatch.rs (ApprovalSummary::text); apps/desktop/src-tauri/src/lib.rs (native_confirm)
+Location:   crates/cz-app/src/dispatch.rs (ApprovalSummary::text); apps/desktop/src-tauri/src/lib.rs (native_confirm)
 Class:      CWE-451 User Interface Misrepresentation of Critical Information
 Confidence: Confirmed by reading (A1, A2); the dialog itself NOT RUN
 ```
@@ -87,11 +87,11 @@ Evidence: the text read `Approve: <operation>`, the resource kind, an opaque id 
 
 Impact: the control that exists so that a compromised webview cannot approve for the operator (ADR-0014) asked the operator to approve text that did not identify the request.
 
-Fix: see the status table and ADR-0014 addendum 2. Every line is written by the backend from storage and sanitised (`g9_domain::text::one_line`); a record that is not stored yet says so; the requester's own context is labelled as that. The note's description says how many files an erasure takes.
+Fix: see the status table and ADR-0014 addendum 2. Every line is written by the backend from storage and sanitised (`cz_domain::text::one_line`); a record that is not stored yet says so; the requester's own context is labelled as that. The note's description says how many files an erasure takes.
 
 Residual (NOT RUN): two dialogs raised in a row stack as nested modal loops; each names its own request and waits its own 1.5 s, so no request is approved unread, but the stacking is untested on a display.
 
-### [MEDIUM] `g9 restore` prints a command that runs the contents of a folder name when pasted
+### [MEDIUM] `cz restore` prints a command that runs the contents of a folder name when pasted
 
 ```
 Location:   apps/cli/src/commands/restore.rs:347-360,386 (to_confirm); apps/cli/src/commands/crash_drill.rs:46 (next)
@@ -125,17 +125,17 @@ Residual (NOT RUN): a click, the context menu and a redirect in the real window.
 ### [LOW] `evidence.attach_file` with a `note_id` drops the classification that was asked for
 
 ```
-Location:   crates/g9-app/src/commands/evidence.rs:137-166 (owner())
+Location:   crates/cz-app/src/commands/evidence.rs:137-166 (owner())
 Class:      CWE-284 Improper Access Control (classification downgrade)
 Confidence: Confirmed (A2)
 ```
 
 A SECRET file attached to an INTERNAL note was stored INTERNAL and left in a plain export. Fixed: the stricter of the two wins. A file can be more sensitive than its note, never less.
 
-### [LOW] Backup snapshots are created `0644` and `g9 copy-backup` keeps the mode
+### [LOW] Backup snapshots are created `0644` and `cz copy-backup` keeps the mode
 
 ```
-Location:   crates/g9-storage/src/backup.rs:222,321; apps/cli/src/commands/copy_backup.rs:152,158
+Location:   crates/cz-storage/src/backup.rs:222,321; apps/cli/src/commands/copy_backup.rs:152,158
 Class:      CWE-732 Incorrect Permission Assignment for Critical Resource
 Confidence: Confirmed (A2; the probe printed 644 for the snapshot and for the copy, secret text readable)
 ```
@@ -145,7 +145,7 @@ A snapshot is a copy of the database, which is `0600`. Fixed: `backup::create_ne
 ### [LOW] Event titles, file names and labels accept blank text, control characters and bidirectional overrides
 
 ```
-Location:   crates/g9-app/src/commands/calendar.rs (title); crates/g9-app/src/commands/evidence.rs clean_filename (only is_control and separators)
+Location:   crates/cz-app/src/commands/calendar.rs (title); crates/cz-app/src/commands/evidence.rs clean_filename (only is_control and separators)
 Class:      CWE-451 / CWE-176 Improper Handling of Unicode Encoding
 Confidence: Confirmed (A1)
 ```
@@ -161,9 +161,9 @@ Confidence: Plausible (A2). `core:default` grants the webview, among other thing
 - Still open from 2026-11-12: audit tail truncation is not detected; interaction mode is client-declared for 33 of 35 operations; the skill pin is hashed from a second read of the package; a refusal for expected revision 0 leaves no decision or audit row. **All four fixed 2026-11-14** (2026-11-12 report, remediation table).
 - A declined native confirmation leaves no audit row (the refusal is `approval.not_confirmed`; nothing is written). Fix: a refusal transaction in `dispatch_confirming`. **Fixed 2026-11-14:** one metadata-only audit row (`approvals.decide`, `NOT_EVALUATED`, `UNAUTHORIZED`, the approval id and the code hashed); nothing is written over a read-only database; the request stays pending (`native_confirmation.rs`).
 - `session.create` has no upper bound on `planned_start` (**fixed 2026-11-14**: at most 2100-01-01T00:00:00Z, schema and mock); an attachment of 16 MiB or less that is a PNG followed by an archive is accepted as a PNG (a polyglot: the signature check reads the start only; still open).
-- The production bundle falls back to the mock transport when the Tauri object is absent from the window; the shell shows a banner "Synthetic data", and no data is stored, but the bundle should refuse instead (`VITE_G9_TRANSPORT`). **Fixed 2026-11-14:** a production bundle without the runtime keeps the Tauri transport and every call answers `RESOURCE_UNAVAILABLE ipc.tauri_runtime_missing`; `npm run dev`, the tests and a build with `VITE_G9_TRANSPORT=mock` still use the mock (`ipc/index.test.ts`).
+- The production bundle falls back to the mock transport when the Tauri object is absent from the window; the shell shows a banner "Synthetic data", and no data is stored, but the bundle should refuse instead (`VITE_CZ_TRANSPORT`). **Fixed 2026-11-14:** a production bundle without the runtime keeps the Tauri transport and every call answers `RESOURCE_UNAVAILABLE ipc.tauri_runtime_missing`; `npm run dev`, the tests and a build with `VITE_CZ_TRANSPORT=mock` still use the mock (`ipc/index.test.ts`).
 - `evidence.attach_file` answers `already_stored` for identical bytes in the caller's scope: an oracle for known files within that scope (INFERRED; no cross-scope path).
-- The CLI's default data directory (`g9-mentor`) differs from the desktop application's (`com.g9.mentor`); `g9` against the default directory inspects nothing of the installed application.
+- The CLI's default data directory (`cz-mentor`) differs from the desktop application's (`com.cz.mentor`); `cz` against the default directory inspects nothing of the installed application.
 - Workspace dependencies use caret requirements; the lock file fixes the versions (VERIFIED in `Cargo.lock`); `npm` dependencies are pinned exactly.
 - The 2026-11-12 INFO items that were not listed above are unchanged.
 
@@ -182,7 +182,7 @@ Confidence: Plausible (A2). `core:default` grants the webview, among other thing
 
 ## 4. Coverage and limits
 
-- The Tauri shell cannot be built here (no GTK or WebKit libraries). It was type-checked and linted with a stub `pkg-config` (`cargo clippy -p g9-mentor-desktop -- -D warnings`: clean); `may_load` was run in a scratch crate against the same `url` release. NOT RUN: the window, the dialog, its 1.5 s timer, stacked dialogs, a link click, the context menu, a redirect, WebKitGTK HTML parsing.
+- The Tauri shell cannot be built here (no GTK or WebKit libraries). It was type-checked and linted with a stub `pkg-config` (`cargo clippy -p cz-mentor-desktop -- -D warnings`: clean); `may_load` was run in a scratch crate against the same `url` release. NOT RUN: the window, the dialog, its 1.5 s timer, stacked dialogs, a link click, the context menu, a redirect, WebKitGTK HTML parsing.
 - Two processes were simulated with two contexts in one process; the CLI tests run separate processes.
 - No fuzzing and no dynamic analysis of a built desktop binary.
 - The RustSec database is dated 2026-11-06; CI's live `cargo deny` was not run (CI is manual-only).
@@ -191,7 +191,7 @@ Confidence: Plausible (A2). `core:default` grants the webview, among other thing
 
 ### Pass C: probes re-run after the fixes
 
-Every probe was run again against a `g9` rebuilt from the fixed tree (`target/integration/debug/g9`), on scratch data directories, outside the repository. VERIFIED means the output was read.
+Every probe was run again against a `cz` rebuilt from the fixed tree (`target/integration/debug/cz`), on scratch data directories, outside the repository. VERIFIED means the output was read.
 
 | Probe | Before the fix | After the fix |
 |---|---|---|

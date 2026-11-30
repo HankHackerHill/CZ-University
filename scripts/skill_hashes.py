@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Skill package hashes: one definition, checked against every place that records it.
 
-The hash is exactly `g9_skills::package::package_sha256` (crates/g9-skills/src/package.rs):
+The hash is exactly `cz_skills::package::package_sha256` (crates/cz-skills/src/package.rs):
 for every regular file under the package directory, recursively, sorted by its
 `/`-joined relative path (byte order), the hasher absorbs
 
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / ".agents" / "skills"
 PINS = ROOT / "apps" / "desktop" / "src-tauri" / "skill-pins.json"
 REGISTRY = ROOT / "docs" / "skills" / "registry.md"
-ALGORITHM = "g9_skills::package::package_sha256"
+ALGORITHM = "cz_skills::package::package_sha256"
 
 
 def package_sha256(directory: Path) -> str:
@@ -67,7 +67,7 @@ def computed() -> dict:
     return {d.name: package_sha256(d) for d in sorted(SKILLS.iterdir()) if d.is_dir()}
 
 
-ROW = re.compile(r"^(\|\s*[A-Z]\d{2}\s*\|\s*)(g9-[a-z0-9-]+)(\s*\|.*\|\s*)([0-9a-f]{16})(\s*\|\s*)$")
+ROW = re.compile(r"^(\|\s*[A-Z]\d{2}\s*\|\s*)(cz-[a-z0-9-]+)(\s*\|.*\|\s*)([0-9a-f]{16})(\s*\|\s*)$")
 
 
 def registry_rows() -> list:

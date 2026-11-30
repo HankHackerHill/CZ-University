@@ -551,7 +551,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w08-ms-get-filehash",
-      "notes": "Hosted practice for acquisition, hashing and mounting (D36 B). The room images a hosted VM; on the G9 host the equivalent is hashing the supplied dataset with w08-ms-get-filehash, which is the actual D36 task (no real device is imaged). The estimate is the author's, not a provider figure."
+      "notes": "Hosted practice for acquisition, hashing and mounting (D36 B). The room images a hosted VM; on the CZ-University host the equivalent is hashing the supplied dataset with w08-ms-get-filehash, which is the actual D36 task (no real device is imaged). The estimate is the author's, not a provider figure."
     },
     {
       "id": "w08-htb-academy-intro-digital-forensics",

@@ -79,10 +79,10 @@ PLAN_REL = corpus.PLAN_REL
 PACKS_REL = corpus.PACKS_REL
 WEEKS_REL = corpus.WEEKS_REL
 DATA = "data/curriculum"
-SEED_JSON = f"{DATA}/g9-cyber-mastery-480.seed.v2.json"
-DRAFT_JSON = f"{DATA}/g9-cyber-mastery-480.draft.v2.json"
-SHEETS_JSON = f"{DATA}/g9-cyber-mastery-480.sheets.v2.json"
-KEYS_JSON = f"{DATA}/g9-cyber-mastery-480.keys.v2.json"
+SEED_JSON = f"{DATA}/cz-cyber-mastery-480.seed.v2.json"
+DRAFT_JSON = f"{DATA}/cz-cyber-mastery-480.draft.v2.json"
+SHEETS_JSON = f"{DATA}/cz-cyber-mastery-480.sheets.v2.json"
+KEYS_JSON = f"{DATA}/cz-cyber-mastery-480.keys.v2.json"
 ASSESSMENTS = f"{DATA}/assessments-v2"
 V2 = "docs/curriculum/v2"
 SCHEDULE = f"{V2}/SCHEDULE_60_DAYS.md"
@@ -110,7 +110,7 @@ def _base_tree(dst: Path) -> None:
 def setUpModule() -> None:
     global _HOLDER
     _GUARD.snapshot()
-    _HOLDER = tempfile.TemporaryDirectory(prefix="g9-v2-templates-")
+    _HOLDER = tempfile.TemporaryDirectory(prefix="cz-v2-templates-")
     base = Path(_HOLDER.name).resolve()
     one = base / "one"
     _base_tree(one)
@@ -449,7 +449,7 @@ CASES: list[tuple[str, Callable[[Tree], None], list[str]]] = [
     ("file_missing_lab", lambda t: t.delete("LABS/GUIDED_LAB.md"), ["W01: missing file 'LABS/GUIDED_LAB.md'"]),
     ("file_unexpected", lambda t: t.put("NOTES.md", "Notes.\n"), ["W01/NOTES.md: unexpected file"]),
     # -- day guide: title and metadata ---------------------------------------------------------------------------
-    ("title_form", lambda t: t.sub(D2, "# G9 W01 / DAY_02 — ", "# G9 W01 / DAY_2 — "), ["W01/DAY_02.md:1: line 1 must be '# G9 W01 / DAY_02 — <topic>'"]),
+    ("title_form", lambda t: t.sub(D2, "# CZ-University W01 / DAY_02 — ", "# CZ-University W01 / DAY_2 — "), ["W01/DAY_02.md:1: line 1 must be '# CZ-University W01 / DAY_02 — <topic>'"]),
     ("metadata_status", lambda t: t.sub(D2, "- Status: PROPOSED", "- Status: DONE"), ["metadata line 1 must be '- Status: PROPOSED'"]),
     ("metadata_date", lambda t: t.sub(D2, "(Tuesday)", "(Wednesday)"), ["metadata line 3 must be '- Original calendar date: 2026-11-17 (Tuesday)'"]),
     ("metadata_duration", lambda t: t.sub(D2, "D 1 h)", "D 2 h)"), ["metadata line 4 must be '- Duration: 8 instructional hours"]),
@@ -533,7 +533,7 @@ CASES: list[tuple[str, Callable[[Tree], None], list[str]]] = [
     ("fence_not_closed", lambda t: t.sub(D2, "## Reflection", "## Reflection\n```\n"), ["a code fence is opened and never closed"]),
     ("second_title", lambda t: t.sub(D2, "## Reflection", "# A second title\n\n## Reflection"), ["a second '# ' heading: a file has one title, on line 1"]),
     # -- day key -------------------------------------------------------------------------------------------------
-    ("key_title", lambda t: t.sub(K2, "# Instructor key — G9 W01 / DAY_02", "# Instructor key — G9 W01 / DAY_03"), ["line 1 must be '# Instructor key — G9 W01 / DAY_02'"]),
+    ("key_title", lambda t: t.sub(K2, "# Instructor key — CZ-University W01 / DAY_02", "# Instructor key — CZ-University W01 / DAY_03"), ["line 1 must be '# Instructor key — CZ-University W01 / DAY_02'"]),
     ("key_notice_missing", lambda t: t.del_line(K2, "Instructor only."), ["the line 'Instructor only. Not part of the learner's view.' stands alone between the title and '## Quiz key'"]),
     ("key_entry_missing", key_drop_entry, ["quiz key: the eight '### [id]' headings are W01D02-R1 to W01D02-R5 and W01D02-A1 to W01D02-A3, in this order"]),
     ("key_marking_missing", lambda t: t.del_line(K2, "- Marking:"), ["quiz key [W01D02-R1]: the three lines '- Answer: ', '- Marking: ' and '- Source: ' are required"]),
@@ -548,7 +548,7 @@ CASES: list[tuple[str, Callable[[Tree], None], list[str]]] = [
     ("assessment_difficulty_outside_band", lambda t: t.set_line(AS, "- Difficulty:", "- Difficulty: 5"), ["difficulty 5 is outside the difficulty band 1..2 of 'net.layers-addressing'"]),
     ("assessment_title_too_long", lambda t: t.set_line(AS, "- Title:", "- Title: " + "t" * 201), ["title is 201 characters (maximum 200)"]),
     ("assessment_metadata_line_missing", lambda t: t.del_line(AS, "- Title:"), ["metadata: exactly five lines stand between the title and '## Rules'"]),
-    ("assessment_title_line", lambda t: t.sub(AS, "# G9 W01 — Friday assessment (day 05)", "# G9 W01 — Friday assessment (day 5)"), ["line 1 must be '# G9 W01 — Friday assessment (day 05)'"]),
+    ("assessment_title_line", lambda t: t.sub(AS, "# CZ-University W01 — Friday assessment (day 05)", "# CZ-University W01 — Friday assessment (day 5)"), ["line 1 must be '# CZ-University W01 — Friday assessment (day 05)'"]),
     ("assessment_section_missing", lambda t: t.sub(AS, "## Submission", "## Hand over"), ["missing section '## Submission'"]),
     ("assessment_section_order", swap_texts(AS, "## Remediation track", "## Submission"), ["sections are out of order"]),
     ("assessment_section_thin", lambda t: t.set_section(AS, "## Rules", "Short rules."), ["section '## Rules' has 2 words (minimum 20)"]),
@@ -575,7 +575,7 @@ CASES: list[tuple[str, Callable[[Tree], None], list[str]]] = [
     ("akey_sections_order", swap_texts(AK, "## Practical: fixture map and scoring", "## Safety and integrity gate"), ["sections are out of order: '## Safety and integrity gate' stands before '## Practical: fixture map and scoring'"]),
     # -- week guide, labs, fixtures, support files --------------------------------------------------------------------
     ("week_guide_paragraph_missing", week_guide_drop_accelerator, ["W01/WEEK_GUIDE.md: missing the '**Accelerator.**' paragraph before '## Goals'"]),
-    ("week_guide_title", lambda t: t.sub("WEEK_GUIDE.md", f"# G9 W01 — {PLAN['titles'][1]}", "# G9 W01 — Another title"), [f"line 1 must be '# G9 W01 — {PLAN['titles'][1]}' (the week title of the plan)"]),
+    ("week_guide_title", lambda t: t.sub("WEEK_GUIDE.md", f"# CZ-University W01 — {PLAN['titles'][1]}", "# CZ-University W01 — Another title"), [f"line 1 must be '# CZ-University W01 — {PLAN['titles'][1]}' (the week title of the plan)"]),
     ("week_guide_section_missing", lambda t: t.sub("WEEK_GUIDE.md", "## Tools", "## Instruments"), ["W01/WEEK_GUIDE.md: missing section '## Tools'"]),
     ("week_guide_section_empty", lambda t: t.set_section("WEEK_GUIDE.md", "## Goals", ""), ["section '## Goals' is empty"]),
     ("week_guide_paragraph_order", swap_texts("WEEK_GUIDE.md", "**Purpose.**", "**Lab stack.**"), ["the paragraphs stand in the order Purpose, Lab stack, Competencies, Accelerator; found ['Lab stack', 'Purpose', 'Competencies', 'Accelerator']"]),
@@ -636,7 +636,7 @@ KEY_AS = "W01/ANSWER_KEYS/ASSESSMENT_KEY.md"
 ANS_D2_R1 = corpus.day_answer(2, "W01D02-R1")
 Q01_ANSWER = corpus.exam_answer(1, 1)  # "B. <text>"
 Q01_OPTION_TEXT = Q01_ANSWER[3:]
-FLAG = "g9{synthetic-flag-0001}"
+FLAG = "cz{synthetic-flag-0001}"
 LEAK_TAIL = "no learner file may hold key text"
 
 
@@ -695,7 +695,7 @@ def fixture_swapped_hashes(t: Tree) -> None:
 
 
 def labs_key_headings_only(t: Tree) -> None:
-    t.put("ANSWER_KEYS/LABS_KEY.md", "# Instructor key — G9 W01 labs\n\nInstructor only.\n\n## GUIDED_LAB: reference observations and scoring\n\n## INDEPENDENT_LAB: reference observations and scoring\n\n## FRIDAY_PRACTICAL: reference observations and scoring\n")
+    t.put("ANSWER_KEYS/LABS_KEY.md", "# Instructor key — CZ-University W01 labs\n\nInstructor only.\n\n## GUIDED_LAB: reference observations and scoring\n\n## INDEPENDENT_LAB: reference observations and scoring\n\n## FRIDAY_PRACTICAL: reference observations and scoring\n")
 
 
 def friday_c_part_2_only(t: Tree) -> None:
@@ -706,7 +706,7 @@ def friday_c_part_2_only(t: Tree) -> None:
 DAY_LABEL_FORMS = [
     "- **Answer:** x", "**Answer**: x", "- **Answer**: x", "_Answer_: x", "+ Answer: x", "1. Answer: x", "2) Answer: x",
     "- Correct answer is x", "The answer is x", "The correct answer is x", "Answer - x", "Answer = x", "Answer \u2013 x",
-    "Answer\uff1a x", "Ans: x", "Solution: x", "Solutions: x", "Flag: g9{synthetic-flag-0002}", "(Answer: x)", "> Answer: x",
+    "Answer\uff1a x", "Ans: x", "Solution: x", "Solutions: x", "Flag: cz{synthetic-flag-0002}", "(Answer: x)", "> Answer: x",
     "* Answer: x", "ANSWER: X", "Model answer: x", "Reference answer: x", "Answer key: x", "`Answer`: x", '"Answer": x', "    Answer: x",
     "Answer B",
 ]  # fmt: skip
@@ -919,7 +919,7 @@ class OneWeek(TreeCase):
 
     def test_a_flag_placeholder_is_not_a_leak_of_a_key_flag(self) -> None:
         self.tree.sub(K2, "- Answer: " + ANS_D2_R1, "- Answer: " + FLAG)
-        paste(D3, "Submit the flag in the form `g9{...}` when the task asks for one.")(self.tree)
+        paste(D3, "Submit the flag in the form `cz{...}` when the task asks for one.")(self.tree)
         self.assertExit(self.build("--week", "1"), 0)
 
     def test_a_week_one_answer_in_a_week_two_guide_is_a_leak(self) -> None:
@@ -988,7 +988,7 @@ class OneWeek(TreeCase):
 
     def test_text_that_looks_like_a_credential_but_is_not_one_passes(self) -> None:
         lines = [
-            "`ssh student@10.77.10.5` reaches the RED guest.", "The synthetic account is student@corp.g9.test.", "Mail to admin@example.com is never sent.",
+            "`ssh student@10.77.10.5` reaches the RED guest.", "The synthetic account is student@corp.cz.test.", "Mail to admin@example.com is never sent.",
             "`git clone git@github.com:org/repo.git` is shown only as text.", "`http://admin:<synthetic-password>@10.77.20.5/` is the form of the address.",
             "The mask is 255.255.255.0 and the wildcard 0.0.0.255.", "Bind to 0.0.0.0 or 127.0.0.1 only inside the guest.",
             "The documentation ranges are 192.0.2.1, 198.51.100.9 and 203.0.113.7.", "The private blocks are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16.",
@@ -1465,8 +1465,8 @@ class FullCorpus(TreeCase):
         self.assertEqual((draft["version"], seed_doc["version"]), ("2.0.0-draft1", "2.0.0-seed"))
         for doc in (draft, seed_doc):
             self.assertEqual(doc["manifest_schema_version"], "1.1.0")
-            self.assertEqual(doc["curriculum_id"], "g9-cyber-mastery-480")
-            self.assertEqual(doc["name"], "G9 Cybersecurity Mastery v2.0 (480 hours)")
+            self.assertEqual(doc["curriculum_id"], "cz-cyber-mastery-480")
+            self.assertEqual(doc["name"], "CZ-University Cybersecurity Mastery v2.0 (480 hours)")
             self.assertEqual(doc["provenance"], "PROPOSED_SEED")
             self.assertEqual(doc["structure"]["assessment_day_of_week"], 5)
             self.assertEqual(len(doc["weeks"]), 12)
@@ -1494,7 +1494,7 @@ class FullCorpus(TreeCase):
     def test_the_sheets(self) -> None:
         sheets = load_json_file(self.root / SHEETS_JSON)
         draft = load_json_file(self.root / DRAFT_JSON)
-        self.assertEqual((sheets["sheets_schema_version"], sheets["curriculum_id"], sheets["built_for_version"]), ("1.1.0", "g9-cyber-mastery-480", "2.0.0-draft1"))
+        self.assertEqual((sheets["sheets_schema_version"], sheets["curriculum_id"], sheets["built_for_version"]), ("1.1.0", "cz-cyber-mastery-480", "2.0.0-draft1"))
         self.assertEqual(sorted(sheets["weeks"], key=int), [str(w) for w in range(1, 13)])
         for w, week in sheets["weeks"].items():
             self.assertEqual(sorted(week), ["accelerator", "competencies", "lab_stack", "purpose", "title"])
@@ -1525,13 +1525,13 @@ class FullCorpus(TreeCase):
             self.assertEqual([q["id"] for q in day["quiz"]["applied"]], corpus.applied_ids(n))
             resources = day["resources"].split("\n")
             self.assertEqual(len(resources), 2)
-            self.assertRegex(resources[0], r"^- `https://example\.com/g9-test/w\d\d/synthetic-docs`: Synthetic synthetic-docs of week \d+\. Provider: Synthetic Provider \d+\. Access: FREE_ACCOUNT\. Verification: SEARCH_CHECKED \(2026-11-18\)\. Use: block A: ")
+            self.assertRegex(resources[0], r"^- `https://example\.com/cz-test/w\d\d/synthetic-docs`: Synthetic synthetic-docs of week \d+\. Provider: Synthetic Provider \d+\. Access: FREE_ACCOUNT\. Verification: SEARCH_CHECKED \(2026-11-18\)\. Use: block A: ")
         self.assertIn("| # | Command | Target |", sheets["days"]["D02"]["commands"])
         self.assertIn("| Offensive mechanism |", sheets["days"]["D02"]["mapping"])
 
     def test_the_keys(self) -> None:
         keys = load_json_file(self.root / KEYS_JSON)
-        self.assertEqual((keys["keys_schema_version"], keys["curriculum_id"], keys["built_for_version"]), ("1.0.0", "g9-cyber-mastery-480", "2.0.0-draft1"))
+        self.assertEqual((keys["keys_schema_version"], keys["curriculum_id"], keys["built_for_version"]), ("1.0.0", "cz-cyber-mastery-480", "2.0.0-draft1"))
         self.assertEqual(list(keys["days"]), [f"D{n:02d}" for n in range(1, 61)])
         self.assertEqual(list(keys["exams"]), [f"V2-W{w:02d}-EXAM" for w in range(1, 12)] + ["V2-W12-CAPSTONE"])
         day = keys["days"]["D17"]
@@ -1883,7 +1883,7 @@ class Schemas(TreeCase):
         self.assertIn("3 valid, 0 invalid", output_of(proc))
 
     def test_the_v1_sheets_file_still_validates(self) -> None:
-        doc = json.loads(read_text(REPO / DATA / "g9-ct9-480.sheets.v1.json"))
+        doc = json.loads(read_text(REPO / DATA / "cz-ct9-480.sheets.v1.json"))
         self.assertEqual(self.errors("schemas/curriculum/lesson-sheets.schema.json", doc), [])
 
     def test_the_v2_sheets_file_validates(self) -> None:
@@ -1963,7 +1963,7 @@ class Schemas(TreeCase):
         self.assertTrue(case(lambda d: d["days"]["D01"]["recall_queue"].append({"id": "W01D01-R1", "from_day": "D01", "offset_days": 15, "text": "x"})), "offset at most 14")
 
     def test_the_v1_schema_rules_still_hold_for_a_v1_file(self) -> None:
-        doc = json.loads(read_text(REPO / DATA / "g9-ct9-480.sheets.v1.json"))
+        doc = json.loads(read_text(REPO / DATA / "cz-ct9-480.sheets.v1.json"))
         refused = "schemas/curriculum/lesson-sheets.schema.json"
         for mutate in (
             lambda d: d["days"].pop("D72"),

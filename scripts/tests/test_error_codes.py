@@ -55,7 +55,7 @@ class TreeCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._base = tempfile.mkdtemp(prefix='g9-obs5-base-')
+        cls._base = tempfile.mkdtemp(prefix='cz-obs5-base-')
         copy_inputs(cls._base)
         code, out = run('--write', root=cls._base)
         if code != 0:
@@ -66,7 +66,7 @@ class TreeCase(unittest.TestCase):
         shutil.rmtree(cls._base, ignore_errors=True)
 
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix='g9-obs5-')
+        self.tmp = tempfile.mkdtemp(prefix='cz-obs5-')
         self.root = os.path.join(self.tmp, 'tree')
         shutil.copytree(self._base, self.root)
 
@@ -144,7 +144,7 @@ class Generation(TreeCase):
         self.assertEqual(first, self.read(CATALOGUE))
 
     def test_enum_codes_take_the_category_of_their_match_arm(self):
-        # From<ApprovalError>: `let code = e.code(); match e { .. => G9Error::unauthorized(code, ..) }`
+        # From<ApprovalError>: `let code = e.code(); match e { .. => CZError::unauthorized(code, ..) }`
         self.assertEqual(list(self.rows_of('approval.already_consumed')), ['UNAUTHORIZED'])
         self.assertEqual(list(self.rows_of('storage.busy')), ['RETRYABLE_STORAGE'])
         self.assertEqual(list(self.rows_of('restore.swap_failed')), ['RESOURCE_UNAVAILABLE'])
@@ -164,11 +164,11 @@ class Generation(TreeCase):
 
 
 class NewCodes(TreeCase):
-    PROBE = 'crates/g9-app/src/obs5_probe.rs'
+    PROBE = 'crates/cz-app/src/obs5_probe.rs'
 
     def test_new_code_in_a_rust_file_without_regenerating_fails_and_names_it(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\npub fn obs5_probe() -> G9Error {\n'
-                               '    G9Error::invalid_input("obs5.probe_new_code", "probe")\n}\n')
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\npub fn obs5_probe() -> CZError {\n'
+                               '    CZError::invalid_input("obs5.probe_new_code", "probe")\n}\n')
         self.assert_fails('stale', 'obs5.probe_new_code', 'has no row')
         code, out = run('--write', root=self.root)
         self.assertEqual(code, 0, out)
@@ -177,12 +177,12 @@ class NewCodes(TreeCase):
         self.assertEqual(code, 0, out)
 
     def test_new_code_in_an_existing_file_without_regenerating_fails(self):
-        self.append('crates/g9-app/src/commands/notes.rs',
-                    '\nfn obs5_existing() -> G9Error {\n    G9Error::conflict("note.obs5_probe", "probe")\n}\n')
+        self.append('crates/cz-app/src/commands/notes.rs',
+                    '\nfn obs5_existing() -> CZError {\n    CZError::conflict("note.obs5_probe", "probe")\n}\n')
         self.assert_fails('stale', 'note.obs5_probe')
 
     def test_changed_enum_arm_names_the_new_and_the_removed_code(self):
-        rel = 'crates/g9-storage/src/error.rs'
+        rel = 'crates/cz-storage/src/error.rs'
         text = self.read(rel)
         self.assertIn('"restore.swap_failed"', text)
         self.write(rel, text.replace('"restore.swap_failed"', '"restore.swap_failed_obs5"', 1))
@@ -190,9 +190,9 @@ class NewCodes(TreeCase):
                           'has a row for restore.swap_failed, which the source no longer has')
 
     def test_code_through_a_helper_is_found(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\n'
-                               'fn obs5_refuse(code: &str) -> G9Error {\n    G9Error::conflict(code, "probe")\n}\n\n'
-                               'pub fn obs5_caller() -> G9Error {\n    obs5_refuse("obs5.via_helper")\n}\n')
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\n'
+                               'fn obs5_refuse(code: &str) -> CZError {\n    CZError::conflict(code, "probe")\n}\n\n'
+                               'pub fn obs5_caller() -> CZError {\n    obs5_refuse("obs5.via_helper")\n}\n')
         self.assert_fails('obs5.via_helper')
         run('--write', root=self.root)
         row = self.rows_of('obs5.via_helper')
@@ -204,46 +204,46 @@ class NewCodes(TreeCase):
         code, out = self.check()
         self.assertEqual(code, 0, out)
         self.append('apps/desktop/src/ipc/client.ts',
-                    "\nexport function obs5Probe(): G9Error {\n"
+                    "\nexport function obs5Probe(): CZError {\n"
                     "  return { category: 'CONFLICT', code: 'ipc.obs5_probe', message: `probe ${'x'}` };\n}\n")
         self.assert_fails('stale', 'ipc.obs5_probe')
 
     def test_test_only_code_is_ignored(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\n#[cfg(all(test, unix))]\nmod tests {\n'
-                               '    fn f() -> super::G9Error { super::G9Error::invalid_input("obs5.test_only", "x") }\n}\n\n'
-                               '#[test]\nfn t() { let _ = G9Error::internal_redacted("obs5.test_fn"); }\n')
-        self.write('crates/g9-app/src/tests/obs5.rs',
-                   'fn f() -> G9Error { G9Error::invalid_input("obs5.tests_dir", "x") }\n')
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\n#[cfg(all(test, unix))]\nmod tests {\n'
+                               '    fn f() -> super::CZError { super::CZError::invalid_input("obs5.test_only", "x") }\n}\n\n'
+                               '#[test]\nfn t() { let _ = CZError::internal_redacted("obs5.test_fn"); }\n')
+        self.write('crates/cz-app/src/tests/obs5.rs',
+                   'fn f() -> CZError { CZError::invalid_input("obs5.tests_dir", "x") }\n')
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
     def test_code_passed_through_a_closure_parameter_is_unresolved(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\npub fn obs5_closure() -> G9Error {\n'
-                               '    let refuse = |c: &str| G9Error::invalid_input(c, "probe");\n'
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\npub fn obs5_closure() -> CZError {\n'
+                               '    let refuse = |c: &str| CZError::invalid_input(c, "probe");\n'
                                '    refuse("obs5.closure")\n}\n')
-        self.assert_fails('unresolved', 'crates/g9-app/src/obs5_probe.rs')
+        self.assert_fails('unresolved', 'crates/cz-app/src/obs5_probe.rs')
 
 
 class ReviewFindings(TreeCase):
     """Blind spots the independent review of OBS-5 found, each now a failure of the check."""
 
-    PROBE = 'crates/g9-app/src/obs5_probe.rs'
+    PROBE = 'crates/cz-app/src/obs5_probe.rs'
 
     def test_struct_literal_that_sets_a_code_fails(self):
-        self.write(self.PROBE, 'use g9_domain::{ErrorCategory, G9Error};\n\npub fn obs5() -> G9Error {\n'
-                               '    G9Error { category: ErrorCategory::Conflict, code: "obs5.literal".into(), '
+        self.write(self.PROBE, 'use cz_domain::{ErrorCategory, CZError};\n\npub fn obs5() -> CZError {\n'
+                               '    CZError { category: ErrorCategory::Conflict, code: "obs5.literal".into(), '
                                'message: String::new(), details: None, approval_id: None }\n}\n')
         self.assert_fails('unsupported', 'obs5_probe.rs', 'struct literal')
 
     def test_code_assignment_fails(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\npub fn obs5() -> G9Error {\n'
-                               '    let mut e = G9Error::conflict("obs5.base", "probe");\n'
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\npub fn obs5() -> CZError {\n'
+                               '    let mut e = CZError::conflict("obs5.base", "probe");\n'
                                '    e.code = "obs5.mutated".to_string();\n    e\n}\n')
         self.assert_fails('unsupported', 'obs5_probe.rs', 'assigns .code')
 
     def test_wrapping_struct_literal_is_not_a_failure(self):
-        self.write(self.PROBE, 'use g9_domain::G9Error;\n\npub fn obs5(e: G9Error) -> G9Error {\n'
-                               '    G9Error { details: None, ..e }\n}\n')
+        self.write(self.PROBE, 'use cz_domain::CZError;\n\npub fn obs5(e: CZError) -> CZError {\n'
+                               '    CZError { details: None, ..e }\n}\n')
         code, out = self.check()
         self.assertNotIn('unsupported', out)
 
@@ -312,7 +312,7 @@ class DeadReferences(TreeCase):
 
     def test_paths_files_and_operations_are_not_references(self):
         self.append('docs/runbooks/first-run.md',
-                    '\nRun `notes.create`, read `crates/g9-app/src/obs5.rs`, open `obs5.sqlite`, e.g. later.\n')
+                    '\nRun `notes.create`, read `crates/cz-app/src/obs5.rs`, open `obs5.sqlite`, e.g. later.\n')
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
@@ -332,7 +332,7 @@ class Actions(TreeCase):
 
     def test_entry_for_a_code_the_source_lacks_fails(self):
         data = self.actions()
-        data['codes']['obs5.unknown'] = {'meaning': 'x', 'basis': 'crates/g9-app/src/lib.rs'}
+        data['codes']['obs5.unknown'] = {'meaning': 'x', 'basis': 'crates/cz-app/src/lib.rs'}
         self.save_actions(data)
         self.assert_fails('names obs5.unknown, which the source does not have')
 

@@ -7,7 +7,7 @@ import { PageHead } from '../components/PageHead';
 import { Table } from '../components/Table';
 
 /**
- * The operations this workspace is planned to have (M14, `crates/g9-app::executive`). None is in
+ * The operations this workspace is planned to have (M14, `crates/cz-app::executive`). None is in
  * the operation registry, so the screen issues no command and stores nothing. `exact` is the
  * planned action and resource kind, kept one step away in a `title`.
  */

@@ -1,5 +1,5 @@
 //! Layering gate (ADR-0010, ARCHITECTURE.md §2): every workspace member's
-//! manifest is read from disk and its internal (`g9-*`) dependencies are
+//! manifest is read from disk and its internal (`cz-*`) dependencies are
 //! checked against the dependency law. A new crate, or a new edge, fails this
 //! test until the layering table below is changed deliberately.
 //!
@@ -14,7 +14,7 @@
 //! Tauri crates in the local registry (not WebKit). `scripts/ci_preflight.sh`
 //! and `.github/workflows/ci.yml` run it in the `rust` job.
 //!
-//! Registered as `[[test]] layering_gate` of `crates/g9-evaluation`.
+//! Registered as `[[test]] layering_gate` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,14 +22,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Pure domain crates: depend only on `g9-domain` (§2 rule 1).
+/// Pure domain crates: depend only on `cz-domain` (§2 rule 1).
 const PURE: &[&str] = &[
-    "g9-curriculum",
-    "g9-calendar",
-    "g9-evidence",
-    "g9-competency",
-    "g9-assessment",
-    "g9-retention",
+    "cz-curriculum",
+    "cz-calendar",
+    "cz-evidence",
+    "cz-competency",
+    "cz-assessment",
+    "cz-retention",
 ];
 
 /// External crates that give a network client capability; none may appear in
@@ -52,80 +52,80 @@ fn root() -> PathBuf {
 fn allowed(package: &str) -> Option<BTreeSet<&'static str>> {
     let mut set: BTreeSet<&'static str> = BTreeSet::new();
     match package {
-        "g9-domain" => {}
-        "g9-policy" | "g9-ai-adapter" => {
-            set.insert("g9-domain");
+        "cz-domain" => {}
+        "cz-policy" | "cz-ai-adapter" => {
+            set.insert("cz-domain");
         }
         p if PURE.contains(&p) => {
-            set.insert("g9-domain");
+            set.insert("cz-domain");
         }
         // Rule 2: domain + pure domain crates (row ↔ type mapping); never
         // app, skills or ai-adapter.
-        "g9-storage" => {
-            set.insert("g9-domain");
+        "cz-storage" => {
+            set.insert("cz-domain");
             set.extend(PURE.iter().copied());
         }
         // Rule 4: policy + ai-adapter; never storage.
-        "g9-skills" => {
-            set.extend(["g9-domain", "g9-policy", "g9-ai-adapter"]);
+        "cz-skills" => {
+            set.extend(["cz-domain", "cz-policy", "cz-ai-adapter"]);
         }
         // Rule 5: the only composer of policy + storage + skills.
-        "g9-app" => {
+        "cz-app" => {
             set.extend([
-                "g9-domain",
-                "g9-policy",
-                "g9-storage",
-                "g9-ai-adapter",
-                "g9-skills",
+                "cz-domain",
+                "cz-policy",
+                "cz-storage",
+                "cz-ai-adapter",
+                "cz-skills",
             ]);
             set.extend(PURE.iter().copied());
         }
-        // Harness above g9-app; nothing depends on it.
-        "g9-evaluation" => {
+        // Harness above cz-app; nothing depends on it.
+        "cz-evaluation" => {
             set.extend([
-                "g9-domain",
-                "g9-policy",
-                "g9-storage",
-                "g9-ai-adapter",
-                "g9-skills",
-                "g9-app",
+                "cz-domain",
+                "cz-policy",
+                "cz-storage",
+                "cz-ai-adapter",
+                "cz-skills",
+                "cz-app",
             ]);
             set.extend(PURE.iter().copied());
         }
-        // Rule 6: the shell exposes only g9-app commands; storage, policy and
+        // Rule 6: the shell exposes only cz-app commands; storage, policy and
         // skills are named for bootstrap composition (`Database::open`,
         // `BindingKey`, `Registry::load`) only.
-        "g9-mentor-desktop" => {
+        "cz-mentor-desktop" => {
             set.extend([
-                "g9-domain",
-                "g9-policy",
-                "g9-storage",
-                "g9-skills",
-                "g9-app",
+                "cz-domain",
+                "cz-policy",
+                "cz-storage",
+                "cz-skills",
+                "cz-app",
             ]);
         }
         // L6 shell, second front end (ADR-0010 addendum): the command-line
         // driver composes the same bootstrap as the Tauri bridge and drives
-        // every operation through `g9_app::dispatch`. The pure domain crates
+        // every operation through `cz_app::dispatch`. The pure domain crates
         // and storage repositories are named by `simulate-week` and
         // `crash-drill` to materialize records that have no IPC creation path
-        // yet (labelled SEEDED, never reachable from `g9 call`, both behind
-        // `--scratch`), and `g9-storage` is named by `g9 restore`, an offline
+        // yet (labelled SEEDED, never reachable from `cz call`, both behind
+        // `--scratch`), and `cz-storage` is named by `cz restore`, an offline
         // maintenance command that replaces the database file through
-        // `g9_storage::restore` and so cannot run through the pipeline of a
+        // `cz_storage::restore` and so cannot run through the pipeline of a
         // database it is replacing. Nothing depends on it and it never names
         // `rusqlite` (rule 3 test).
-        "g9-cli" => {
+        "cz-cli" => {
             set.extend([
-                "g9-domain",
-                "g9-policy",
-                "g9-storage",
-                "g9-skills",
-                "g9-app",
-                "g9-curriculum",
-                "g9-calendar",
-                "g9-assessment",
-                "g9-competency",
+                "cz-domain",
+                "cz-policy",
+                "cz-storage",
+                "cz-skills",
+                "cz-app",
+                "cz-curriculum",
+                "cz-calendar",
+                "cz-assessment",
+                "cz-competency",
             ]);
         }
         _ => return None,
@@ -135,10 +135,10 @@ fn allowed(package: &str) -> Option<BTreeSet<&'static str>> {
 
 /// Crates that may name `rusqlite` directly (rule 3: the AI adapter and the
 /// pure crates never touch SQLite).
-const SQLITE_ALLOWED: &[&str] = &["g9-storage", "g9-app"];
+const SQLITE_ALLOWED: &[&str] = &["cz-storage", "cz-app"];
 
 /// Crates that may name `tauri` directly (rule 6).
-const TAURI_ALLOWED: &[&str] = &["g9-mentor-desktop"];
+const TAURI_ALLOWED: &[&str] = &["cz-mentor-desktop"];
 
 #[derive(Debug, Default)]
 struct Manifest {
@@ -274,7 +274,7 @@ fn forbidden_edges(manifests: &BTreeMap<String, Manifest>) -> Vec<String> {
     let mut violations = Vec::new();
     for (name, m) in manifests {
         let Some(ok) = allowed(name) else { continue };
-        for dep in m.deps.iter().filter(|d| d.starts_with("g9-")) {
+        for dep in m.deps.iter().filter(|d| d.starts_with("cz-")) {
             if !ok.contains(dep.as_str()) {
                 violations.push(format!("{name} -> {dep}"));
             }
@@ -348,7 +348,7 @@ fn layering_internal_edges_follow_the_dependency_law() {
 #[test]
 fn layering_nothing_depends_on_the_harness_or_the_shell() {
     for (name, m) in load() {
-        for top in ["g9-evaluation", "g9-mentor-desktop", "g9-cli"] {
+        for top in ["cz-evaluation", "cz-mentor-desktop", "cz-cli"] {
             assert!(!m.deps.contains(top), "{name} depends on {top}");
         }
     }
@@ -366,21 +366,21 @@ fn layering_graph_is_acyclic() {
 fn layering_checks_detect_a_forbidden_edge_and_a_cycle() {
     // Rule 2 and rule 4 violations are reported by name.
     let bad = synthetic(&[
-        ("g9-domain", &[]),
-        ("g9-storage", &["g9-domain", "g9-app"]),
-        ("g9-skills", &["g9-domain", "g9-storage"]),
-        ("g9-app", &["g9-domain", "g9-storage"]),
+        ("cz-domain", &[]),
+        ("cz-storage", &["cz-domain", "cz-app"]),
+        ("cz-skills", &["cz-domain", "cz-storage"]),
+        ("cz-app", &["cz-domain", "cz-storage"]),
     ]);
     assert_eq!(
         forbidden_edges(&bad),
-        vec!["g9-skills -> g9-storage", "g9-storage -> g9-app"]
+        vec!["cz-skills -> cz-storage", "cz-storage -> cz-app"]
     );
     // storage -> app -> storage is a cycle.
     assert!(!is_acyclic(&bad));
     let good = synthetic(&[
-        ("g9-domain", &[]),
-        ("g9-storage", &["g9-domain"]),
-        ("g9-app", &["g9-domain", "g9-storage"]),
+        ("cz-domain", &[]),
+        ("cz-storage", &["cz-domain"]),
+        ("cz-app", &["cz-domain", "cz-storage"]),
     ]);
     assert!(forbidden_edges(&good).is_empty());
     assert!(is_acyclic(&good));
@@ -407,12 +407,12 @@ fn layering_sqlite_tauri_and_network_clients_are_confined() {
 #[test]
 fn layering_parser_reads_all_dependency_table_forms() {
     let m = parse_manifest(
-        "[package]\nname = \"x\" # c\n[dependencies]\ng9-domain = { workspace = true }\n\
-         g9-policy.workspace = true\n[dev-dependencies]\ntempfile = \"3\"\n\
-         [target.'cfg(unix)'.dependencies]\nrusqlite = \"0.41\"\n[dependencies.g9-app]\npath = \"..\"\n",
+        "[package]\nname = \"x\" # c\n[dependencies]\ncz-domain = { workspace = true }\n\
+         cz-policy.workspace = true\n[dev-dependencies]\ntempfile = \"3\"\n\
+         [target.'cfg(unix)'.dependencies]\nrusqlite = \"0.41\"\n[dependencies.cz-app]\npath = \"..\"\n",
     );
     assert_eq!(m.name, "x");
-    let want: BTreeSet<String> = ["g9-domain", "g9-policy", "tempfile", "rusqlite", "g9-app"]
+    let want: BTreeSet<String> = ["cz-domain", "cz-policy", "tempfile", "rusqlite", "cz-app"]
         .into_iter()
         .map(String::from)
         .collect();
@@ -425,11 +425,11 @@ fn layering_parser_sees_renamed_dependencies_and_spaced_headers() {
     // was recorded under its key, and a header written `[ dependencies ]`
     // (valid TOML) was not recognised, so a forbidden edge passed the gate.
     let m = parse_manifest(
-        "[package]\nname = \"g9-policy\"\n[ dependencies ]\nrusqlite = \"0.41\"\n\
-         adapter = { package = \"g9-ai-adapter\", path = \"..\" }\n\
-         [ dev-dependencies . store ]\npackage = \"g9-storage\"\npath = \"..\"\n",
+        "[package]\nname = \"cz-policy\"\n[ dependencies ]\nrusqlite = \"0.41\"\n\
+         adapter = { package = \"cz-ai-adapter\", path = \"..\" }\n\
+         [ dev-dependencies . store ]\npackage = \"cz-storage\"\npath = \"..\"\n",
     );
-    for dep in ["rusqlite", "g9-ai-adapter", "g9-storage"] {
+    for dep in ["rusqlite", "cz-ai-adapter", "cz-storage"] {
         assert!(m.deps.contains(dep), "{dep} missing from {:?}", m.deps);
     }
 }
@@ -587,11 +587,11 @@ fn default_member_names() -> Vec<String> {
 #[test]
 fn layering_no_sqlite_in_anything_the_lower_layers_pull_in() {
     let lock = load_lock();
-    let lower = ["g9-domain", "g9-policy", "g9-ai-adapter", "g9-skills"];
+    let lower = ["cz-domain", "cz-policy", "cz-ai-adapter", "cz-skills"];
     for krate in lower.iter().chain(PURE) {
         let closure = lock_closure(&lock, krate);
         assert!(closure.len() > 1, "{krate} is not in Cargo.lock");
-        for sqlite in ["rusqlite", "libsqlite3-sys", "g9-storage", "g9-app"] {
+        for sqlite in ["rusqlite", "libsqlite3-sys", "cz-storage", "cz-app"] {
             assert!(
                 !closure.contains(sqlite),
                 "{krate} pulls in {sqlite} through its dependencies (ARCHITECTURE.md §2 rules 1, 3, 4)"
@@ -599,7 +599,7 @@ fn layering_no_sqlite_in_anything_the_lower_layers_pull_in() {
         }
     }
     // The control: the same search does find SQLite where it belongs.
-    assert!(lock_closure(&lock, "g9-storage").contains("libsqlite3-sys"));
+    assert!(lock_closure(&lock, "cz-storage").contains("libsqlite3-sys"));
 }
 
 /// R-001 for everything a default member pulls in, on every platform: no
@@ -632,7 +632,7 @@ fn layering_no_network_client_in_anything_the_default_members_pull_in() {
     // Tauri names an HTTP client for platforms this application is not built
     // for. The test below checks the shell on the target `deny.toml` names.
     assert!(
-        lock_closure(&lock, "g9-mentor-desktop").contains("tauri"),
+        lock_closure(&lock, "cz-mentor-desktop").contains("tauri"),
         "the shell's closure was not read"
     );
 }
@@ -696,7 +696,7 @@ fn layering_no_banned_crate_in_the_deny_target_graph_of_any_member() {
                 name_of[member]
             );
         }
-        if name_of[member] == "g9-mentor-desktop" {
+        if name_of[member] == "cz-mentor-desktop" {
             assert!(
                 names.contains("tauri"),
                 "the shell's graph was not resolved"
@@ -704,7 +704,7 @@ fn layering_no_banned_crate_in_the_deny_target_graph_of_any_member() {
         }
         examined.insert(name_of[member]);
     }
-    assert!(examined.contains("g9-mentor-desktop"), "{examined:?}");
+    assert!(examined.contains("cz-mentor-desktop"), "{examined:?}");
     assert!(examined.len() >= 14, "{examined:?}");
 }
 

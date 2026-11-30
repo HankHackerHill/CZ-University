@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/calendar.delete_event.request",
+  "$id": "https://cz.local/schemas/ipc/calendar.delete_event.request",
   "title": "calendar.delete_event request (v1.0)",
   "description": "Request payload for `calendar.delete_event`: delete an event the operator added (approval-gated).",
   "type": "object",

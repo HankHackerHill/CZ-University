@@ -27,7 +27,7 @@
       "estimate_minutes": 45,
       "difficulty": null,
       "fallback": null,
-      "notes": "Core site of the plan. The page deploys server, indexer and dashboard on one host through the installation assistant. The search result also reported that the Wazuh server page asks for at least 20 GB free on the volume holding /var/ossec before the first start (vulnerability database unpacking); that figure comes from the server page, not from the quickstart. The page metadata in the result looked old, so confirm the sizing table against the live page before the owner approves the Wazuh VM. A TryHackMe room description (tryhackme.com/room/wazuhcve202625769) states that CVE-2026-25769, an RCE in Wazuh cluster communication, affects 4.0.0 to 4.14.2 and is fixed in 4.14.3; this is second-hand and was not checked on a Wazuh advisory, so pin a version of 4.14.3 or later and read the advisory first. Deployment in the G9 lab is PROPOSED and needs the owner's approval (plan D31). The estimate is the author's, not a provider figure."
+      "notes": "Core site of the plan. The page deploys server, indexer and dashboard on one host through the installation assistant. The search result also reported that the Wazuh server page asks for at least 20 GB free on the volume holding /var/ossec before the first start (vulnerability database unpacking); that figure comes from the server page, not from the quickstart. The page metadata in the result looked old, so confirm the sizing table against the live page before the owner approves the Wazuh VM. A TryHackMe room description (tryhackme.com/room/wazuhcve202625769) states that CVE-2026-25769, an RCE in Wazuh cluster communication, affects 4.0.0 to 4.14.2 and is fixed in 4.14.3; this is second-hand and was not checked on a Wazuh advisory, so pin a version of 4.14.3 or later and read the advisory first. Deployment in the CZ-University lab is PROPOSED and needs the owner's approval (plan D31). The estimate is the author's, not a provider figure."
     },
     {
       "id": "w07-wazuh-windows-agent",
@@ -299,7 +299,7 @@
       "estimate_minutes": 45,
       "difficulty": null,
       "fallback": null,
-      "notes": "One page for the whole synthetic ID set of the plan (4624, 4625, 4688, 4720, 4698) plus the log-cleared and audit-policy-changed events. Single-event references returned by search: 4698 (previous-versions/.../auditing/event-4698, 'A scheduled task was created', Audit Other Object Access Events), 4720 (previous-versions/.../auditing/event-4720, Audit User Account Management), 1102 and 4719 (same folder and learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4719). They are not registered separately; an author adds an entry if needed. The criticality ratings are Microsoft's, not a G9 priority policy. The estimate is the author's, not a provider figure."
+      "notes": "One page for the whole synthetic ID set of the plan (4624, 4625, 4688, 4720, 4698) plus the log-cleared and audit-policy-changed events. Single-event references returned by search: 4698 (previous-versions/.../auditing/event-4698, 'A scheduled task was created', Audit Other Object Access Events), 4720 (previous-versions/.../auditing/event-4720, Audit User Account Management), 1102 and 4719 (same folder and learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4719). They are not registered separately; an author adds an entry if needed. The criticality ratings are Microsoft's, not a CZ-University priority policy. The estimate is the author's, not a provider figure."
     },
     {
       "id": "w07-ms-get-winevent",
@@ -737,7 +737,7 @@
       "estimate_minutes": 120,
       "difficulty": "Medium as stated by HTB",
       "fallback": "w07-thm-windows-logging-soc",
-      "notes": "HTB Academy counterpart of the Windows telemetry day. It is a prerequisite of several later HTB defensive modules (Introduction to Digital Forensics, Windows Attacks & Defense). Its Sysmon exercises run inside HTB's hosted targets, not the G9 lab. The estimate is the author's, not a provider figure."
+      "notes": "HTB Academy counterpart of the Windows telemetry day. It is a prerequisite of several later HTB defensive modules (Introduction to Digital Forensics, Windows Attacks & Defense). Its Sysmon exercises run inside HTB's hosted targets, not the CZ-University lab. The estimate is the author's, not a provider figure."
     },
     {
       "id": "w07-htb-yara-sigma",

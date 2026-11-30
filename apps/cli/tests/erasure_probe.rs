@@ -14,19 +14,19 @@
 //! before the erasure, that a note that was not erased is found after it in every place the erased
 //! one is looked for, and that the search finds each needle at all.
 //!
-//! `an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it` runs the real `g9`
+//! `an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it` runs the real `cz`
 //! binary, one process per command, on a real data directory (the shipped layout, logs included).
 //! `the_live_wal_holds_no_erased_content_while_the_application_still_runs` keeps one process open
 //! (as the desktop application does) and reads the files while its connection is still open.
 
 mod common;
 
-use common::{base64, g9};
-use g9_cli::bootstrap::{open, BootOptions};
-use g9_cli::client::Client;
-use g9_cli::meta::MetaOptions;
-use g9_domain::hashing::sha256_hex;
-use g9_storage::{Database, OpenOptions};
+use common::{base64, cz};
+use cz_cli::bootstrap::{open, BootOptions};
+use cz_cli::client::Client;
+use cz_cli::meta::MetaOptions;
+use cz_domain::hashing::sha256_hex;
+use cz_storage::{Database, OpenOptions};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -176,11 +176,11 @@ impl Snapshot {
 }
 
 fn is_live_database(path: &str) -> bool {
-    matches!(path, "g9.sqlite" | "g9.sqlite-wal" | "g9.sqlite-shm")
+    matches!(path, "cz.sqlite" | "cz.sqlite-wal" | "cz.sqlite-shm")
 }
 
 // ---------------------------------------------------------------------------
-// The data directory, driven through the `g9` binary
+// The data directory, driven through the `cz` binary
 // ---------------------------------------------------------------------------
 
 struct Env {
@@ -198,7 +198,7 @@ impl Env {
     fn run(&self, args: &[&str]) -> (i32, Value, String) {
         let mut all: Vec<&str> = args.to_vec();
         all.extend(["--data-dir", self.data.to_str().unwrap(), "--no-skills"]);
-        g9(&all)
+        cz(&all)
     }
 
     fn call(&self, op: &str, payload: &Value) -> Value {
@@ -208,7 +208,7 @@ impl Env {
         out
     }
 
-    /// `APPROVAL_REQUIRED`, `g9 approve`, the retry with the approval.
+    /// `APPROVAL_REQUIRED`, `cz approve`, the retry with the approval.
     fn approved(&self, op: &str, payload: &Value) -> Value {
         let text = payload.to_string();
         let (code, refused, _) = self.run(&["call", op, "--payload", &text]);
@@ -376,9 +376,9 @@ fn an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it() {
     let after = env.snapshot();
     let all = after.paths();
     for expected in [
-        "g9.sqlite",
+        "cz.sqlite",
         "restore-log.jsonl",
-        "logs/g9.log",
+        "logs/cz.log",
         s1_snapshot.as_str(),
         &format!("backups/{s2}.sqlite"),
     ] {
@@ -394,7 +394,7 @@ fn an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it() {
     for (what, needle) in [("kept title", KEEP_TITLE), ("kept body", KEEP_BODY)] {
         let hits = after.hits(needle);
         assert!(
-            hits.contains("g9.sqlite")
+            hits.contains("cz.sqlite")
                 && hits.contains(&format!("backups/{s2}.sqlite"))
                 && hits.iter().any(|p| p.starts_with("exports/"))
                 && hits.iter().any(|p| p.starts_with("quarantine/")),
@@ -416,7 +416,7 @@ fn an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it() {
     );
     assert!(
         !after.hits("deletion.request").is_empty()
-            && after.hits("deletion.request").contains("logs/g9.log"),
+            && after.hits("deletion.request").contains("logs/cz.log"),
         "positive control: the operations log is written and searched"
     );
     assert!(after.hits(&s2).contains("restore-log.jsonl"));
@@ -457,13 +457,13 @@ fn an_approved_erasure_leaves_no_trace_outside_the_snapshot_taken_before_it() {
         &env.data.join(format!("backups/{s2}.sqlite")),
         &digest
     ));
-    assert!(!references_attachment(&env.data.join("g9.sqlite"), &digest));
+    assert!(!references_attachment(&env.data.join("cz.sqlite"), &digest));
 
     // The deletion reason is a governance record (`deletion_requests.reason`, SYSTEM domain):
     // kept in the database and the snapshots taken after the request, never exported, never
     // logged, absent from S1 (which predates it).
     let reason = after.hits(REASON);
-    assert!(reason.contains("g9.sqlite"), "{reason:?}");
+    assert!(reason.contains("cz.sqlite"), "{reason:?}");
     for path in &reason {
         assert!(
             is_live_database(path)
@@ -507,7 +507,7 @@ fn the_live_wal_holds_no_erased_content_while_the_application_still_runs() {
     for needle in [TITLE, SECRET_IN_CONTEXT, FILENAME] {
         let hits = before.hits(needle);
         assert!(
-            hits.contains("g9.sqlite-wal"),
+            hits.contains("cz.sqlite-wal"),
             "positive control: {needle} in the live WAL, found in {hits:?}"
         );
     }
@@ -524,7 +524,7 @@ fn the_live_wal_holds_no_erased_content_while_the_application_still_runs() {
     // Still open: nothing of the note in any file.
     let after = Snapshot::take(&data);
     assert!(
-        after.paths().contains("g9.sqlite-wal"),
+        after.paths().contains("cz.sqlite-wal"),
         "{:?}",
         after.paths()
     );
@@ -573,7 +573,7 @@ fn a_deleted_calendar_title_is_not_left_in_the_live_wal() {
         .unwrap();
     let before = Snapshot::take(&data);
     assert!(
-        before.hits(SECOND).contains("g9.sqlite-wal"),
+        before.hits(SECOND).contains("cz.sqlite-wal"),
         "positive control: {:?}",
         before.hits(SECOND)
     );

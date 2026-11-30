@@ -1,9 +1,9 @@
-//! `g9` binary: parse, run, render, exit (0 ok / 2 refused or FAIL / 1 usage).
+//! `cz` binary: parse, run, render, exit (0 ok / 2 refused or FAIL / 1 usage).
 
 use clap::error::ErrorKind;
 use clap::Parser;
-use g9_cli::output::{render_error, render_value, EXIT_OK, EXIT_USAGE};
-use g9_cli::{Cli, Completion};
+use cz_cli::output::{render_error, render_value, EXIT_OK, EXIT_USAGE};
+use cz_cli::{Cli, Completion};
 use std::io::Write;
 
 fn main() {
@@ -20,7 +20,7 @@ fn main() {
         }
     };
     let human = cli.human;
-    match g9_cli::commands::run(&cli) {
+    match cz_cli::commands::run(&cli) {
         Ok(Completion { value, abandon }) => {
             let mut stdout = std::io::stdout().lock();
             let _ = writeln!(stdout, "{}", render_value(&value, human));

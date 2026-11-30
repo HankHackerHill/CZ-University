@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/notes.get.request",
+  "$id": "https://cz.local/schemas/ipc/notes.get.request",
   "title": "notes.get request (v1.0)",
   "description": "Request payload for `notes.get`: one note with its body.",
   "type": "object",

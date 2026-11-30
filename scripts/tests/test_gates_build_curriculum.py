@@ -25,9 +25,9 @@ Rules enumerated from the script, one case each in CASES (label: where the messa
 Not reachable through the inputs: the day-sheet locator check ("does not resolve to a '## Dnn — '
 heading") re-reads the file that was just parsed and every parsed day heading satisfies it.
 Not encoded as rules here: U+000D is in HIDDEN but never reaches the scan (Path.read_text() turns CR
-and CRLF into LF), which matches crates/g9-domain/tests/source_text.rs (CR is file-format whitespace).
-HIDDEN is g9_domain::text::is_hidden (crates/g9-domain/src/text.rs) without TAB and LF, the whitespace of
-a Markdown source; Sanity.test_hidden_matches_g9_domain_is_hidden pins that by reading text.rs.
+and CRLF into LF), which matches crates/cz-domain/tests/source_text.rs (CR is file-format whitespace).
+HIDDEN is cz_domain::text::is_hidden (crates/cz-domain/src/text.rs) without TAB and LF, the whitespace of
+a Markdown source; Sanity.test_hidden_matches_cz_domain_is_hidden pins that by reading text.rs.
 """
 
 from __future__ import annotations
@@ -58,10 +58,10 @@ from _gate_helpers import (
 
 SCRIPT = "build_curriculum.py"
 WEEKS = "docs/curriculum/weeks"
-SEED = "data/curriculum/g9-ct9-480.seed.v0.json"
+SEED = "data/curriculum/cz-ct9-480.seed.v0.json"
 PACKS = "data/competency-packs"
-MANIFEST = "data/curriculum/g9-ct9-480.draft.v1.json"
-SHEETS = "data/curriculum/g9-ct9-480.sheets.v1.json"
+MANIFEST = "data/curriculum/cz-ct9-480.draft.v1.json"
+SHEETS = "data/curriculum/cz-ct9-480.sheets.v1.json"
 ASSESSMENTS = "data/curriculum/assessments"
 COVERAGE = "docs/curriculum/coverage.md"
 INPUTS = [WEEKS, SEED, PACKS, MANIFEST, SHEETS, ASSESSMENTS, COVERAGE]
@@ -153,7 +153,7 @@ def taught_before_prerequisite(t: Tree) -> None:
 CASES: list[tuple[str, Callable[[Tree], None], list[str]]] = [
     # -- parse_week --------------------------------------------------------------------------
     ("hidden_zero_width_space", lambda t: t.sub(1, "Build the laboratory", "Build the\u200b laboratory"), ["week-01.md:3: hidden or control character U+200B"]),
-    # The classes g9_domain::text::is_hidden refuses that HIDDEN lacked before (one case per class, both ends of each range).
+    # The classes cz_domain::text::is_hidden refuses that HIDDEN lacked before (one case per class, both ends of each range).
     ("hidden_line_separator", lambda t: t.sub(1, "Build the laboratory", "Build the\u2028 laboratory"), ["week-01.md:3: hidden or control character U+2028"]),
     ("hidden_paragraph_separator", lambda t: t.sub(1, "Build the laboratory", "Build the\u2029 laboratory"), ["week-01.md:3: hidden or control character U+2029"]),
     ("hidden_interlinear_annotation_anchor", lambda t: t.sub(1, "Build the laboratory", "Build the\ufff9 laboratory"), ["week-01.md:3: hidden or control character U+FFF9"]),
@@ -332,12 +332,12 @@ class Sanity(unittest.TestCase):
         missing = [k for k, v in digest_inputs(INPUTS).items() if v == "<missing>"]
         self.assertEqual(missing, [])
 
-    def test_hidden_matches_g9_domain_is_hidden(self) -> None:
-        # Drift guard: HIDDEN must stay the set g9_domain::text::is_hidden refuses, minus TAB and LF.
+    def test_hidden_matches_cz_domain_is_hidden(self) -> None:
+        # Drift guard: HIDDEN must stay the set cz_domain::text::is_hidden refuses, minus TAB and LF.
         # Reads the function body of is_hidden from text.rs: `c.is_control()` (general category Cc,
         # U+0000..U+001F and U+007F..U+009F) plus every '\u{..}' character or '\u{..}'..='\u{..}' range
         # in its matches! arm.
-        source = read_text(REPO / "crates" / "g9-domain" / "src" / "text.rs")
+        source = read_text(REPO / "crates" / "cz-domain" / "src" / "text.rs")
         start = source.index("pub fn is_hidden(c: char) -> bool {")
         body = source[start : source.index("\n}\n", start)]
         self.assertIn("c.is_control()", body)

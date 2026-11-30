@@ -1,4 +1,4 @@
-//! `g9 status`: `system.status`. Bridge-level facts the backend cannot see
+//! `cz status`: `system.status`. Bridge-level facts the backend cannot see
 //! (key file fallback, zone fallback, skills registry state, read-only
 //! storage) are appended to `CommandOutcome.warnings`, as the Tauri bridge does.
 

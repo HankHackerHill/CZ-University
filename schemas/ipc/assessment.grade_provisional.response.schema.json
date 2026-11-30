@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/assessment.grade_provisional.response",
+  "$id": "https://cz.local/schemas/ipc/assessment.grade_provisional.response",
   "title": "assessment.grade_provisional response (v1.0)",
   "description": "`result` of CommandOutcome for `assessment.grade_provisional` (payload_schema_version 1.0).",
   "type": "object",

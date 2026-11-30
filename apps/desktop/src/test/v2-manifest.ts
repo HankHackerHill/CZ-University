@@ -1,7 +1,7 @@
 /**
  * Test helper: a valid manifest of the second curriculum shape (ADR-0023, structure profile
  * `MASTERY_V2`, format 1.1.0), built in code so that no file of the repository is read. It follows
- * the manifest contract the backend validates (`crates/g9-curriculum/src/validate.rs`): 12 weeks of
+ * the manifest contract the backend validates (`crates/cz-curriculum/src/validate.rs`): 12 weeks of
  * five days, three objectives a day, 480 minutes a day, the block lists of an ordinary day and of the
  * Friday, `D01` to `D60`, and the structure constants. It carries no syllabus: the texts are
  * placeholders that say which day they belong to.
@@ -87,7 +87,7 @@ export const V2_FRIDAY_BLOCKS: readonly [string, number][] = [
   ['report', 60],
 ];
 
-export const V2_CURRICULUM_ID = 'g9-cyber-mastery-480';
+export const V2_CURRICULUM_ID = 'cz-cyber-mastery-480';
 export const V2_VERSION = '2.0.0-test';
 
 const specs = (blocks: readonly [string, number][]) => blocks.map(([block, minutes]) => ({ block, minutes }));
@@ -116,7 +116,7 @@ export function v2Manifest(): V2Manifest {
   return {
     manifest_schema_version: '1.1.0',
     curriculum_id: V2_CURRICULUM_ID,
-    name: 'G9 cybersecurity mastery (test manifest)',
+    name: 'CZ-University cybersecurity mastery (test manifest)',
     version: V2_VERSION,
     provenance: 'PROPOSED_SEED',
     structure: {

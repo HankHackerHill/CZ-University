@@ -1,4 +1,4 @@
-//! `g9 restore` and the scratch guard through the `g9` binary, each command in
+//! `cz restore` and the scratch guard through the `cz` binary, each command in
 //! its own process: a backup created by one process is verified and
 //! restore-tested by the next, and restoring it replaces the live database
 //! offline while the old one is quarantined, never deleted.
@@ -6,11 +6,11 @@
 
 mod common;
 
-use common::{assert_no_key_material, g9};
-use g9_domain::{DataDomain, NoteId};
-use g9_storage::repos::evidence as evidence_repo;
-use g9_storage::repos::ReadScope;
-use g9_storage::{backup, Database, OpenOptions};
+use common::{assert_no_key_material, cz};
+use cz_domain::{DataDomain, NoteId};
+use cz_storage::repos::evidence as evidence_repo;
+use cz_storage::repos::ReadScope;
+use cz_storage::{backup, Database, OpenOptions};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -31,14 +31,14 @@ impl Env {
     }
 
     fn live(&self) -> PathBuf {
-        self.data.join("g9.sqlite")
+        self.data.join("cz.sqlite")
     }
 
-    /// One `g9` process with `--data-dir` and `--no-skills` appended.
+    /// One `cz` process with `--data-dir` and `--no-skills` appended.
     fn run(&self, args: &[&str]) -> (i32, Value, String) {
         let mut all: Vec<&str> = args.to_vec();
         all.extend(["--data-dir", self.d(), "--no-skills"]);
-        g9(&all)
+        cz(&all)
     }
 
     fn call(&self, op: &str, payload: Value) -> (i32, Value, String) {
@@ -111,7 +111,7 @@ impl Env {
     }
 }
 
-/// Whether a closed database file holds the note (opened through `g9-storage`).
+/// Whether a closed database file holds the note (opened through `cz-storage`).
 fn has_note(db_file: &Path, note_id: &str) -> bool {
     let db = Database::open(db_file, OpenOptions::new("cli-test").no_auto_migrate()).unwrap();
     let id = NoteId::parse(note_id).unwrap();
@@ -135,7 +135,7 @@ fn quarantined_main(out: &Value, scratch: &Path) -> PathBuf {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("g9.sqlite.")
+                .starts_with("cz.sqlite.")
         })
         .unwrap();
     let copy = scratch.join("quarantined-copy.sqlite");
@@ -179,7 +179,7 @@ fn restore_replaces_the_live_database_with_a_backup_made_by_earlier_processes() 
         .as_str()
         .unwrap()
         .ends_with(&format!("backups/{id}.sqlite")));
-    assert!(plan["live"].as_str().unwrap().ends_with("g9.sqlite"));
+    assert!(plan["live"].as_str().unwrap().ends_with("cz.sqlite"));
     assert!(plan["quarantine_dir"]
         .as_str()
         .unwrap()
@@ -441,7 +441,7 @@ fn the_confirming_command_is_one_shell_word_per_argument_whatever_the_paths_hold
     std::fs::copy(&snapshot, &hostile).unwrap();
     let target = hostile_dir.join("data dir; touch PWNED2");
 
-    let (code, plan, _) = g9(&[
+    let (code, plan, _) = cz(&[
         "restore",
         "--snapshot",
         hostile.to_str().unwrap(),
@@ -460,7 +460,7 @@ fn the_confirming_command_is_one_shell_word_per_argument_whatever_the_paths_hold
         .iter()
         .map(|v| v.as_str().unwrap().to_string())
         .collect();
-    assert_eq!(argv[..2], ["g9".to_string(), "restore".to_string()]);
+    assert_eq!(argv[..2], ["cz".to_string(), "restore".to_string()]);
     assert!(
         argv.contains(&hostile.to_str().unwrap().to_string()),
         "{argv:?}"
@@ -515,9 +515,9 @@ fn the_confirming_command_is_one_shell_word_per_argument_whatever_the_paths_hold
     // The arguments as listed do restore, into the folder with the hostile name.
     let mut args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
     args.push("--no-skills");
-    let (code, out, err) = g9(&args);
+    let (code, out, err) = cz(&args);
     assert_eq!(code, 0, "{out} {err}");
-    assert!(target.join("g9.sqlite").is_file());
+    assert!(target.join("cz.sqlite").is_file());
 }
 
 /// A path with a control character cannot be pasted safely into any shell (a
@@ -543,7 +543,7 @@ fn a_path_with_a_control_character_gets_no_paste_ready_line_and_never_reaches_th
     std::fs::copy(&snapshot, &odd).unwrap();
 
     for human in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_g9"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cz"));
         command
             .args(["restore", "--snapshot"])
             .arg(&odd)
@@ -621,7 +621,7 @@ fn a_path_that_is_not_utf8_is_refused_before_anything_changes() {
     let before = env.live_sha256();
 
     for confirm in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_g9"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cz"));
         command
             .args(["restore", "--snapshot"])
             .arg(&odd)
@@ -642,7 +642,7 @@ fn a_path_that_is_not_utf8_is_refused_before_anything_changes() {
     let odd_dir = std::path::PathBuf::from(OsStr::from_bytes(
         &[odd_dir.as_os_str().as_bytes(), b"\xfe"].concat(),
     ));
-    let out = Command::new(env!("CARGO_BIN_EXE_g9"))
+    let out = Command::new(env!("CARGO_BIN_EXE_cz"))
         .args(["restore", "--snapshot"])
         .arg(&snapshot)
         .args(["--expect-sha256", &sha, "--no-skills", "--data-dir"])
@@ -661,9 +661,9 @@ fn a_path_that_is_not_utf8_is_refused_before_anything_changes() {
 
 #[test]
 fn a_backup_copied_to_another_drive_restores_from_its_own_manifest() {
-    // Keep a copy off this disk (a USB drive, a NAS): `g9 copy-backup` writes the
+    // Keep a copy off this disk (a USB drive, a NAS): `cz copy-backup` writes the
     // snapshot and a manifest with its checksum, synced and re-hashed; a later
-    // `g9 restore --snapshot <copy> --expect-sha256 <manifest sha256>` needs
+    // `cz restore --snapshot <copy> --expect-sha256 <manifest sha256>` needs
     // nothing from this disk.
     let env = Env::new();
     let (id, marker) = env.retained_backup_with_marker();

@@ -1,9 +1,9 @@
 /**
  * The curriculum shapes the mock transport knows (ADR-0023), for the mock only. The backend is
  * authoritative; this file lets the mock answer with the same profile, labels, pauses and codes:
- *  - crates/g9-domain/src/curriculum.rs: `CT9_480`, `MASTERY_V2`, `profile_for`, `label_or_code`,
+ *  - crates/cz-domain/src/curriculum.rs: `CT9_480`, `MASTERY_V2`, `profile_for`, `label_or_code`,
  *    `pause_after`;
- *  - crates/g9-curriculum/src/manifest.rs and validate.rs: the manifest shape (a closed object at
+ *  - crates/cz-curriculum/src/manifest.rs and validate.rs: the manifest shape (a closed object at
  *    every level) and every blocking rule `validate` applies, with its code and JSON-pointer path.
  *
  * A manifest that declares `structure.assessment_day_of_week` (format 1.1.0) is checked here against
@@ -16,7 +16,7 @@ import type { JsonValue } from '../types';
 import { hiddenCharacter } from '../../lib/text';
 
 // ---------------------------------------------------------------------------
-// Profiles (g9_domain::curriculum)
+// Profiles (cz_domain::curriculum)
 // ---------------------------------------------------------------------------
 
 /** One block of a profile's day: its storage code, planned minutes and the name it is shown under. */
@@ -425,7 +425,7 @@ export function declaresAssessmentDay(manifest: JsonValue): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Validation (g9-curriculum validate.rs; errors block import, warnings are not reported)
+// Validation (cz-curriculum validate.rs; errors block import, warnings are not reported)
 // ---------------------------------------------------------------------------
 
 /** Every error code `validate` can emit (validate.rs `codes::ALL_ERRORS`), plus the parse refusal. */
@@ -472,7 +472,7 @@ export const MANIFEST_CODES = {
 const SLUG_REASON_ALPHABET = /^[A-Za-z0-9._:-]*$/;
 const CHECKSUM = /^[0-9a-f]{64}$/;
 
-/** `validate_id` of g9-domain: why `s` is not an identifier slug, or `null` when it is. */
+/** `validate_id` of cz-domain: why `s` is not an identifier slug, or `null` when it is. */
 function slugProblem(s: string): string | null {
   if (s.length === 0) {
     return 'empty';
@@ -514,7 +514,7 @@ function blocksMatch(list: readonly ParsedBlockSpec[], canonical: readonly Profi
   );
 }
 
-/** Hidden-character reports a manifest can cost (`MAX_HIDDEN_TEXT_ERRORS` in `crates/g9-curriculum/src/validate.rs`). */
+/** Hidden-character reports a manifest can cost (`MAX_HIDDEN_TEXT_ERRORS` in `crates/cz-curriculum/src/validate.rs`). */
 const MAX_HIDDEN_TEXT_ERRORS = 20;
 
 /**
@@ -778,7 +778,7 @@ export interface ManifestCheck {
 
 /**
  * `curriculum_validate`: parse the manifest, select its profile and apply every blocking rule of
- * `g9_curriculum::validate` against that profile. The arithmetic invariants are those of
+ * `cz_curriculum::validate` against that profile. The arithmetic invariants are those of
  * `StructureProfile::violations`, reported on `$.structure`.
  */
 export function checkManifest(value: JsonValue): ManifestCheck {

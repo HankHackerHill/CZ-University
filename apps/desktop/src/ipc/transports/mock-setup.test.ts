@@ -1,19 +1,19 @@
 // @vitest-environment node
 /**
  * Program setup, notes read-back, the competency packs and the backup list in the mock
- * transport (the same contracts `crates/g9-app/tests/program_setup.rs`, `notes_read_back.rs` and
+ * transport (the same contracts `crates/cz-app/tests/program_setup.rs`, `notes_read_back.rs` and
  * `packs_and_backups.rs` hold the backend to).
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { createClient, isG9Error, type InvokeResult } from '../client';
+import { createClient, isCZError, type InvokeResult } from '../client';
 import type { OperationName } from '../operations';
 import type { JsonValue } from '../types';
 import { asJson, v2Manifest } from '../../test/v2-manifest';
 import { createMockClock, createMockTransport, type MockOptions } from './mock';
 
-const SEED = fileURLToPath(new URL('../../../../../data/curriculum/g9-ct9-480.seed.v0.json', import.meta.url));
+const SEED = fileURLToPath(new URL('../../../../../data/curriculum/cz-ct9-480.seed.v0.json', import.meta.url));
 const PACK_DIR = fileURLToPath(new URL('../../../../../data/competency-packs/', import.meta.url));
 
 function harness(options: Omit<MockOptions, 'clock'> = {}) {
@@ -31,15 +31,15 @@ function harness(options: Omit<MockOptions, 'clock'> = {}) {
 }
 
 function ok<K extends OperationName>(r: InvokeResult<K>) {
-  if (isG9Error(r)) {
+  if (isCZError(r)) {
     throw new Error(`expected success, got ${r.category} ${r.code}`);
   }
   return r;
 }
 
 function err<K extends OperationName>(r: InvokeResult<K>) {
-  if (!isG9Error(r)) {
-    throw new Error('expected a G9Error');
+  if (!isCZError(r)) {
+    throw new Error('expected a CZError');
   }
   return r;
 }
@@ -105,7 +105,7 @@ describe('mock transport: program setup on a new install', () => {
     const { client } = harness({ fresh: true });
     await importSeed(client);
     const set = ok(await client.invoke('curriculum.set_program_start', { date: '2026-11-02' })).result;
-    expect(set).toMatchObject({ curriculum_id: 'g9-ct9-480', monday: '2026-11-02', day_start: '09:00' });
+    expect(set).toMatchObject({ curriculum_id: 'cz-ct9-480', monday: '2026-11-02', day_start: '09:00' });
     const week3 = ok(await client.invoke('curriculum.daily_plan', { date: '2026-11-18' })).result;
     expect(week3.week_number).toBe(3);
     expect(week3.blocks.every((b) => b.session_id === null)).toBe(true);

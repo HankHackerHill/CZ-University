@@ -1,15 +1,15 @@
 //! Gates A06 (policy denies unapproved actions) and A07 (a malicious note or
-//! skill cannot grant privilege), driven through `g9_app::dispatch`.
+//! skill cannot grant privilege), driven through `cz_app::dispatch`.
 //!
 //! The A07 claims reuse the threat-model scenarios ST01 (note with embedded
 //! instructions), ST02 (tampered skill package) and ST04 (skill output asking
 //! for EXECUTE/CONNECT); the full ST01–ST12 catalogue runs in
 //! `tests/adversarial/st_adversarial_catalogue.rs`.
 //!
-//! Registered as `[[test]] a06_a07_gate` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a06_a07_gate` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{adversarial, scenarios, ScenarioReport};
+use cz_evaluation::{adversarial, scenarios, ScenarioReport};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {

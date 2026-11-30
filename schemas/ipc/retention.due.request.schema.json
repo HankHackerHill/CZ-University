@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/retention.due.request",
+  "$id": "https://cz.local/schemas/ipc/retention.due.request",
   "title": "retention.due request (v1.0)",
-  "description": "Request payload for `retention.due`. Validated by g9-app at pipeline step 1 against payload_schema_version 1.0.",
+  "description": "Request payload for `retention.due`. Validated by cz-app at pipeline step 1 against payload_schema_version 1.0.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

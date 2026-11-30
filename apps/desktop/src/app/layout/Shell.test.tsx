@@ -18,7 +18,7 @@ describe('Shell transport banner', () => {
     );
     const banner = screen.getByTestId('mock-banner');
     expect(banner).toHaveTextContent(/Synthetic data\./);
-    expect(banner).toHaveTextContent(/read from, or saved to, the G9 database/);
+    expect(banner).toHaveTextContent(/read from, or saved to, the CZ-University database/);
   });
 
   it('shows no banner for the Tauri transport', () => {

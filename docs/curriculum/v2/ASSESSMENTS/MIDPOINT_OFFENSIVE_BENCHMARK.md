@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: midpoint offensive benchmark (day 30)
+# CZ-University Cybersecurity Mastery v2.0: midpoint offensive benchmark (day 30)
 
 - Reader: the owner, as the learner. How a Friday is scored, how keys are released and how an unseen practical is prepared when one person holds every role are in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`. The band descriptors are in `docs/curriculum/v2/ASSESSMENTS/GRADING_RUBRICS.md`. The examiner's key for this benchmark is instructor material and is not named here beyond its path: `docs/curriculum/v2/ASSESSMENTS/INSTRUCTOR/MIDPOINT_KEY.md`.
 - Source of requirements: `docs/curriculum/v2/MASTER_PLAN_V2.0.md`, sections 0.3 (midpoint), 1.3 (diagnostic retest, no hints, weekly gate), 5 week 6 (the day 30 row, the lab process, the midpoint benchmark, the gate, the authoring expansion), 7.2 (W06-Q08), 9.1 to 9.4 and 13; `docs/adr/ADR-0023-a-second-curriculum-shape-the-v2-plan-of-60-weekdays.md`.
@@ -108,9 +108,9 @@ An unseen target is one whose faults you do not know. The plan forbids treating 
 | Form | Target | When available | Part 3 |
 |---|---|---|---|
 | H, hosted (default) | one platform-designated retired or beginner exercise drawn from a pool | when the platform tier is held and the entry is eligible | mostly paper analysis, with a fix and retest only on a dedicated instance and where the terms allow (section 8) |
-| L, local simulated corporate finding (plan 0.3 allows "unknown target / simulated corporate finding") | a scenario on the G9 lab built by another person (protocol 1 only), with the fixture map sealed by hash | only when Stage 00 is resolved and the isolation tests T1 to T3 and T5 to T9 of `docs/curriculum/v2/LAB_ARCHITECTURE.md` are current for the week 6 stack (RTR, ATK, TGT, DC, WKS) | can reach the full 25 points, because a control can be changed and retested |
+| L, local simulated corporate finding (plan 0.3 allows "unknown target / simulated corporate finding") | a scenario on the CZ-University lab built by another person (protocol 1 only), with the fixture map sealed by hash | only when Stage 00 is resolved and the isolation tests T1 to T3 and T5 to T9 of `docs/curriculum/v2/LAB_ARCHITECTURE.md` are current for the week 6 stack (RTR, ATK, TGT, DC, WKS) | can reach the full 25 points, because a control can be changed and retested |
 
-Form L has the same rules as form H except that the scope line is class E and the sources, addresses and exceptions are the lab's (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`). If no eligible hosted pool exists and Stage 00 is unresolved, the benchmark is recorded BLOCKED with the diagnostics; a guided room is never substituted for an unknown target.
+Form L has the same rules as form H except that the scope line is class E and the sources, addresses and exceptions are the lab's (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`). If no eligible hosted pool exists and Stage 00 is unresolved, the benchmark is recorded BLOCKED with the diagnostics; a guided room is never substituted for an unknown target.
 
 ### 5.2 The pool
 

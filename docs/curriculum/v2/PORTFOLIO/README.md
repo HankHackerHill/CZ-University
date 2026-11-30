@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: the sanitized final portfolio
+# CZ-University Cybersecurity Mastery v2.0: the sanitized final portfolio
 
 - Status: PROPOSED
 - Written: 2026-11-18
@@ -69,7 +69,7 @@ Quota status, filled with the real counts and kept honest (in the package's firs
 The package root is outside the repository. Names are PROPOSED.
 
 ```text
-g9-mastery-portfolio/
+cz-mastery-portfolio/
   00_STATUS_AND_LIMITS.md          # the four states, the quota status, the statement of limits, the package hash
   MANIFEST.md                      # every file with its SHA-256 and its sanitization status
   01_RULES_OF_ENGAGEMENT/          # signed RoE records and scope lines, sanitized
@@ -129,7 +129,7 @@ Header of every artifact in the package: a status label (OBSERVED, INFERRED, ASS
 3. Replace consistently. The same real value gets the same token everywhere in the package, so that the reasoning still reads. The mapping from real values to tokens is kept in the private evidence folder and never enters the package.
 4. Prefer text. Plain Markdown, no images. If an image is unavoidable, flatten and re-render it after redaction; do not rely on a box or blur in a layered file.
 5. Include minimal excerpts, not whole logs or captures.
-6. The lab's own synthetic identifiers are not redacted: the addresses of `10.77.0.0/16`, `corp.g9.test`, the guest ids and the synthetic MAC plan (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 3) are synthetic by design.
+6. The lab's own synthetic identifiers are not redacted: the addresses of `10.77.0.0/16`, `corp.cz.test`, the guest ids and the synthetic MAC plan (`docs/curriculum/v2/LAB_ARCHITECTURE.md`, section 3) are synthetic by design.
 
 ### 5.2 What is redacted
 

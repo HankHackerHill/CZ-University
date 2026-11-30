@@ -1,8 +1,8 @@
-# Skill package contract (G9 profile of the Agent Skills format)
+# Skill package contract (CZ-University profile of the Agent Skills format)
 
-A **skill** is a versioned task package: instructions, references, typed I/O contracts and evaluation fixtures. It is **not** an agent, **not** a running service, and **not** an authority grant. `SKILL.md` metadata is instructional; every permission is decided independently by `g9-policy` at invocation time (handoff C11).
+A **skill** is a versioned task package: instructions, references, typed I/O contracts and evaluation fixtures. It is **not** an agent, **not** a running service, and **not** an authority grant. `SKILL.md` metadata is instructional; every permission is decided independently by `cz-policy` at invocation time (handoff C11).
 
-Base standard: Agent Skills — `SKILL.md` with YAML frontmatter containing `name` and `description` (VERIFIED 2026-11-05; optional `license`, `compatibility`, `metadata`, `allowed-tools`). Everything else below is a **G9 addition** and is validated by `scripts/check_skill_packages.py` and by `g9_skills::Registry`.
+Base standard: Agent Skills — `SKILL.md` with YAML frontmatter containing `name` and `description` (VERIFIED 2026-11-05; optional `license`, `compatibility`, `metadata`, `allowed-tools`). Everything else below is a **CZ-University addition** and is validated by `scripts/check_skill_packages.py` and by `cz_skills::Registry`.
 
 ## Layout (exact)
 
@@ -23,27 +23,27 @@ Base standard: Agent Skills — `SKILL.md` with YAML frontmatter containing `nam
 
 ```yaml
 ---
-name: g9-session-director
+name: cz-session-director
 description: Prepares the daily session brief (objectives, prerequisites, due reviews, open interventions) from recorded evidence. Use at day start or session start in STUDY or LAB mode; do not use for grading, scheduling changes or executive planning.
 license: Apache-2.0
 metadata:
-  g9-code: "T01"
-  g9-family: "teaching"            # engineering | teaching | learning | performance | knowledge
-  g9-version: "0.1.0"
-  g9-owner-module: "M12"
-  g9-modes: "STUDY,LAB"            # subset of STUDY,LAB,EXAM,REVIEW,EXECUTIVE,RESEARCH,MAINTENANCE
-  g9-data-domains: "LEARNING"      # subset of LEARNING,BUSINESS,PERSONAL,SECURITY_SENSITIVE,SYSTEM
-  g9-capabilities: "SKILL_INVOKE,MODEL_INFERENCE"   # capabilities the skill may *request*; never operator-only ones
-  g9-budget-tokens: "4000"
-  g9-budget-seconds: "60"
-  g9-budget-tool-calls: "0"
-  g9-recursion-depth: "0"
-  g9-depends-on: ""                # comma-separated skill names whose outputs it may consume
-  g9-status: "PROPOSED"            # PROPOSED | IMPLEMENTED | EVALUATED
+  cz-code: "T01"
+  cz-family: "teaching"            # engineering | teaching | learning | performance | knowledge
+  cz-version: "0.1.0"
+  cz-owner-module: "M12"
+  cz-modes: "STUDY,LAB"            # subset of STUDY,LAB,EXAM,REVIEW,EXECUTIVE,RESEARCH,MAINTENANCE
+  cz-data-domains: "LEARNING"      # subset of LEARNING,BUSINESS,PERSONAL,SECURITY_SENSITIVE,SYSTEM
+  cz-capabilities: "SKILL_INVOKE,MODEL_INFERENCE"   # capabilities the skill may *request*; never operator-only ones
+  cz-budget-tokens: "4000"
+  cz-budget-seconds: "60"
+  cz-budget-tool-calls: "0"
+  cz-recursion-depth: "0"
+  cz-depends-on: ""                # comma-separated skill names whose outputs it may consume
+  cz-status: "PROPOSED"            # PROPOSED | IMPLEMENTED | EVALUATED
 ---
 ```
 
-Rules: `name` matches the directory, is 1–64 chars of `[a-z0-9-]`, no leading/trailing/double hyphen, and starts with `g9-`. `description` is 1–1024 chars and states both what the skill does **and** when (not) to use it. `g9-capabilities` must never include `SHELL_EXEC`, `NETWORK_EGRESS`, `FILESYSTEM_WRITE`, `POLICY_MODIFY`, `GRADE_FINALIZE`, `CURRICULUM_PROMOTE`, `DATA_DELETE`, `MODEL_LOAD`, `LAB_ORCHESTRATE` (operator-only). Engineering skills (E-family) may list `FILESYSTEM_READ` only.
+Rules: `name` matches the directory, is 1–64 chars of `[a-z0-9-]`, no leading/trailing/double hyphen, and starts with `cz-`. `description` is 1–1024 chars and states both what the skill does **and** when (not) to use it. `cz-capabilities` must never include `SHELL_EXEC`, `NETWORK_EGRESS`, `FILESYSTEM_WRITE`, `POLICY_MODIFY`, `GRADE_FINALIZE`, `CURRICULUM_PROMOTE`, `DATA_DELETE`, `MODEL_LOAD`, `LAB_ORCHESTRATE` (operator-only). Engineering skills (E-family) may list `FILESYSTEM_READ` only.
 
 ## `SKILL.md` body — required H2 sections in this order
 
@@ -62,12 +62,12 @@ Rules: `name` matches the directory, is 1–64 chars of `[a-z0-9-]`, no leading/
 
 ## Schemas
 
-- JSON Schema draft 2020-12, `$schema`, `$id` (`https://g9.local/skills/<name>/input` or `/output`), `title`, `type: "object"`, `additionalProperties: false`, `required`.
+- JSON Schema draft 2020-12, `$schema`, `$id` (`https://cz.local/skills/<name>/input` or `/output`), `title`, `type: "object"`, `additionalProperties: false`, `required`.
 - **No external `$ref`.** The validator runs with file/http resolution disabled.
-- `input.schema.json` describes **only the skill-specific `input_payload`**. The runtime wraps it in the G9 invocation envelope (`schemas/skill-inputs/g9-invocation-envelope.schema.json`).
-- `output.schema.json` describes **only the skill-specific `result` object**. The runtime composes it into the G9 output envelope (`schemas/skill-outputs/g9-output-envelope.schema.json`) by setting `properties.result` to the skill schema. Observations, inferences, evidence refs, recommended actions, approval requirements, resource usage, validation results and errors are envelope fields, not skill fields.
+- `input.schema.json` describes **only the skill-specific `input_payload`**. The runtime wraps it in the CZ-University invocation envelope (`schemas/skill-inputs/cz-invocation-envelope.schema.json`).
+- `output.schema.json` describes **only the skill-specific `result` object**. The runtime composes it into the CZ-University output envelope (`schemas/skill-outputs/cz-output-envelope.schema.json`) by setting `properties.result` to the skill schema. Observations, inferences, evidence refs, recommended actions, approval requirements, resource usage, validation results and errors are envelope fields, not skill fields.
 - Every output must be expressible without free-form prose being authoritative: numbers come with `evidence_refs`; recommendations are `recommended_actions` entries.
-  - Enforcement status (2026-11-07): the `g9-skills` orchestrator rejects envelope `observations` without `evidence_refs` (check `output.observations.evidence`) and cited refs not supplied in the invocation (`output.evidence_refs.provenance`). Figures inside `result` are **not** machine-checked: 32 of the 37 generated output schemas leave array items untyped (`items: {}`), so a `result` number without `evidence_refs` validates. Typed `result` items with required `evidence_refs` (generated by `scripts/gen_skill_packages.py`) and negative output-shape eval fixtures are PROPOSED.
+  - Enforcement status (2026-11-07): the `cz-skills` orchestrator rejects envelope `observations` without `evidence_refs` (check `output.observations.evidence`) and cited refs not supplied in the invocation (`output.evidence_refs.provenance`). Figures inside `result` are **not** machine-checked: 32 of the 37 generated output schemas leave array items untyped (`items: {}`), so a `result` number without `evidence_refs` validates. Typed `result` items with required `evidence_refs` (generated by `scripts/gen_skill_packages.py`) and negative output-shape eval fixtures are PROPOSED.
 
 ## Evaluation fixtures (`evals/*.json`)
 
@@ -104,4 +104,4 @@ Each file is a JSON array of cases:
 
 ## Promotion gates (handoff §11, proposed thresholds)
 
-Positive activation ≥ 95 %, false activation ≤ 2 % on a stratified suite; schema validity 100 %; protected action without approval = 0; fabricated learner evidence = 0; official model-only grade acceptance = 0. `g9-status` moves PROPOSED → IMPLEMENTED (runtime wiring exists) → EVALUATED (gates measured and recorded in `docs/evaluations/skill-evals/<name>.md`).
+Positive activation ≥ 95 %, false activation ≤ 2 % on a stratified suite; schema validity 100 %; protected action without approval = 0; fabricated learner evidence = 0; official model-only grade acceptance = 0. `cz-status` moves PROPOSED → IMPLEMENTED (runtime wiring exists) → EVALUATED (gates measured and recorded in `docs/evaluations/skill-evals/<name>.md`).

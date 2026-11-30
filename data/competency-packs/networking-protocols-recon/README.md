@@ -32,7 +32,7 @@ Flow records, packet captures, firewall and DNS logs; scoped discovery produces 
 ## Safety boundaries
 
 - Reconnaissance only against explicitly scoped lab targets
-- No scanning from the G9 host; use the isolated lab network
+- No scanning from the CZ-University host; use the isolated lab network
 - Capture files may contain credentials: classify PRIVATE
 
 ## Source register

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/calendar.delete_event.response",
+  "$id": "https://cz.local/schemas/ipc/calendar.delete_event.response",
   "title": "calendar.delete_event response (v1.0)",
   "description": "`result` of CommandOutcome for `calendar.delete_event` (payload_schema_version 1.0).",
   "type": "object",

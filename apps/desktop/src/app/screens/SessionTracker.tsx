@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { isG9Error, type InvokeResult } from '../../ipc/client';
+import { isCZError, type InvokeResult } from '../../ipc/client';
 import type { DailyPlan, PlannedSessionMode, RequestOf, SessionView, TimeCorrection, TimeInterval } from '../../ipc/operations';
-import type { G9Error, IanaZone, SessionEvent } from '../../ipc/types';
+import type { CZError, IanaZone, SessionEvent } from '../../ipc/types';
 import { civilToUtc, parseLocalDateTime } from '../../lib/civil-time';
 import { formatDateTime, formatDuration, formatMinutes, formatTime, sessionBlockName } from '../../lib/format';
 import { dayNumber } from '../../lib/program';
@@ -131,7 +131,7 @@ export function SessionTracker() {
   // Only to know which program day today is, so today's blocks are listed first.
   const dayPlan = useCommand('curriculum.daily_plan', today.isoDate === null ? null : { date: today.isoDate });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
   // The SessionView returned by the last mutation. `session.list` is revalidated after every
   // mutation; until it resolves this is the newest state and revision the backend has told us.
@@ -203,9 +203,9 @@ export function SessionTracker() {
   }, [confirming]);
 
   const applyOutcome = (r: InvokeResult<SessionOp>) => {
-    setError(isG9Error(r) ? r : null);
+    setError(isCZError(r) ? r : null);
     setActionWarnings(warningsOf(r));
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       setFresh(r.result);
     }
     setBusy(false);
@@ -238,9 +238,9 @@ export function SessionTracker() {
     };
     setBusy(true);
     const r = await client.invoke('session.create', payload);
-    setError(isG9Error(r) ? r : null);
+    setError(isCZError(r) ? r : null);
     setActionWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setPlanned(null);
     } else {
       setPlanned(r.result);
@@ -259,7 +259,7 @@ export function SessionTracker() {
       { session_id: session.session_id, interval_id: interval.interval_id, credited_ms: Math.max(0, Math.round(Number(creditedMinutes) * 60_000)), reason },
       { expectedRevision: session.revision },
     );
-    if (!isG9Error(r)) {
+    if (!isCZError(r)) {
       setIntervalChoice(null);
     }
     applyOutcome(r);

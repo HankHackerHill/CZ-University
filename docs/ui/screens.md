@@ -1,4 +1,4 @@
-# G9 MENTOR desktop — the 16 screens (Ledger 2, 2026-11-13)
+# CZ-University MENTOR desktop — the 16 screens (Ledger 2, 2026-11-13)
 
 Source of truth for routes and titles: `apps/desktop/src/app/router.tsx` (`SCREENS`). Layout, components and states of every screen: `docs/ui/handoff.md` §11 and the design system `docs/ui/design-system.md`. Words: `docs/ui/ux-copy.md`. Every screen renders without Tauri and without a model (R-002, A09) against the deterministic mock transport (`apps/desktop/src/ipc/transports/mock.ts`), and `apps/desktop/src/app/screens/screens.test.tsx` exercises every screen in two conditions: fixture data, and a backend that answers `RESOURCE_UNAVAILABLE` for everything.
 
@@ -46,7 +46,7 @@ Global keyboard map: `Ctrl K` opens search and commands; `?` opens the ledger ke
 
 ## Authority boundaries visible in the UI
 
-- State-machine tables in `src/lib/state-machines.ts` mirror `crates/g9-domain/src/state.rs` (edge counts asserted in tests). They only enable or disable controls. The backend (or the mock, standing in for it) refuses illegal edges with `PRECONDITION_FAILED <machine>.illegal_transition`; the UI shows that error.
+- State-machine tables in `src/lib/state-machines.ts` mirror `crates/cz-domain/src/state.rs` (edge counts asserted in tests). They only enable or disable controls. The backend (or the mock, standing in for it) refuses illegal edges with `PRECONDITION_FAILED <machine>.illegal_transition`; the UI shows that error.
 - `useApprovalFlow` never fabricates approvals: it lists them from the backend and re-issues the original command with the approval id. The webview asks; only the native confirmation grants (ADR-0014).
 - The mock transport is a labelled test double (`SystemStatus.transport === 'mock'`; the shell shows a "Synthetic data" banner). Its fixture is `apps/desktop/src/fixtures/curriculum-week3.json`. It mirrors the backend's checks (hash binding, single use, 10-minute expiry, names, classification), with two known gaps: `assessment.submit` ignores `notes` and `assessment.begin` does not infer retakes.
 

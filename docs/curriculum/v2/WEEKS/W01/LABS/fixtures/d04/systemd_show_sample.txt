@@ -1,11 +1,11 @@
-Id=g9toy.service
+Id=cztoy.service
 ActiveState=active
 SubState=running
 UnitFileState=enabled
 MainPID=100
 User=svclab
 
-Id=g9toy-audit.service
+Id=cztoy-audit.service
 ActiveState=active
 SubState=running
 UnitFileState=enabled
@@ -19,7 +19,7 @@ UnitFileState=enabled
 MainPID=900
 User=
 
-Id=g9toy-old.service
+Id=cztoy-old.service
 ActiveState=failed
 SubState=failed
 UnitFileState=disabled

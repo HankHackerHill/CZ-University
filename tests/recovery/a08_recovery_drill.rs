@@ -2,11 +2,11 @@
 //! recovery path): populated file database → backup → verify → restore test →
 //! crash with a write transaction open → reopen → recovery → audit chain.
 //!
-//! Registered as `[[test]] a08_recovery_drill` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a08_recovery_drill` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::recovery::{self, RUNNING_SESSION};
-use g9_evaluation::ScenarioReport;
+use cz_evaluation::recovery::{self, RUNNING_SESSION};
+use cz_evaluation::ScenarioReport;
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {

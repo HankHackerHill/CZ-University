@@ -4,9 +4,9 @@
 Source of truth: one Markdown file per week, `docs/curriculum/weeks/week-NN.md` (lessons the learner reads
 and the data the application imports, in one place). Generated from it:
 
-  data/curriculum/g9-ct9-480.draft.v1.json     the manifest (schema 1.0.0), provenance PROPOSED_SEED
+  data/curriculum/cz-ct9-480.draft.v1.json     the manifest (schema 1.0.0), provenance PROPOSED_SEED
   data/curriculum/assessments/WNN-*.json        one `assessment.define` payload per Saturday
-  data/curriculum/g9-ct9-480.sheets.v1.json     the lesson sheets the application shows per block (schemas/curriculum/lesson-sheets.schema.json)
+  data/curriculum/cz-ct9-480.sheets.v1.json     the lesson sheets the application shows per block (schemas/curriculum/lesson-sheets.schema.json)
   docs/curriculum/coverage.md                   competency x week matrix, prerequisite order, changes against the seed
 
 Usage (stdlib only; run from anywhere):
@@ -32,11 +32,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 WEEKS_DIR = REPO / "docs" / "curriculum" / "weeks"
-SEED = REPO / "data" / "curriculum" / "g9-ct9-480.seed.v0.json"
+SEED = REPO / "data" / "curriculum" / "cz-ct9-480.seed.v0.json"
 PACKS = REPO / "data" / "competency-packs"
-OUT_MANIFEST = REPO / "data" / "curriculum" / "g9-ct9-480.draft.v1.json"
+OUT_MANIFEST = REPO / "data" / "curriculum" / "cz-ct9-480.draft.v1.json"
 OUT_ASSESSMENTS = REPO / "data" / "curriculum" / "assessments"
-OUT_SHEETS = REPO / "data" / "curriculum" / "g9-ct9-480.sheets.v1.json"
+OUT_SHEETS = REPO / "data" / "curriculum" / "cz-ct9-480.sheets.v1.json"
 OUT_COVERAGE = REPO / "docs" / "curriculum" / "coverage.md"
 
 VERSION = "1.0.0-draft1"
@@ -90,8 +90,8 @@ HAND_IN_RE = re.compile(r"^\*\*Hand in\.\*\* (.+?)\s*$")
 OBJECTIVE_RE = re.compile(r"^(\d)\. (.+?) \[([a-z0-9][a-z0-9.\-]*(?:, ?[a-z0-9][a-z0-9.\-]*)*)\]\s*$")
 ASSESSMENT_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,31}$")
 
-# Characters that must never appear in a source file: the set g9_domain::text::is_hidden refuses
-# (crates/g9-domain/src/text.rs), except TAB and LF, which are the whitespace of a Markdown file.
+# Characters that must never appear in a source file: the set cz_domain::text::is_hidden refuses
+# (crates/cz-domain/src/text.rs), except TAB and LF, which are the whitespace of a Markdown file.
 # scripts/tests/test_gates_build_curriculum.py reads text.rs and fails if the two sets drift apart.
 HIDDEN = (
     {c for c in range(0x00, 0x20) if c not in (0x09, 0x0A)}  # C0 controls (Cc)

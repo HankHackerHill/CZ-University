@@ -14,7 +14,7 @@ Rules enumerated from the script (check_schema(), main()):
   metaschema   valid against the Draft 2020-12 metaschema
   empty        at least one *.schema.json under the roots
   usage        every root exists (exit 2)
-  warnings     $id outside https://g9.local/ and open nested objects warn without failing
+  warnings     $id outside https://cz.local/ and open nested objects warn without failing
 
 Every rule is per file except the duplicate-$id and empty-root rules, so negative cases run on a copy
 of two schema directories (COPIED, 3 files, including the target) instead of all 189 files, which keeps
@@ -117,7 +117,7 @@ class Mutations(GateTestCase):
 
     def test_duplicate_id_across_files(self) -> None:
         shutil.copy2(self.target, self.target.with_name("copy-of-register.schema.json"))
-        self.assertRule(self.run_copy(), "duplicate $id https://g9.local/schemas/sources/reference-source-register")
+        self.assertRule(self.run_copy(), "duplicate $id https://cz.local/schemas/sources/reference-source-register")
 
     def test_title_empty(self) -> None:
         self.edit(lambda d: d.update({"title": "  "}))
@@ -157,8 +157,8 @@ class Mutations(GateTestCase):
         self.assertRule(self.run_copy(), "$ref must be a string")
 
     def test_external_ref(self) -> None:
-        self.edit(lambda d: d["properties"]["entries"]["items"].update({"$ref": "https://g9.local/schemas/other#/$defs/entry"}))
-        self.assertRule(self.run_copy(), "external $ref 'https://g9.local/schemas/other#/$defs/entry' is not allowed")
+        self.edit(lambda d: d["properties"]["entries"]["items"].update({"$ref": "https://cz.local/schemas/other#/$defs/entry"}))
+        self.assertRule(self.run_copy(), "external $ref 'https://cz.local/schemas/other#/$defs/entry' is not allowed")
 
     def test_relative_file_ref(self) -> None:
         self.edit(lambda d: d["properties"]["entries"]["items"].update({"$ref": "entry.schema.json"}))
@@ -190,7 +190,7 @@ class Mutations(GateTestCase):
         self.edit(lambda d: d.update({"$id": "https://example.org/schemas/register"}))
         proc = self.run_copy()
         self.assertExit(proc, 0)
-        self.assertIn("WARN  $id is outside the house namespace https://g9.local/", output_of(proc))
+        self.assertIn("WARN  $id is outside the house namespace https://cz.local/", output_of(proc))
 
     def test_open_nested_object_only_warns(self) -> None:
         def fn(d: dict) -> None:

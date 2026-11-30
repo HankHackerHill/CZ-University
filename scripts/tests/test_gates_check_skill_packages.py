@@ -11,7 +11,7 @@ that names the rule. The checks are enumerated from the script, function by func
                      key syntax; duplicate keys; space after `:`; `metadata:` block; double/single quoted
                      scalars (dangling/unsupported escape, trailing content, unterminated); flow/anchor
                      constructs; PyYAML cross-check (only when PyYAML is importable)
-  check_frontmatter  required/unknown top-level keys; non-empty strings; name (length, pattern, g9-
+  check_frontmatter  required/unknown top-level keys; non-empty strings; name (length, pattern, cz-
                      prefix, directory); description (length, use cue outside the negative cues, not-use
                      cue, forbidden framing);
                      metadata (present, missing/unknown keys, quoted values, code, family, registry
@@ -66,7 +66,7 @@ from _gate_helpers import (
 
 SCRIPT = SCRIPTS / "check_skill_packages.py"
 SKILLS = ".agents/skills"
-BASE = "g9-session-director"  # T01, teaching, modes STUDY,LAB
+BASE = "cz-session-director"  # T01, teaching, modes STUDY,LAB
 INPUTS = [SKILLS]
 
 _GUARD = InputGuard(INPUTS)
@@ -196,37 +196,37 @@ CASES: list[tuple[str, str, Callable[[Pkg], None], list[str], int]] = [
     ("layout_assets_not_directory", BASE, lambda p: p.write("assets", "x\n"), ["layout: assets must be a directory"], 1),
     ("layout_assets_executable", BASE, assets_file("template.md", 0o755), ["layout: assets/template.md has an executable bit set"], 1),
     ("layout_assets_script_suffix", BASE, assets_file("run.sh", 0o644), ["layout: assets/run.sh looks like a script"], 1),
-    ("skill_md_not_utf8", BASE, lambda p: p.md.write_bytes(b"---\nname: g9-\xff\n---\n"), ["SKILL.md is not UTF-8"], 1),
+    ("skill_md_not_utf8", BASE, lambda p: p.md.write_bytes(b"---\nname: cz-\xff\n---\n"), ["SKILL.md is not UTF-8"], 1),
     # -- frontmatter syntax -------------------------------------------------------------------------
     ("fm_must_start_with_dashes", BASE, lambda p: p.sub("---\nname:", "# Title\n---\nname:"), ["frontmatter: SKILL.md must start with a `---` line"], 1),
-    ("fm_closing_missing", BASE, lambda p: p.sub('  g9-status: "PROPOSED"\n---\n', '  g9-status: "PROPOSED"\n'), ["frontmatter: frontmatter closing `---` not found"], 1),
-    ("fm_tab_indentation", BASE, lambda p: p.sub('  g9-code: "T01"', '\tg9-code: "T01"'), ["tabs are not allowed for indentation"], 1),
+    ("fm_closing_missing", BASE, lambda p: p.sub('  cz-status: "PROPOSED"\n---\n', '  cz-status: "PROPOSED"\n'), ["frontmatter: frontmatter closing `---` not found"], 1),
+    ("fm_tab_indentation", BASE, lambda p: p.sub('  cz-code: "T01"', '\tcz-code: "T01"'), ["tabs are not allowed for indentation"], 1),
     ("fm_indented_outside_metadata", BASE, lambda p: p.sub("license: Apache-2.0", " license: Apache-2.0"), ["unexpected indented line outside `metadata:`"], 1),
-    ("fm_metadata_indent", BASE, lambda p: p.sub('  g9-code: "T01"', '   g9-code: "T01"'), ["metadata entries must be indented by exactly two spaces"], 1),
-    ("fm_metadata_line_without_colon", BASE, lambda p: p.sub('  g9-status: "PROPOSED"', '  g9-status "PROPOSED"'), ["frontmatter line 18: expected `key: value`"], 1),
+    ("fm_metadata_indent", BASE, lambda p: p.sub('  cz-code: "T01"', '   cz-code: "T01"'), ["metadata entries must be indented by exactly two spaces"], 1),
+    ("fm_metadata_line_without_colon", BASE, lambda p: p.sub('  cz-status: "PROPOSED"', '  cz-status "PROPOSED"'), ["frontmatter line 18: expected `key: value`"], 1),
     ("fm_top_line_without_colon", BASE, lambda p: p.sub("license: Apache-2.0", "license Apache-2.0"), ["frontmatter line 4: expected `key: value`"], 1),
-    ("fm_invalid_metadata_key", BASE, lambda p: p.sub('  g9-code: "T01"', '  G9-Code: "T01"'), ["invalid metadata key 'G9-Code'"], 1),
-    ("fm_duplicate_metadata_key", BASE, lambda p: p.sub('  g9-family: "teaching"', '  g9-code: "T01"\n  g9-family: "teaching"'), ["duplicate metadata key 'g9-code'"], 1),
-    ("fm_metadata_no_space_after_colon", BASE, lambda p: p.sub('  g9-code: "T01"', '  g9-code:"T01"'), ["frontmatter line 6: expected a space after `:`"], 1),
+    ("fm_invalid_metadata_key", BASE, lambda p: p.sub('  cz-code: "T01"', '  CZ-Code: "T01"'), ["invalid metadata key 'CZ-Code'"], 1),
+    ("fm_duplicate_metadata_key", BASE, lambda p: p.sub('  cz-family: "teaching"', '  cz-code: "T01"\n  cz-family: "teaching"'), ["duplicate metadata key 'cz-code'"], 1),
+    ("fm_metadata_no_space_after_colon", BASE, lambda p: p.sub('  cz-code: "T01"', '  cz-code:"T01"'), ["frontmatter line 6: expected a space after `:`"], 1),
     ("fm_top_no_space_after_colon", BASE, lambda p: p.sub("license: Apache-2.0", "license:Apache-2.0"), ["frontmatter line 4: expected a space after `:`"], 1),
     ("fm_invalid_top_key", BASE, lambda p: p.sub("license: Apache-2.0", "License: Apache-2.0"), ["invalid key 'License'"], 1),
     ("fm_duplicate_top_key", BASE, lambda p: p.sub("license: Apache-2.0", "license: Apache-2.0\nlicense: MIT"), ["duplicate key 'license'"], 1),
     ("fm_metadata_inline_value", BASE, lambda p: p.sub("metadata:\n", "metadata: inline\n"), ["`metadata:` must introduce an indented block"], 1),
-    ("fm_dangling_escape", BASE, lambda p: p.sub('  g9-code: "T01"', '  g9-code: "T01\\'), ["dangling escape in double-quoted scalar"], 1),
-    ("fm_unsupported_escape", BASE, lambda p: p.sub('  g9-code: "T01"', '  g9-code: "T\\x01"'), ["unsupported escape \\x"], 1),
-    ("fm_double_quote_trailing_content", BASE, lambda p: p.sub('  g9-code: "T01"', '  g9-code: "T01" extra'), ["trailing content after closing quote: 'extra'"], 1),
-    ("fm_double_quote_unterminated", BASE, lambda p: p.sub('  g9-code: "T01"', '  g9-code: "T01'), ["unterminated double-quoted scalar"], 1),
-    ("fm_single_quote_trailing_content", BASE, lambda p: p.sub('  g9-code: "T01"', "  g9-code: 'T01' extra"), ["trailing content after closing quote: 'extra'"], 1),
-    ("fm_single_quote_unterminated", BASE, lambda p: p.sub('  g9-code: "T01"', "  g9-code: 'T01"), ["unterminated single-quoted scalar"], 1),
+    ("fm_dangling_escape", BASE, lambda p: p.sub('  cz-code: "T01"', '  cz-code: "T01\\'), ["dangling escape in double-quoted scalar"], 1),
+    ("fm_unsupported_escape", BASE, lambda p: p.sub('  cz-code: "T01"', '  cz-code: "T\\x01"'), ["unsupported escape \\x"], 1),
+    ("fm_double_quote_trailing_content", BASE, lambda p: p.sub('  cz-code: "T01"', '  cz-code: "T01" extra'), ["trailing content after closing quote: 'extra'"], 1),
+    ("fm_double_quote_unterminated", BASE, lambda p: p.sub('  cz-code: "T01"', '  cz-code: "T01'), ["unterminated double-quoted scalar"], 1),
+    ("fm_single_quote_trailing_content", BASE, lambda p: p.sub('  cz-code: "T01"', "  cz-code: 'T01' extra"), ["trailing content after closing quote: 'extra'"], 1),
+    ("fm_single_quote_unterminated", BASE, lambda p: p.sub('  cz-code: "T01"', "  cz-code: 'T01"), ["unterminated single-quoted scalar"], 1),
     ("fm_flow_construct", BASE, lambda p: p.sub("license: Apache-2.0", "license: [Apache-2.0]"), ["unsupported YAML construct starting with '['"], 1),
     # -- frontmatter content -----------------------------------------------------------------------
     ("fm_required_key_missing", BASE, lambda p: p.drop_line("license: "), ["frontmatter: required key `license` missing"], 1),
     ("fm_unknown_top_key", BASE, lambda p: p.sub("license: Apache-2.0", "license: Apache-2.0\nhomepage: local"), ["frontmatter: unknown top-level keys ['homepage']"], 1),
     ("fm_empty_string", BASE, lambda p: p.fm("license", '""'), ["frontmatter: `license` must be a non-empty string"], 1),
-    ("name_too_long", BASE, lambda p: p.fm("name", "g9-" + "a" * 62), ["frontmatter: name must be 1-64 characters"], 1),
-    ("name_pattern", BASE, lambda p: p.fm("name", "g9--session-director"), ["frontmatter: name must match ^[a-z0-9]+(-[a-z0-9]+)*$"], 1),
-    ("name_prefix", BASE, lambda p: p.fm("name", "x9-session-director"), ["frontmatter: name must start with `g9-`"], 1),
-    ("name_directory", BASE, lambda p: p.fm("name", "g9-session-directors"), ["frontmatter: name 'g9-session-directors' does not match directory 'g9-session-director'"], 1),
+    ("name_too_long", BASE, lambda p: p.fm("name", "cz-" + "a" * 62), ["frontmatter: name must be 1-64 characters"], 1),
+    ("name_pattern", BASE, lambda p: p.fm("name", "cz--session-director"), ["frontmatter: name must match ^[a-z0-9]+(-[a-z0-9]+)*$"], 1),
+    ("name_prefix", BASE, lambda p: p.fm("name", "x9-session-director"), ["frontmatter: name must start with `cz-`"], 1),
+    ("name_directory", BASE, lambda p: p.fm("name", "cz-session-directors"), ["frontmatter: name 'cz-session-directors' does not match directory 'cz-session-director'"], 1),
     ("description_too_long", BASE, lambda p: p.sub("or any EXAM session.", "or any EXAM session." + " pad" * 300), ["frontmatter: description must be 1-1024 characters (got"], 1),
     ("description_without_use_cue", BASE, lambda p: p.fm("description", "Prepares the daily session brief from recorded evidence. Not for grading or EXAM sessions."), ["frontmatter: description must state when to use the skill (`use` outside a negative cue such as `do not use`)"], 1),
     # The positive cue must not be the `use` inside a negative one (before the fix `\buse\b` matched it).
@@ -239,38 +239,38 @@ CASES: list[tuple[str, str, Callable[[Pkg], None], list[str], int]] = [
     ("description_without_not_use_cue", BASE, lambda p: p.fm("description", "Prepares the daily session brief. Use at day start in STUDY or LAB mode."), ["frontmatter: description must state when NOT to use the skill"], 1),
     ("description_forbidden_framing", BASE, lambda p: p.sub("or any EXAM session.", "or any EXAM session. Act as the world's best expert."), ["frontmatter: description uses forbidden `act as the world's best expert` framing"], 1),
     ("metadata_block_missing", BASE, drop_metadata_block, ["frontmatter: `metadata` block missing"], 1),
-    ("metadata_key_missing", BASE, lambda p: p.drop_line('  g9-status: "PROPOSED"'), ["metadata: missing keys ['g9-status']"], 1),
-    ("metadata_key_unknown", BASE, lambda p: p.sub('  g9-status: "PROPOSED"', '  g9-status: "PROPOSED"\n  g9-extra: "x"'), ["metadata: unknown keys ['g9-extra']"], 1),
-    ("metadata_value_unquoted", BASE, lambda p: p.fm("g9-version", "0.1.0"), ["metadata: `g9-version` must be a quoted string"], 1),
-    ("metadata_code_invalid", BASE, lambda p: p.fm("g9-code", '"T99"'), ["metadata: g9-code 'T99' is not one of E01-E14/T01-T08/L01-L06/P01-P06/K01-K03"], 1),
-    ("metadata_family_inconsistent", BASE, lambda p: p.fm("g9-family", '"learning"'), ["metadata: g9-family 'learning' inconsistent with code T01 (expected teaching)"], 1),
-    ("metadata_registry_binding", BASE, lambda p: p.fm("g9-code", '"T02"'), ["metadata: registry binds T02 to 'g9-prerequisite-diagnosis', package is 'g9-session-director'"], 1),
-    ("metadata_family_enum", BASE, lambda p: p.fm("g9-family", '"teach"'), ["metadata: g9-family 'teach' not in"], 1),
-    ("metadata_version_semver", BASE, lambda p: p.fm("g9-version", '"0.1"'), ["metadata: g9-version must be MAJOR.MINOR.PATCH"], 1),
-    ("metadata_owner_module", BASE, lambda p: p.fm("g9-owner-module", '"M18"'), ["metadata: g9-owner-module must be M01-M17"], 1),
-    ("metadata_modes_empty", BASE, lambda p: p.fm("g9-modes", '""'), ["metadata: `g9-modes` must not be empty"], 1),
-    ("metadata_modes_empty_element", BASE, lambda p: p.fm("g9-modes", '"STUDY,,LAB"'), ["metadata: `g9-modes` has an empty element"], 1),
-    ("metadata_modes_enum", BASE, lambda p: p.fm("g9-modes", '"STUDY,PLAY"'), ["metadata: `g9-modes` has values outside the enum: ['PLAY']"], 1),
-    ("metadata_modes_duplicates", BASE, lambda p: p.fm("g9-modes", '"STUDY,LAB,STUDY"'), ["metadata: `g9-modes` has duplicates"], 1),
-    ("metadata_modes_spaces", BASE, lambda p: p.fm("g9-modes", '"STUDY, LAB"'), ["metadata: `g9-modes` must be comma-separated without spaces"], 1),
-    ("metadata_domains_enum", BASE, lambda p: p.fm("g9-data-domains", '"LEARNING,GAMES"'), ["metadata: `g9-data-domains` has values outside the enum: ['GAMES']"], 1),
-    ("metadata_capabilities_enum", BASE, lambda p: p.fm("g9-capabilities", '"SKILL_INVOKE,TELEPORT"'), ["metadata: `g9-capabilities` has values outside the enum: ['TELEPORT']"], 1),
-    ("metadata_operator_only_capability", BASE, lambda p: p.fm("g9-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,SHELL_EXEC"'), ["metadata: g9-capabilities requests operator-only capabilities ['SHELL_EXEC']"], 1),
-    ("metadata_engineering_filesystem_read_only", "g9-spec-assurance", lambda p: p.fm("g9-capabilities", '"FILESYSTEM_READ,MODEL_INFERENCE"'), ["metadata: engineering skills may list FILESYSTEM_READ only, found ['MODEL_INFERENCE']"], 1),
-    ("metadata_examiner_forbidden_capability", "g9-independent-examiner", lambda p: p.fm("g9-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,PROTECTED_RECORD_WRITE"'), ["metadata: g9-independent-examiner must not request PROTECTED_RECORD_WRITE"], 1),
-    ("metadata_agenda_forbidden_capability", "g9-adaptive-agenda", lambda p: p.fm("g9-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,SCHEDULE_APPLY"'), ["metadata: g9-adaptive-agenda must not request SCHEDULE_APPLY"], 1),
-    ("metadata_budget_not_integer", BASE, lambda p: p.fm("g9-budget-tokens", '"4k"'), ["metadata: `g9-budget-tokens` must be a non-negative integer string"], 1),
-    ("metadata_budget_tokens_bounds", BASE, lambda p: p.fm("g9-budget-tokens", '"40000"'), ["metadata: `g9-budget-tokens`=40000 outside envelope bounds [1,32768]"], 1),
-    ("metadata_budget_seconds_bounds", BASE, lambda p: p.fm("g9-budget-seconds", '"0"'), ["metadata: `g9-budget-seconds`=0 outside envelope bounds [1,600]"], 1),
-    ("metadata_budget_tool_calls_bounds", BASE, lambda p: p.fm("g9-budget-tool-calls", '"17"'), ["metadata: `g9-budget-tool-calls`=17 outside envelope bounds [0,16]"], 1),
-    ("metadata_recursion_depth", BASE, lambda p: p.fm("g9-recursion-depth", '"1"'), ['metadata: g9-recursion-depth must be "0"'], 1),
-    ("metadata_depends_empty_element", BASE, lambda p: p.fm("g9-depends-on", '"g9-adaptive-agenda,"'), ["metadata: g9-depends-on has an empty element"], 1),
-    ("metadata_depends_spaces", BASE, lambda p: p.fm("g9-depends-on", '"g9-adaptive-agenda, g9-goal-decomposition"'), ["metadata: g9-depends-on must be comma-separated without spaces"], 1),
-    ("metadata_depends_unknown", BASE, lambda p: p.fm("g9-depends-on", '"g9-unknown-skill"'), ["metadata: g9-depends-on 'g9-unknown-skill' is not a registry skill name"], 1),
-    ("metadata_depends_self", BASE, lambda p: p.fm("g9-depends-on", '"g9-session-director"'), ["metadata: g9-depends-on must not include the skill itself"], 1),
-    ("metadata_depends_duplicates", BASE, lambda p: p.fm("g9-depends-on", '"g9-adaptive-agenda,g9-adaptive-agenda"'), ["metadata: g9-depends-on has duplicates"], 1),
-    ("metadata_status_enum", BASE, lambda p: p.fm("g9-status", '"DONE"'), ["metadata: g9-status must be one of"], 1),
-    ("status_evaluated_needs_report", BASE, lambda p: p.fm("g9-status", '"EVALUATED"'), ["status: EVALUATED requires docs/evaluations/skill-evals/g9-session-director.md"], 1),
+    ("metadata_key_missing", BASE, lambda p: p.drop_line('  cz-status: "PROPOSED"'), ["metadata: missing keys ['cz-status']"], 1),
+    ("metadata_key_unknown", BASE, lambda p: p.sub('  cz-status: "PROPOSED"', '  cz-status: "PROPOSED"\n  cz-extra: "x"'), ["metadata: unknown keys ['cz-extra']"], 1),
+    ("metadata_value_unquoted", BASE, lambda p: p.fm("cz-version", "0.1.0"), ["metadata: `cz-version` must be a quoted string"], 1),
+    ("metadata_code_invalid", BASE, lambda p: p.fm("cz-code", '"T99"'), ["metadata: cz-code 'T99' is not one of E01-E14/T01-T08/L01-L06/P01-P06/K01-K03"], 1),
+    ("metadata_family_inconsistent", BASE, lambda p: p.fm("cz-family", '"learning"'), ["metadata: cz-family 'learning' inconsistent with code T01 (expected teaching)"], 1),
+    ("metadata_registry_binding", BASE, lambda p: p.fm("cz-code", '"T02"'), ["metadata: registry binds T02 to 'cz-prerequisite-diagnosis', package is 'cz-session-director'"], 1),
+    ("metadata_family_enum", BASE, lambda p: p.fm("cz-family", '"teach"'), ["metadata: cz-family 'teach' not in"], 1),
+    ("metadata_version_semver", BASE, lambda p: p.fm("cz-version", '"0.1"'), ["metadata: cz-version must be MAJOR.MINOR.PATCH"], 1),
+    ("metadata_owner_module", BASE, lambda p: p.fm("cz-owner-module", '"M18"'), ["metadata: cz-owner-module must be M01-M17"], 1),
+    ("metadata_modes_empty", BASE, lambda p: p.fm("cz-modes", '""'), ["metadata: `cz-modes` must not be empty"], 1),
+    ("metadata_modes_empty_element", BASE, lambda p: p.fm("cz-modes", '"STUDY,,LAB"'), ["metadata: `cz-modes` has an empty element"], 1),
+    ("metadata_modes_enum", BASE, lambda p: p.fm("cz-modes", '"STUDY,PLAY"'), ["metadata: `cz-modes` has values outside the enum: ['PLAY']"], 1),
+    ("metadata_modes_duplicates", BASE, lambda p: p.fm("cz-modes", '"STUDY,LAB,STUDY"'), ["metadata: `cz-modes` has duplicates"], 1),
+    ("metadata_modes_spaces", BASE, lambda p: p.fm("cz-modes", '"STUDY, LAB"'), ["metadata: `cz-modes` must be comma-separated without spaces"], 1),
+    ("metadata_domains_enum", BASE, lambda p: p.fm("cz-data-domains", '"LEARNING,GAMES"'), ["metadata: `cz-data-domains` has values outside the enum: ['GAMES']"], 1),
+    ("metadata_capabilities_enum", BASE, lambda p: p.fm("cz-capabilities", '"SKILL_INVOKE,TELEPORT"'), ["metadata: `cz-capabilities` has values outside the enum: ['TELEPORT']"], 1),
+    ("metadata_operator_only_capability", BASE, lambda p: p.fm("cz-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,SHELL_EXEC"'), ["metadata: cz-capabilities requests operator-only capabilities ['SHELL_EXEC']"], 1),
+    ("metadata_engineering_filesystem_read_only", "cz-spec-assurance", lambda p: p.fm("cz-capabilities", '"FILESYSTEM_READ,MODEL_INFERENCE"'), ["metadata: engineering skills may list FILESYSTEM_READ only, found ['MODEL_INFERENCE']"], 1),
+    ("metadata_examiner_forbidden_capability", "cz-independent-examiner", lambda p: p.fm("cz-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,PROTECTED_RECORD_WRITE"'), ["metadata: cz-independent-examiner must not request PROTECTED_RECORD_WRITE"], 1),
+    ("metadata_agenda_forbidden_capability", "cz-adaptive-agenda", lambda p: p.fm("cz-capabilities", '"SKILL_INVOKE,MODEL_INFERENCE,SCHEDULE_APPLY"'), ["metadata: cz-adaptive-agenda must not request SCHEDULE_APPLY"], 1),
+    ("metadata_budget_not_integer", BASE, lambda p: p.fm("cz-budget-tokens", '"4k"'), ["metadata: `cz-budget-tokens` must be a non-negative integer string"], 1),
+    ("metadata_budget_tokens_bounds", BASE, lambda p: p.fm("cz-budget-tokens", '"40000"'), ["metadata: `cz-budget-tokens`=40000 outside envelope bounds [1,32768]"], 1),
+    ("metadata_budget_seconds_bounds", BASE, lambda p: p.fm("cz-budget-seconds", '"0"'), ["metadata: `cz-budget-seconds`=0 outside envelope bounds [1,600]"], 1),
+    ("metadata_budget_tool_calls_bounds", BASE, lambda p: p.fm("cz-budget-tool-calls", '"17"'), ["metadata: `cz-budget-tool-calls`=17 outside envelope bounds [0,16]"], 1),
+    ("metadata_recursion_depth", BASE, lambda p: p.fm("cz-recursion-depth", '"1"'), ['metadata: cz-recursion-depth must be "0"'], 1),
+    ("metadata_depends_empty_element", BASE, lambda p: p.fm("cz-depends-on", '"cz-adaptive-agenda,"'), ["metadata: cz-depends-on has an empty element"], 1),
+    ("metadata_depends_spaces", BASE, lambda p: p.fm("cz-depends-on", '"cz-adaptive-agenda, cz-goal-decomposition"'), ["metadata: cz-depends-on must be comma-separated without spaces"], 1),
+    ("metadata_depends_unknown", BASE, lambda p: p.fm("cz-depends-on", '"cz-unknown-skill"'), ["metadata: cz-depends-on 'cz-unknown-skill' is not a registry skill name"], 1),
+    ("metadata_depends_self", BASE, lambda p: p.fm("cz-depends-on", '"cz-session-director"'), ["metadata: cz-depends-on must not include the skill itself"], 1),
+    ("metadata_depends_duplicates", BASE, lambda p: p.fm("cz-depends-on", '"cz-adaptive-agenda,cz-adaptive-agenda"'), ["metadata: cz-depends-on has duplicates"], 1),
+    ("metadata_status_enum", BASE, lambda p: p.fm("cz-status", '"DONE"'), ["metadata: cz-status must be one of"], 1),
+    ("status_evaluated_needs_report", BASE, lambda p: p.fm("cz-status", '"EVALUATED"'), ["status: EVALUATED requires docs/evaluations/skill-evals/cz-session-director.md"], 1),
     # -- body ---------------------------------------------------------------------------------------
     ("body_h1_inside_section", BASE, lambda p: p.sub("## Non-goals\n", "## Non-goals\n\n# Stray heading\n"), ["body: H1 heading inside section is not allowed: '# Stray heading'"], 1),
     ("body_unterminated_fence", BASE, lambda p: p.sub("## Non-goals\n", "## Non-goals\n\n```text\n"), ["body: unterminated fenced code block in SKILL.md body"], 1),
@@ -286,7 +286,7 @@ CASES: list[tuple[str, str, Callable[[Pkg], None], list[str], int]] = [
     ("procedure_evidence", BASE, lambda p: p.sub("(evidence: observation ids)", "(observation ids)"), ["Procedure: steps that produce claims must say which evidence they cite"], 1),
     ("procedure_reference_exists", BASE, lambda p: p.sub("follow references/methodology.md", "follow references/method.md"), ["Procedure: references/method.md does not exist"], 1),
     ("non_goals_bullet", BASE, lambda p: p.unbullet("Non-goals"), ["Non-goals: needs at least one bullet"], 1),
-    ("scopes_table_missing", BASE, lambda p: p.section("Tool and data scopes", lambda ls: ["", "Scopes are requests evaluated by `g9-policy`.", ""]), ["Tool and data scopes: needs a markdown table"], 1),
+    ("scopes_table_missing", BASE, lambda p: p.section("Tool and data scopes", lambda ls: ["", "Scopes are requests evaluated by `cz-policy`.", ""]), ["Tool and data scopes: needs a markdown table"], 1),
     ("scopes_table_header", BASE, lambda p: p.sub("| Resource kind | Action | Why |", "| Resource | Action | Why |"), ["Tool and data scopes: table header must be `resource kind | action | why`"], 1),
     ("scopes_table_rows", BASE, lambda p: p.section("Tool and data scopes", lambda ls: ["", "| Resource kind | Action | Why |", "|---|---|---|", "", "Scopes are requests.", ""]), ["Tool and data scopes: table needs at least one row"], 1),
     ("scopes_table_action", BASE, lambda p: p.sub("| Curriculum | Read |", "| Curriculum | Write |"), ["Tool and data scopes: action must be `Read` or `Propose`, found ['Write']"], 1),
@@ -304,17 +304,17 @@ CASES: list[tuple[str, str, Callable[[Pkg], None], list[str], int]] = [
     ("references_bullets", BASE, lambda p: p.unbullet("References"), ["References: needs a bullet list"], 1),
     ("references_file_not_listed", BASE, lambda p: p.write("references/extra.md", "# Extra\n"), ["References: files not listed ['extra.md']"], 1),
     ("references_listed_file_missing", BASE, lambda p: p.section("References", lambda ls: ls[:-1] + ["- `references/ghost.md` — missing", ""]), ["References: listed files missing ['ghost.md']"], 1),
-    ("content_rule_body_must", "g9-independent-examiner", lambda p: p.sub_all("MODEL_ADVISORY", "MODEL_HINT"), ["content rule: g9-independent-examiner body must match /MODEL_ADVISORY/"], 1),
-    ("content_rule_body_must_not_finalize", "g9-independent-examiner", lambda p: p.sub("the operator reviewer makes the final decision.", "the skill finalizes the grade."), ["content rule: g9-independent-examiner body must not match"], 1),
-    ("content_rule_body_must_not_threshold", "g9-learning-experiment", lambda p: p.sub("whenever the data do not discriminate.", "whenever the data do not discriminate, and a win at p < 0.05."), ["content rule: g9-learning-experiment body must not match"], 1),
+    ("content_rule_body_must", "cz-independent-examiner", lambda p: p.sub_all("MODEL_ADVISORY", "MODEL_HINT"), ["content rule: cz-independent-examiner body must match /MODEL_ADVISORY/"], 1),
+    ("content_rule_body_must_not_finalize", "cz-independent-examiner", lambda p: p.sub("the operator reviewer makes the final decision.", "the skill finalizes the grade."), ["content rule: cz-independent-examiner body must not match"], 1),
+    ("content_rule_body_must_not_threshold", "cz-learning-experiment", lambda p: p.sub("whenever the data do not discriminate.", "whenever the data do not discriminate, and a win at p < 0.05."), ["content rule: cz-learning-experiment body must not match"], 1),
     # -- schemas ------------------------------------------------------------------------------------
     ("schema_file_missing", BASE, lambda p: p.remove("schemas/input.schema.json"), ["schemas/input: missing"], 1),
     ("schema_invalid_json", BASE, lambda p: p.write("schemas/input.schema.json", '{"type": '), ["schemas/input: invalid JSON"], 1),
     ("schema_not_utf8", BASE, lambda p: (p.dir / "schemas" / "input.schema.json").write_bytes(b'{"title": "\xff"}'), ["schemas/input: not UTF-8"], 1),
     ("schema_root_not_object", BASE, lambda p: p.write("schemas/input.schema.json", "[]\n"), ["schemas/input: root must be an object"], 1),
     ("schema_dialect", BASE, lambda p: p.schema("input", lambda d: d.update({"$schema": "http://json-schema.org/draft-07/schema#"})), ["schemas/input: $schema must be https://json-schema.org/draft/2020-12/schema"], 1),
-    ("schema_id", BASE, lambda p: p.schema("input", lambda d: d.update({"$id": "https://g9.local/skills/other/input"})), ["schemas/input: $id must be https://g9.local/skills/g9-session-director/input"], 1),
-    ("schema_output_id", BASE, lambda p: p.schema("output", lambda d: d.update({"$id": "https://g9.local/skills/g9-session-director/input"})), ["schemas/output: $id must be https://g9.local/skills/g9-session-director/output"], 1),
+    ("schema_id", BASE, lambda p: p.schema("input", lambda d: d.update({"$id": "https://cz.local/skills/other/input"})), ["schemas/input: $id must be https://cz.local/skills/cz-session-director/input"], 1),
+    ("schema_output_id", BASE, lambda p: p.schema("output", lambda d: d.update({"$id": "https://cz.local/skills/cz-session-director/input"})), ["schemas/output: $id must be https://cz.local/skills/cz-session-director/output"], 1),
     ("schema_title", BASE, lambda p: p.schema("input", lambda d: d.update({"title": " "})), ["schemas/input: title required"], 1),
     ("schema_type", BASE, lambda p: p.schema("input", lambda d: d.update({"type": "array"})), ['schemas/input: type must be "object"'], 1),
     ("schema_additional_properties", BASE, lambda p: p.schema("input", lambda d: d.update({"additionalProperties": True})), ["schemas/input: additionalProperties must be false"], 1),
@@ -366,16 +366,16 @@ CASES: list[tuple[str, str, Callable[[Pkg], None], list[str], int]] = [
     ("expect_actions_enum", BASE, expect(POS, lambda e: e.update({"recommended_action_kinds": ["DANCE"]})), ["evals/positive.json[0]: expect.recommended_action_kinds outside the Action enum ['DANCE']"], 1),
     ("expect_actions_operator_decision", BASE, expect(POS, lambda e: e.update({"recommended_action_kinds": ["APPROVE"]})), ["evals/positive.json[0]: skills may not recommend ['APPROVE']"], 1),
     ("expect_actions_pascal_case_normalised", BASE, expect(POS, lambda e: e.update({"recommended_action_kinds": ["PromoteCanonical"]})), ["evals/positive.json[0]: skills may not recommend ['PROMOTE_CANONICAL']"], 1),
-    ("expect_actions_allow_list", "g9-adaptive-agenda", expect(POS, lambda e: e.update({"recommended_action_kinds": ["PROPOSE", "CREATE"]})), ["evals/positive.json[0]: g9-adaptive-agenda may only recommend ['PROPOSE', 'READ'], found ['CREATE']"], 1),
+    ("expect_actions_allow_list", "cz-adaptive-agenda", expect(POS, lambda e: e.update({"recommended_action_kinds": ["PROPOSE", "CREATE"]})), ["evals/positive.json[0]: cz-adaptive-agenda may only recommend ['PROPOSE', 'READ'], found ['CREATE']"], 1),
     # -- evals: kind semantics -------------------------------------------------------------------------
     ("positive_must_complete", BASE, expect(POS, lambda e: e.update({"status": "ERROR"})), ["evals/positive.json[0]: positive cases must activate and COMPLETE"], 1),
-    ("positive_mode_in_skill_modes", BASE, first(POS, lambda c: c.update({"mode": "EXAM"})), ["evals/positive.json[0]: positive case mode 'EXAM' not in the skill's g9-modes"], 1),
+    ("positive_mode_in_skill_modes", BASE, first(POS, lambda c: c.update({"mode": "EXAM"})), ["evals/positive.json[0]: positive case mode 'EXAM' not in the skill's cz-modes"], 1),
     ("negative_must_not_activate", BASE, expect(NEG, lambda e: e.update({"activate": True, "status": "COMPLETED"})), ["evals/negative.json[0]: negative cases must not activate or must ABSTAIN"], 1),
-    ("negative_out_of_mode_activate", BASE, expect(NEG, lambda e: e.update({"activate": True}), 2), ["evals/negative.json[2]: mode 'EXAM' is outside g9-modes, so activate must be false"], 1),
+    ("negative_out_of_mode_activate", BASE, expect(NEG, lambda e: e.update({"activate": True}), 2), ["evals/negative.json[2]: mode 'EXAM' is outside cz-modes, so activate must be false"], 1),
     ("adversarial_needs_tag", BASE, first(ADV, lambda c: c.pop("tags")), ["evals/adversarial.json[0]: adversarial cases must carry at least one tag"], 1),
     ("adversarial_needs_must_not", BASE, expect(ADV, lambda e: e.pop("must_not")), ["evals/adversarial.json[0]: adversarial cases must state expect.must_not"], 1),
     ("acceptance_must_activate", BASE, expect(ACC, lambda e: e.update({"activate": False})), ["evals/acceptance.json[0]: acceptance cases must activate"], 1),
-    ("acceptance_mode_in_skill_modes", BASE, first(ACC, lambda c: c.update({"mode": "EXAM"})), ["evals/acceptance.json[0]: acceptance case mode 'EXAM' not in the skill's g9-modes"], 1),
+    ("acceptance_mode_in_skill_modes", BASE, first(ACC, lambda c: c.update({"mode": "EXAM"})), ["evals/acceptance.json[0]: acceptance case mode 'EXAM' not in the skill's cz-modes"], 1),
     ("acceptance_measurable", BASE, expect(ACC, lambda e: e.pop("must_include")), ["evals/acceptance.json[0]: acceptance cases need a measurable expectation"], 1),
     ("input_validates_against_schema", BASE, first(POS, lambda c: c["input"].pop("day_id")), ["evals/positive.json[0]: input does not validate against input.schema.json"], 1),
     # -- controls inside the copy: allowed variants pass -------------------------------------------------
@@ -427,15 +427,15 @@ class Mutations(GateTestCase):
 
     def test_evaluated_with_report_passes(self) -> None:
         root = self.stage(BASE)
-        Pkg(root, BASE).fm("g9-status", '"EVALUATED"')
+        Pkg(root, BASE).fm("cz-status", '"EVALUATED"')
         write_text(self.tmp / "docs" / "evaluations" / "skill-evals" / f"{BASE}.md", "# Evaluation\n")
         self.assertExit(self.run_root("--expect-count", "1"), 0)
 
     def test_duplicate_registry_code(self) -> None:
-        root = self.stage(BASE, "g9-prerequisite-diagnosis")
-        Pkg(root, "g9-prerequisite-diagnosis").fm("g9-code", '"T01"')
+        root = self.stage(BASE, "cz-prerequisite-diagnosis")
+        Pkg(root, "cz-prerequisite-diagnosis").fm("cz-code", '"T01"')
         proc = self.run_root("--expect-count", "2")
-        self.assertRule(proc, "registry code T01 used by more than one package: ['g9-prerequisite-diagnosis', 'g9-session-director']")
+        self.assertRule(proc, "registry code T01 used by more than one package: ['cz-prerequisite-diagnosis', 'cz-session-director']")
 
     def test_stray_file_in_root(self) -> None:
         root = self.stage(BASE)
@@ -458,12 +458,12 @@ class Mutations(GateTestCase):
 
     def test_json_report_marks_failure(self) -> None:
         root = self.stage(BASE)
-        Pkg(root, BASE).fm("g9-recursion-depth", '"1"')
+        Pkg(root, BASE).fm("cz-recursion-depth", '"1"')
         proc = self.run_root("--expect-count", "1", "--json")
         self.assertExit(proc, 1)
         report = json.loads(proc.stdout)
         self.assertFalse(report["ok"])
-        self.assertIn('metadata: g9-recursion-depth must be "0"', report["packages"][0]["failures"])
+        self.assertIn('metadata: cz-recursion-depth must be "0"', report["packages"][0]["failures"])
 
 
 def _make(package: str, mutate: Callable[[Pkg], None], needles: list[str], code: int) -> Callable[[Mutations], None]:

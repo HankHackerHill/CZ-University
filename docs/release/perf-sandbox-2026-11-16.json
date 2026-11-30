@@ -1,6 +1,6 @@
 {
   "harness": "perf_ipc",
-  "label": "SANDBOX NUMBERS: measured where the harness ran, not on the G9 host; not a verdict on docs/ui/performance-budgets.md",
+  "label": "SANDBOX NUMBERS: measured where the harness ran, not on the CZ-University host; not a verdict on docs/ui/performance-budgets.md",
   "build": "release",
   "host": {
     "os": "linux",
@@ -92,7 +92,7 @@
     ]
   },
   "method": {
-    "clock": "std::time::Instant around g9_app::dispatch (metadata and payload built before the clock starts)",
+    "clock": "std::time::Instant around cz_app::dispatch (metadata and payload built before the clock starts)",
     "warmup_per_op": 10,
     "samples_per_op": 200,
     "percentile": "nearest rank",

@@ -132,15 +132,15 @@ export function Shell() {
       {client.transportKind === 'mock' ? (
         <div className="mock-banner" role="status" data-testid="mock-banner">
           <strong>Synthetic data.</strong> This window is running the built-in mock backend (the Tauri runtime is not present).
-          Nothing shown here is read from, or saved to, the G9 database.
+          Nothing shown here is read from, or saved to, the CZ-University database.
         </div>
       ) : null}
 
       <div className="shell-side">
         <p className="brand">
-          <span className="visually-hidden">G9 Mentor</span>
+          <span className="visually-hidden">CZ-University Mentor</span>
           <span className="brand-unit" aria-hidden="true">
-            G9
+            CZ-University
           </span>
           <span className="brand-role" aria-hidden="true">
             Mentor

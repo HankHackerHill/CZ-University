@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { BackupView, ExportFormat, IntegrityResult } from '../../ipc/operations';
-import { DATA_DOMAINS, type DataDomain, type G9Error } from '../../ipc/types';
+import { DATA_DOMAINS, type DataDomain, type CZError } from '../../ipc/types';
 import { domainLabel } from '../../lib/copy';
 import { formatDateTime, sentenceCase, shortHash } from '../../lib/format';
 import { BACKUP_MACHINE, can } from '../../lib/state-machines';
@@ -77,7 +77,7 @@ export function SettingsRecovery() {
   const backups = [...fresh, ...(stored.data?.backups ?? []).filter((b) => !fresh.some((x) => x.backup_id === b.backup_id))].sort(
     (a, b) => b.created_at - a.created_at || (a.backup_id < b.backup_id ? 1 : -1),
   );
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [busy, setBusy] = useState(false);
   const [backupWarnings, setBackupWarnings] = useState<readonly string[]>([]);
   // The backup as the last step returned it, for the receipt.
@@ -98,7 +98,7 @@ export function SettingsRecovery() {
     setBusy(true);
     const r = await client.invoke('backup.create', { label: 'manual' });
     setBackupWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
       setPosted(null);
     } else {
@@ -115,7 +115,7 @@ export function SettingsRecovery() {
     setBusy(true);
     const r = await client.invoke(op, { backup_id: b.backup_id }, { expectedRevision: b.revision });
     setBackupWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
       setPosted(null);
     } else {
@@ -128,7 +128,7 @@ export function SettingsRecovery() {
     stored.reload();
   };
 
-  const exported = exportFlow.result !== null && !isG9Error(exportFlow.result) ? exportFlow.result.result : null;
+  const exported = exportFlow.result !== null && !isCZError(exportFlow.result) ? exportFlow.result.result : null;
   // Only a finished export is posted as a receipt; any other state is said by its stamp.
   const exportWritten = exported?.state === 'READY';
   // The areas are sent in the backend's own order, whatever order they were ticked in.
@@ -300,7 +300,7 @@ export function SettingsRecovery() {
               <div>
                 <h3>Restoring a backup</h3>
                 <p className="panel-note" data-testid="restore-guidance">
-                  Restoring a kept backup over the live database is not available in this window; it is not built yet. To restore, close G9 Mentor and run <code>g9 restore</code>{' '}
+                  Restoring a kept backup over the live database is not available in this window; it is not built yet. To restore, close CZ-University Mentor and run <code>cz restore</code>{' '}
                   from the command line. Without <code>--confirm-replace-live-database</code> it only prints the plan. With it, the verified snapshot replaces the database, and the
                   old one is kept in <code>quarantine/</code>, never deleted. The steps are in <code>docs/runbooks/backup-restore.md</code>.
                 </p>
@@ -548,7 +548,7 @@ export function SettingsRecovery() {
               </div>
               <p className="field-hint">
                 High contrast keeps the theme’s type and shapes and replaces its colours with pure ink on pure paper. Your choices are kept in this window’s local storage (
-                <code>g9.skin</code>, <code>g9.theme</code>, <code>g9.contrast</code>).
+                <code>cz.skin</code>, <code>cz.theme</code>, <code>cz.contrast</code>).
               </p>
               <ThemeGallery value={skin} onChange={setSkin} scheme={previewScheme(scheme)} />
             </div>
@@ -608,7 +608,7 @@ export function SettingsRecovery() {
             <MarginNote title="Keep a copy elsewhere">
               <p>
                 A backup is stored on the same disk as the database, so one failed disk takes both. Copy each kept backup to a USB drive or a NAS from the command line:{' '}
-                <code>g9 copy-backup --backup-id &lt;id&gt; --to &lt;folder&gt;</code>.
+                <code>cz copy-backup --backup-id &lt;id&gt; --to &lt;folder&gt;</code>.
               </p>
             </MarginNote>
             <MarginNote title="What an approval is for">

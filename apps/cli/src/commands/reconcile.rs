@@ -1,12 +1,12 @@
-//! `g9 reconcile`: compare a candidate curriculum manifest with the operator's
-//! original plan (`g9_curriculum::reconcile`), print the diff with its checksums
+//! `cz reconcile`: compare a candidate curriculum manifest with the operator's
+//! original plan (`cz_curriculum::reconcile`), print the diff with its checksums
 //! and, only when the operator names who reviewed it and when, write the
 //! `RECONCILED_CANDIDATE` manifest together with the two request payloads that
 //! `curriculum.import` and `curriculum.promote` take.
 //!
 //! * It reads two manifest files and opens no data directory. Without
 //!   `--write-candidate` it writes nothing.
-//! * Both manifests must pass `g9_curriculum::validate`; one that does not is
+//! * Both manifests must pass `cz_curriculum::validate`; one that does not is
 //!   refused with its content-free validation errors.
 //! * `--write-candidate` needs `--candidate-version`, `--approved-by` and
 //!   `--approved-at`. None has a default: the block it writes says that this
@@ -24,11 +24,11 @@
 
 use crate::cli::ReconcileArgs;
 use crate::output::{next_command, CliError, NEXT_COMMAND_NOTE};
-use g9_curriculum::{
+use cz_curriculum::{
     manifest_checksum, parse_manifest, reconcile, validate, DayDiffStatus, Manifest,
     Reconciliation, ReconciliationBinding, ReconciliationReport,
 };
-use g9_domain::{ActorId, CurriculumVersionId, G9Error, ManifestProvenance, UtcMillis};
+use cz_domain::{ActorId, CZError, CurriculumVersionId, ManifestProvenance, UtcMillis};
 use serde_json::{json, Value};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
@@ -63,7 +63,7 @@ fn require_valid(manifest: &Manifest, which: &str) -> Result<(), CliError> {
         return Ok(());
     }
     Err(CliError::Backend(
-        G9Error::invalid_input(
+        CZError::invalid_input(
             "curriculum.invariant_violated",
             "a manifest violates the curriculum invariants or the manifest contract; the diff is not computed",
         )
@@ -189,7 +189,7 @@ fn create_new(path: &Path, text: &str) -> Result<(), CliError> {
         .open(path)
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists {
-                CliError::Backend(G9Error::conflict(
+                CliError::Backend(CZError::conflict(
                     "reconcile.target_exists",
                     "a file to write already exists; it is never overwritten: choose a new name",
                 ))
@@ -208,7 +208,7 @@ fn pretty(value: &Value) -> Result<String, CliError> {
             text.push('\n');
             text
         })
-        .map_err(|_| CliError::Backend(G9Error::internal_redacted("cli.reconcile_serialize")))
+        .map_err(|_| CliError::Backend(CZError::internal_redacted("cli.reconcile_serialize")))
 }
 
 fn command(argv: Vec<String>) -> Value {
@@ -252,7 +252,7 @@ fn write_candidate(
         ));
     }
     if !report.curriculum_id_matches {
-        return Err(CliError::Backend(G9Error::precondition_failed(
+        return Err(CliError::Backend(CZError::precondition_failed(
             "curriculum.promotion_blocked",
             "the candidate describes a different curriculum than the original; no reconciliation block can allow that",
         )));
@@ -272,7 +272,7 @@ fn write_candidate(
     let targets = Targets::of(target);
     for path in targets.all() {
         if fs::symlink_metadata(path).is_ok() {
-            return Err(CliError::Backend(G9Error::conflict(
+            return Err(CliError::Backend(CZError::conflict(
                 "reconcile.target_exists",
                 "a file to write already exists; it is never overwritten: choose a new name",
             )));
@@ -280,9 +280,9 @@ fn write_candidate(
     }
 
     let written_value = serde_json::to_value(&written)
-        .map_err(|_| CliError::Backend(G9Error::internal_redacted("cli.reconcile_serialize")))?;
+        .map_err(|_| CliError::Backend(CZError::internal_redacted("cli.reconcile_serialize")))?;
     let original_value = serde_json::to_value(original)
-        .map_err(|_| CliError::Backend(G9Error::internal_redacted("cli.reconcile_serialize")))?;
+        .map_err(|_| CliError::Backend(CZError::internal_redacted("cli.reconcile_serialize")))?;
     let import_payload = json!({
         "manifest": written_value,
         "provenance": "RECONCILED_CANDIDATE",
@@ -306,13 +306,13 @@ fn write_candidate(
         // Read it back as the importer will and run the gate again.
         let back = read_manifest(&targets.manifest, "written candidate")?;
         require_valid(&back, "written candidate")?;
-        let again = reconcile(original, &back).map_err(|e| CliError::Backend(G9Error::from(e)))?;
+        let again = reconcile(original, &back).map_err(|e| CliError::Backend(CZError::from(e)))?;
         if again.binding != ReconciliationBinding::Matched
             || !again.promotion_allowed
             || again.diff_checksum != report.diff_checksum
             || again.candidate_content_checksum != report.candidate_content_checksum
         {
-            return Err(CliError::Backend(G9Error::internal_redacted(
+            return Err(CliError::Backend(CZError::internal_redacted(
                 "cli.reconcile_write_unverified",
             )));
         }
@@ -325,7 +325,7 @@ fn write_candidate(
         return Err(error);
     }
 
-    let mut base = vec!["g9".to_string()];
+    let mut base = vec!["cz".to_string()];
     if let Some(dir) = data_dir {
         base.push("--data-dir".to_string());
         base.push(path_text(dir));
@@ -337,7 +337,7 @@ fn write_candidate(
         argv.push(path_text(path));
         argv
     };
-    let checksum = manifest_checksum(&written).map_err(|e| CliError::Backend(G9Error::from(e)))?;
+    let checksum = manifest_checksum(&written).map_err(|e| CliError::Backend(CZError::from(e)))?;
     Ok(json!({
         "manifest": path_text(&targets.manifest),
         "import_payload": path_text(&targets.import),
@@ -359,7 +359,7 @@ fn write_candidate(
             "promote": command(with(&["call", "curriculum.promote"], &targets.promote)),
             "steps": [
                 "run the import command: it answers APPROVAL_REQUIRED with an approval id",
-                "review the request with `g9 approvals --state PENDING`, then `g9 approve <approval id>`",
+                "review the request with `cz approvals --state PENDING`, then `cz approve <approval id>`",
                 "run the same import command again with --approval <approval id>",
                 "do the same three steps for the promote command",
             ],
@@ -375,7 +375,7 @@ pub fn run(args: &ReconcileArgs, data_dir: Option<&Path>) -> Result<Value, CliEr
     require_valid(&original, "original")?;
     require_valid(&candidate, "candidate")?;
     let report =
-        reconcile(&original, &candidate).map_err(|e| CliError::Backend(G9Error::from(e)))?;
+        reconcile(&original, &candidate).map_err(|e| CliError::Backend(CZError::from(e)))?;
     let mut out = summarize(args, &original, &candidate, &report);
     if args.write_candidate.is_some() {
         out["written"] = write_candidate(args, data_dir, &original, &candidate, &report)?;
@@ -389,8 +389,8 @@ mod tests {
     use crate::cli::{Cli, Command};
     use clap::Parser;
 
-    const SEED: &str = include_str!("../../../../data/curriculum/g9-ct9-480.seed.v0.json");
-    const DRAFT: &str = include_str!("../../../../data/curriculum/g9-ct9-480.draft.v1.json");
+    const SEED: &str = include_str!("../../../../data/curriculum/cz-ct9-480.seed.v0.json");
+    const DRAFT: &str = include_str!("../../../../data/curriculum/cz-ct9-480.draft.v1.json");
 
     struct Dir {
         _dir: tempfile::TempDir,
@@ -421,7 +421,7 @@ mod tests {
     }
 
     fn args(extra: &[&str]) -> ReconcileArgs {
-        let mut argv = vec!["g9", "reconcile"];
+        let mut argv = vec!["cz", "reconcile"];
         argv.extend_from_slice(extra);
         match Cli::try_parse_from(argv).unwrap().command {
             Command::Reconcile(a) => a,
@@ -510,7 +510,7 @@ mod tests {
         let written = &out["written"];
         assert_eq!(written["binding"], "MATCHED");
         assert_eq!(written["promotion_allowed"], true);
-        assert_eq!(written["curriculum_version_id"], "g9-ct9-480:1.0.0-rc1");
+        assert_eq!(written["curriculum_version_id"], "cz-ct9-480:1.0.0-rc1");
         assert_eq!(written["reviewed_by"], "local-operator");
         assert_eq!(written["reviewed_at"], "2025-11-13T02:13:20.000Z");
 
@@ -542,7 +542,7 @@ mod tests {
         let promote: Value =
             serde_json::from_str(&fs::read_to_string(d.root.join("rc1.promote.json")).unwrap())
                 .unwrap();
-        assert_eq!(promote["curriculum_version_id"], "g9-ct9-480:1.0.0-rc1");
+        assert_eq!(promote["curriculum_version_id"], "cz-ct9-480:1.0.0-rc1");
         assert_eq!(promote["candidate_manifest"], import["manifest"]);
         assert_eq!(promote["original_manifest"]["version"], "0.1.0-seed");
 
@@ -613,7 +613,7 @@ mod tests {
         // clap refuses a write without the three flags, and the three without a write.
         let d = Dir::new();
         let base = [
-            "g9",
+            "cz",
             "reconcile",
             "--original",
             &d.p("seed.json"),
@@ -709,7 +709,7 @@ mod tests {
     fn a_different_curriculum_cannot_be_written_as_a_candidate() {
         let d = Dir::new();
         let mut other: Value = serde_json::from_str(DRAFT).unwrap();
-        other["curriculum_id"] = json!("g9-other");
+        other["curriculum_id"] = json!("cz-other");
         fs::write(d.root.join("other.json"), other.to_string()).unwrap();
         let mut flags = write_flags(&d, "rc1.json");
         let at = flags.iter().position(|f| f == "--candidate").unwrap();

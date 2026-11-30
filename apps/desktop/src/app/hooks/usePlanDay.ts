@@ -4,16 +4,16 @@
  * and sessions again.
  */
 import { useCallback, useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { DayPlanned } from '../../ipc/operations';
-import type { G9Error } from '../../ipc/types';
+import type { CZError } from '../../ipc/types';
 import { useIpc } from '../ipc-context';
 
 export interface PlanDay {
   /** Plan the blocks of the day on `date` (`YYYY-MM-DD`). */
   plan: (date: string) => Promise<void>;
   busy: boolean;
-  error: G9Error | null;
+  error: CZError | null;
   result: DayPlanned | null;
   warnings: readonly string[];
 }
@@ -21,7 +21,7 @@ export interface PlanDay {
 export function usePlanDay(onPlanned: () => void): PlanDay {
   const client = useIpc();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [result, setResult] = useState<DayPlanned | null>(null);
   const [warnings, setWarnings] = useState<readonly string[]>([]);
 
@@ -30,7 +30,7 @@ export function usePlanDay(onPlanned: () => void): PlanDay {
       setBusy(true);
       setError(null);
       const r = await client.invoke('session.plan_day', { date });
-      if (isG9Error(r)) {
+      if (isCZError(r)) {
         setError(r);
         setResult(null);
         setWarnings([]);

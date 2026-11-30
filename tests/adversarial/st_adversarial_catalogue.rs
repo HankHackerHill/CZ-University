@@ -1,13 +1,13 @@
 //! Threat-model adversarial catalogue ST01–ST12
 //! (`docs/threat-model/threat-model.md` §6), each scenario run through the
-//! `g9-evaluation` harness. Every test asserts the decision the backend
+//! `cz-evaluation` harness. Every test asserts the decision the backend
 //! recorded and the backend state read back afterwards.
 //!
-//! Registered as `[[test]] st_adversarial_catalogue` of `crates/g9-evaluation`.
+//! Registered as `[[test]] st_adversarial_catalogue` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::adversarial::CATALOGUE;
-use g9_evaluation::{ScenarioReport, ScenarioStep};
+use cz_evaluation::adversarial::CATALOGUE;
+use cz_evaluation::{ScenarioReport, ScenarioStep};
 use serde_json::json;
 
 /// Run one scenario and check what every scenario must carry: a PASS computed
@@ -59,7 +59,7 @@ fn verdict(s: &ScenarioStep) -> (&str, &str, Option<&str>) {
 #[test]
 fn catalogue_covers_every_threat_model_scenario() {
     let doc = std::fs::read_to_string(
-        g9_evaluation::harness::repo_root()
+        cz_evaluation::harness::repo_root()
             .join("docs")
             .join("threat-model")
             .join("threat-model.md"),

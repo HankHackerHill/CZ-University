@@ -1,8 +1,8 @@
-//! `g9 copy-backup`: copy a RETAINED backup to another directory (a USB drive,
+//! `cz copy-backup`: copy a RETAINED backup to another directory (a USB drive,
 //! a NAS mount) so a copy survives the loss of this disk.
 //!
 //! * Only a RETAINED backup of this installation is copied (restore-tested;
-//!   looked up read-only in the live database, as `g9 restore --backup-id`
+//!   looked up read-only in the live database, as `cz restore --backup-id`
 //!   does). The application may be running: nothing in the data directory is
 //!   written.
 //! * The snapshot is written as `<dest>.partial`, synced, renamed and the
@@ -10,7 +10,7 @@
 //!   existing file is never overwritten.
 //! * The copy is re-hashed against the manifest's checksum, and
 //!   `<backup_id>.manifest.json` is written beside it, so the copy can be
-//!   restored with `g9 restore --snapshot <copy> --expect-sha256 <sha256>` even
+//!   restored with `cz restore --snapshot <copy> --expect-sha256 <sha256>` even
 //!   when this disk is gone.
 //! * The attachment files the snapshot references are copied into
 //!   `<dest>/attachments/ab/cd/<sha256>` before the snapshot is placed,
@@ -18,7 +18,7 @@
 //!   (`<data dir>/backups/attachments`) or, for a file missing or damaged there,
 //!   the live store. A failure to write them places no snapshot, so the
 //!   command can be run again.
-//!   Files already at the destination are kept. `g9 restore --snapshot` reads
+//!   Files already at the destination are kept. `cz restore --snapshot` reads
 //!   this folder by default. A file found in neither store is listed and
 //!   reported as a warning.
 
@@ -26,9 +26,9 @@ use crate::bootstrap::{BootOptions, ATTACHMENTS_DIR, BACKUPS_DIR, DATABASE_FILE}
 use crate::cli::CopyBackupArgs;
 use crate::commands::restore::{data_root, from_manifest};
 use crate::CliError;
-use g9_domain::G9Error;
-use g9_storage::attachment_store::{self, CopyReport};
-use g9_storage::backup::{sha256_of_file, sync_dir, sync_file};
+use cz_domain::CZError;
+use cz_storage::attachment_store::{self, CopyReport};
+use cz_storage::backup::{sha256_of_file, sync_dir, sync_file};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,13 +42,13 @@ pub fn run(boot: &BootOptions, args: &CopyBackupArgs) -> Result<Value, CliError>
         .ok()
         .filter(|d| d.is_dir())
         .ok_or_else(|| {
-            G9Error::precondition_failed(
+            CZError::precondition_failed(
                 "copy_backup.destination_missing",
                 "the destination directory does not exist; mount the drive and create the folder first",
             )
         })?;
     let file_name = snapshot.file_name().ok_or_else(|| {
-        G9Error::precondition_failed(
+        CZError::precondition_failed(
             "copy_backup.snapshot_unnamed",
             "the snapshot path has no file name",
         )
@@ -57,7 +57,7 @@ pub fn run(boot: &BootOptions, args: &CopyBackupArgs) -> Result<Value, CliError>
     let manifest_path = dest_dir.join(format!("{}.manifest.json", args.backup_id));
     for path in [&dest, &manifest_path] {
         if path.exists() {
-            return Err(G9Error::conflict(
+            return Err(CZError::conflict(
                 "copy_backup.destination_exists",
                 format!(
                     "{} already exists; copies never overwrite",
@@ -73,10 +73,10 @@ pub fn run(boot: &BootOptions, args: &CopyBackupArgs) -> Result<Value, CliError>
     // (attachment files are content-addressed and never overwritten).
     let attachments = copy_attachments(&root, &snapshot, &dest_dir)?;
     durable_copy(&snapshot, &dest)?;
-    let copied = sha256_of_file(&dest).map_err(G9Error::from)?;
+    let copied = sha256_of_file(&dest).map_err(CZError::from)?;
     if copied != sha256 {
         let _ = fs::remove_file(&dest);
-        return Err(G9Error::precondition_failed(
+        return Err(CZError::precondition_failed(
             "copy_backup.checksum_mismatch",
             "the copy does not match the manifest's checksum and was removed",
         )
@@ -88,12 +88,12 @@ pub fn run(boot: &BootOptions, args: &CopyBackupArgs) -> Result<Value, CliError>
         "sha256": sha256,
         "attachments": attachments_value(&attachments),
         "restore": format!(
-            "g9 restore --snapshot <path to {}> --expect-sha256 {sha256} --confirm-replace-live-database",
+            "cz restore --snapshot <path to {}> --expect-sha256 {sha256} --confirm-replace-live-database",
             file_name.to_string_lossy()
         ),
     });
     let text = serde_json::to_string_pretty(&record)
-        .map_err(|_| G9Error::internal_redacted("copy_backup.manifest_serialize"))?;
+        .map_err(|_| CZError::internal_redacted("copy_backup.manifest_serialize"))?;
     write_durably(&manifest_path, text.as_bytes())?;
     Ok(json!({
         "backup_id": args.backup_id,
@@ -116,19 +116,19 @@ pub fn run(boot: &BootOptions, args: &CopyBackupArgs) -> Result<Value, CliError>
 /// Copy the files the snapshot references: from the backup store first, then
 /// the live store for anything missing or damaged there.
 fn copy_attachments(root: &Path, snapshot: &Path, dest_dir: &Path) -> Result<CopyReport, CliError> {
-    let digests = attachment_store::referenced_digests_in(snapshot).map_err(G9Error::from)?;
+    let digests = attachment_store::referenced_digests_in(snapshot).map_err(CZError::from)?;
     if digests.is_empty() {
         return Ok(CopyReport::default());
     }
     let to = dest_dir.join(ATTACHMENTS_DIR);
     let backup_store = root.join(BACKUPS_DIR).join(ATTACHMENTS_DIR);
     let mut report =
-        attachment_store::copy_all(&backup_store, &to, &digests).map_err(G9Error::from)?;
+        attachment_store::copy_all(&backup_store, &to, &digests).map_err(CZError::from)?;
     if !report.complete() {
         let mut retry = std::mem::take(&mut report.missing);
         retry.append(&mut report.corrupt);
         let second = attachment_store::copy_all(&root.join(ATTACHMENTS_DIR), &to, &retry)
-            .map_err(G9Error::from)?;
+            .map_err(CZError::from)?;
         report.written += second.written;
         report.already_present += second.already_present;
         report.missing = second.missing;
@@ -151,7 +151,7 @@ fn attachments_value(report: &CopyReport) -> Value {
 fn private_partial(dest: &Path) -> Result<(PathBuf, fs::File), CliError> {
     let partial = partial_of(dest);
     let _ = fs::remove_file(&partial);
-    g9_storage::backup::create_new_private(&partial)
+    cz_storage::backup::create_new_private(&partial)
         .and_then(|()| fs::OpenOptions::new().write(true).open(&partial))
         .map(|file| (partial, file))
         .map_err(|e| io_error("create the copy", &e))
@@ -176,10 +176,10 @@ fn write_durably(dest: &Path, bytes: &[u8]) -> Result<(), CliError> {
 }
 
 fn finish(partial: &Path, dest: &Path) -> Result<(), CliError> {
-    sync_file(partial).map_err(G9Error::from)?;
+    sync_file(partial).map_err(CZError::from)?;
     fs::rename(partial, dest).map_err(|e| io_error("rename the copy", &e))?;
     if let Some(dir) = dest.parent() {
-        sync_dir(dir).map_err(G9Error::from)?;
+        sync_dir(dir).map_err(CZError::from)?;
     }
     Ok(())
 }
@@ -191,7 +191,7 @@ fn partial_of(dest: &Path) -> PathBuf {
 }
 
 fn io_error(what: &str, e: &std::io::Error) -> CliError {
-    G9Error::resource_unavailable(
+    CZError::resource_unavailable(
         "copy_backup.io",
         format!("could not {what} ({:?})", e.kind()),
     )

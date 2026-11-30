@@ -16,7 +16,7 @@ The principle. A console that looks empty is not evidence. A teardown is verifie
 Order of work (the checklist is section 5.3 of the safety file).
 
 1. Before anything exists: the written authorization, the sandbox checks, the billing layers, and the inventory of the account and region.
-2. Create only from the sandbox identity and with the scenario's own tooling; every resource carries the lab tag `g9-lab=<lab id>` or the provider's equivalent.
+2. Create only from the sandbox identity and with the scenario's own tooling; every resource carries the lab tag `cz-lab=<lab id>` or the provider's equivalent.
 3. Record the inventory of what was created and the exposure and identity changes while they exist.
 4. Destroy the same day, with the tooling that created. Each destroy command's exact text is reviewed before it is run, as for any command (`docs/curriculum/v2/STUDENT_GUIDE.md` section 4).
 5. Query after the destroy: by tag, by service, in every region used and in the global services; then check what outlives a stack; revoke or delete every credential made for the exercise; review the activity log; inspect the spend.
@@ -140,7 +140,7 @@ Authorization:  SYN-AUTH-01, written 2099-01-01 before the first resource; windo
                 <owner-set-limit>; executor <owner name>; policy read on <date>.
 Spending:       estimate <amount>, ESTIMATE, basis written before the work; actual
                 NOT INSPECTED.
-Inventory:      before: 0 resources with tag g9-lab=syn-lab-01; during: the scenario's
+Inventory:      before: 0 resources with tag cz-lab=syn-lab-01; during: the scenario's
                 resources listed with creator and time; after: see the queries.
 Destroy:        by the tooling that created, executor <owner name>, commands reviewed
                 before they were run.

@@ -12,7 +12,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ApprovalRequest, RequestOf } from '../../ipc/operations';
-import type { G9Error } from '../../ipc/types';
+import type { CZError } from '../../ipc/types';
 import { decodeBase64Strict } from '../../ipc/transports/mock-attachments';
 import { MAX_ATTACHMENT_BYTES } from '../../lib/attachment';
 import { sha256Hex } from '../../lib/sha256';
@@ -141,8 +141,8 @@ describe('Learning Journal: evidence of a note', () => {
       summary: 'Use a protected note as evidence',
       revision: 1,
     };
-    const required: G9Error = { category: 'APPROVAL_REQUIRED', code: 'approval.required', message: 'operator approval required', approval_id: pending.approval_id };
-    const notConfirmed: G9Error = { category: 'UNAUTHORIZED', code: 'approval.not_confirmed', message: 'the confirmation was cancelled' };
+    const required: CZError = { category: 'APPROVAL_REQUIRED', code: 'approval.required', message: 'operator approval required', approval_id: pending.approval_id };
+    const notConfirmed: CZError = { category: 'UNAUTHORIZED', code: 'approval.not_confirmed', message: 'the confirmation was cancelled' };
     const harness = createInterceptHarness((op, _payload, next) => {
       if (op === 'evidence.from_note') {
         return Promise.resolve(required);
@@ -225,7 +225,7 @@ describe('Learning Journal: the editor', () => {
 
   it('a stale revision surfaces as the error it is and keeps what was typed', async () => {
     const user = userEvent.setup();
-    const stale: G9Error = { category: 'STALE_REVISION', code: 'revision.stale', message: 'the record changed since it was read; reload and retry' };
+    const stale: CZError = { category: 'STALE_REVISION', code: 'revision.stale', message: 'the record changed since it was read; reload and retry' };
     const harness = createInterceptHarness((op, _payload, next) => (op === 'notes.revise' ? Promise.resolve(stale) : next()));
     renderWithIpc(<LearningJournal />, harness);
     await saveNote(user, 'Race');

@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: grading rubrics
+# CZ-University Cybersecurity Mastery v2.0: grading rubrics
 
 - Readers: the instructor and the learner. The rubrics are published so that scoring is no surprise. This file holds no answer, no fixture map and no fault list of any item; a reader learns how work is marked, never what an exam contains.
 - Source: plan sections 9.1 (the four score parts and their sub-criteria), 9.2 (baseline, midpoint and final), 9.4 (automatic failures and acceptable partial performance), 1.3 and 10.4 (dual evidence, no AI in a benchmark). Process, key release and the mapping to the application's rubric are in `docs/curriculum/v2/INSTRUCTOR_GUIDE.md`.
@@ -218,7 +218,7 @@ The plan lists knowingly falsified evidence under the safety gate and fabricated
 
 How to tell an error from a failure (PROPOSED): trace each doubtful claim to a raw record in the evidence bundle. A claim that states an observation which is in no record is a failure. A transcription slip that the raw record corrects and that changes no conclusion is an error: it costs points in E2, not a gate. A reconstruction labelled "reconstructed from memory" is not a fabrication.
 
-The application also has a gate that the plan does not: `TIME_LIMIT_EXCEEDED_WITHOUT_SUBMISSION`. It is decided from the monotonic session timer of the attempt (`crates/g9-assessment/src/grading.rs::time_limit_gate`; VERIFIED by reading the code, not by running it).
+The application also has a gate that the plan does not: `TIME_LIMIT_EXCEEDED_WITHOUT_SUBMISSION`. It is decided from the monotonic session timer of the attempt (`crates/cz-assessment/src/grading.rs::time_limit_gate`; VERIFIED by reading the code, not by running it).
 
 ### 8.3 Acceptable partial performance (plan section 9.4)
 

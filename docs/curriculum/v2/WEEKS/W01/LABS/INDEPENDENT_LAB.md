@@ -19,7 +19,7 @@ The lab ends where a finding ends: the correction acts on the cause, the permitt
 PROPOSED and unsigned. A line without a signed rules-of-engagement record is void.
 
 ```text
-SCOPE W01-INDEPENDENT | TARGET G9-TGT-01 | CLASS E | ADDR 10.77.20.20 (the service and the SSH daemon are exercised only through 127.0.0.1 inside the guest) | FROM G9-TGT-01 console | WINDOW 2026-11-18T13:45/2026-11-18T16:15 America/Chicago | ALLOW read-only enumeration; access tests as the synthetic accounts named in the policy through sudo from the administrator account; changes under /srv/g9toy-audit, /etc/g9toy-audit, /etc/systemd/system/g9toy-audit.service, /etc/sudoers.d/40-ops, /etc/ssh/sshd_config and /etc/ssh/sshd_config.d/ with a configuration check before every reload; one SSH probe that sends no credential | DENY every other address, any password guess or authentication attempt with a password, any real key, any change outside the listed paths, package installation, the router and the other guests, scanning of any kind | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
+SCOPE W01-INDEPENDENT | TARGET CZ-TGT-01 | CLASS E | ADDR 10.77.20.20 (the service and the SSH daemon are exercised only through 127.0.0.1 inside the guest) | FROM CZ-TGT-01 console | WINDOW 2026-11-18T13:45/2026-11-18T16:15 America/Chicago | ALLOW read-only enumeration; access tests as the synthetic accounts named in the policy through sudo from the administrator account; changes under /srv/cztoy-audit, /etc/cztoy-audit, /etc/systemd/system/cztoy-audit.service, /etc/sudoers.d/40-ops, /etc/ssh/sshd_config and /etc/ssh/sshd_config.d/ with a configuration check before every reload; one SSH probe that sends no credential | DENY every other address, any password guess or authentication attempt with a password, any real key, any change outside the listed paths, package installation, the router and the other guests, scanning of any kind | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
 ```
 
 Allowed accounts: `labadmin` (administrator), `svcaudit` (service), `labuser3`, `labuser4` (synthetic). No password is ever set or used. A finding is claimed only for a state you observed; a policy line you could not check is reported as NOT CHECKED, with the reason.
@@ -30,12 +30,12 @@ Stop conditions to watch: STOP-02 (any traffic to an address not in the scope li
 
 | Item | Value |
 |---|---|
-| Guest | `G9-TGT-01`, DMZ `10.77.20.20/24`, one NIC, no route to the LAN or the Internet (isolation tests of the guided lab, part B, current for this guest) |
-| Stack | the target alone: 2 vCPU, 3 GiB, 40 GiB thin; `G9-ATK-01` and the router stay powered off (a day guide may use fewer guests than the week's stack, never more) |
+| Guest | `CZ-TGT-01`, DMZ `10.77.20.20/24`, one NIC, no route to the LAN or the Internet (isolation tests of the guided lab, part B, current for this guest) |
+| Stack | the target alone: 2 vCPU, 3 GiB, 40 GiB thin; `CZ-ATK-01` and the router stay powered off (a day guide may use fewer guests than the week's stack, never more) |
 | Principals | `labadmin`, `svcaudit`, `labuser3` (group `auditors`), `labuser4` (group `ops`) |
-| Services | `g9toy-audit.service` (the toy service of the guided lab in a second instance, TCP port 8090) and the guest's SSH daemon, reached over loopback |
+| Services | `cztoy-audit.service` (the toy service of the guided lab in a second instance, TCP port 8090) and the guest's SSH daemon, reached over loopback |
 | Policy | `independent/access_policy.txt`, six requirements R1 to R6 |
-| Provisioning | `bash provision_independent.sh <fixtures-root>` as root in the guest from the read-only medium; it refuses to run unless `/etc/g9-lab-guest` names `G9-TGT-01`. It keeps the original `sshd_config` as `/root/g9-sshd_config.orig` and writes `/etc/g9-lab-state` with the time |
+| Provisioning | `bash provision_independent.sh <fixtures-root>` as root in the guest from the read-only medium; it refuses to run unless `/etc/cz-lab-guest` names `CZ-TGT-01`. It keeps the original `sshd_config` as `/root/cz-sshd_config.orig` and writes `/etc/cz-lab-state` with the time |
 | Setup time, ESTIMATE, not measured | 20 to 30 minutes to build the medium, mount it and provision; not counted in the 150 minutes of the block |
 | Task time | 150 minutes: 45 alone before any hint, then the hint ladder of the day guide; the last 20 minutes for the record |
 | Tests current before intrusive work | T8, T6, T7 and T5 of `docs/curriculum/v2/LAB_ARCHITECTURE.md` section 11 for this guest, from the guided lab; if they are stale or NOT RUN, this lab is BLOCKED |
@@ -58,15 +58,15 @@ Until the owner has recorded how a platform VPN profile is reached (open decisio
 | Id | Condition | If not met |
 |---|---|---|
 | I1 | a signed RoE and the approved command list for the scope line | no command is run |
-| I2 | `G9-TGT-01` is at its clean baseline (the guided lab's step 10 done, or a fresh baseline), with exactly one NIC and no guided-lab state | restore it first; two lab states in one guest confuse the evidence |
+| I2 | `CZ-TGT-01` is at its clean baseline (the guided lab's step 10 done, or a fresh baseline), with exactly one NIC and no guided-lab state | restore it first; two lab states in one guest confuse the evidence |
 | I3 | the guest has `sudo`, `systemd`, `sshd` (the SSH daemon), `namei`, `ss`, Python 3 and `stat`; `getfacl` is optional | a missing tool is a missing dependency: install nothing, record the gap and use another source |
-| I4 | the fixture medium for `independent/` and `guided/g9toy_reportd.py` exists; its hashes equal `MANIFEST.md` | rebuild the medium |
+| I4 | the fixture medium for `independent/` and `guided/cztoy_reportd.py` exists; its hashes equal `MANIFEST.md` | rebuild the medium |
 | I5 | before provisioning you wrote, outside the guest, the task plan: how you will turn each of R1 to R6 into a check | write it; a plan written after the first command earns nothing |
 | I6 | a second copy of the original SSH configuration exists in the record, with its hash | provisioning keeps one in the guest, which a mistaken edit could also touch |
 
 ## Task
 
-An audit-intake service and the SSH daemon of `G9-TGT-01` were set up for a small team. Two messages arrived. One says that `labuser3`, an auditor, cannot read the audit records. The other is a review request: "does this host meet the written policy?"
+An audit-intake service and the SSH daemon of `CZ-TGT-01` were set up for a small team. Two messages arrived. One says that `labuser3`, an auditor, cannot read the audit records. The other is a review request: "does this host meet the written policy?"
 
 Assess the host against `independent/access_policy.txt`.
 
@@ -130,11 +130,11 @@ Preferred: restore the guest to its clean baseline, after the evidence is copied
 
 | # | Command | Target | Purpose | Expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|---|
-| IC1 | `sudo systemctl disable --now g9toy-audit.service` | G9-TGT-01 | stops and disables the service (the provisioning enabled it) | removal of the enablement link and a stop | the service is gone | sudo in the guest | this lab's unit | `sudo systemctl enable --now g9toy-audit.service` |
-| IC2 | `sudo rm /etc/systemd/system/g9toy-audit.service /etc/sudoers.d/40-ops` then `sudo rm -r /etc/g9toy-audit /srv/g9toy-audit /var/lib/g9toy-audit` then `sudo systemctl daemon-reload` | G9-TGT-01 | removes the unit, the delegation file, the configuration, the data and the state | no output | deletes only this lab's paths | sudo in the guest | the listed paths | reprovision from the medium |
-| IC3 | `sudo rm /etc/ssh/sshd_config.d/10-image.conf /etc/ssh/sshd_config.d/60-hardening.conf` then `sudo cp -p /root/g9-sshd_config.orig /etc/ssh/sshd_config` then `sudo sshd -t` then `sudo systemctl reload ssh.service` | G9-TGT-01 | restores the guest's own SSH configuration; the check comes before the reload | no output from the check; the reload succeeds | the daemon runs with its original configuration | sudo in the guest | the three SSH paths | reprovision from the medium |
-| IC4 | `sudo userdel --remove labuser3` then `sudo userdel --remove labuser4` then `sudo userdel svcaudit` then `sudo groupdel auditors` then `sudo groupdel ops` | G9-TGT-01 | removes the synthetic accounts and groups | no output | removes two home directories | sudo in the guest | the five names | reprovision from the medium |
-| IC5 | `sudo rm /etc/g9-lab-state /root/g9-sshd_config.orig` | G9-TGT-01 | removes the provisioning's marker and the saved copy after the restore is proven | no output | none beyond the two files | sudo in the guest | the two files | none: keep the saved copy until the restore is proven |
-| IC6 | `ss -ltn` then `getent passwd labuser3 labuser4 svcaudit` | G9-TGT-01 | proves the cleanup | no `8090` listener; the second command prints nothing and exits with status 2 | none | user | the guest | none needed (read-only) |
+| IC1 | `sudo systemctl disable --now cztoy-audit.service` | CZ-TGT-01 | stops and disables the service (the provisioning enabled it) | removal of the enablement link and a stop | the service is gone | sudo in the guest | this lab's unit | `sudo systemctl enable --now cztoy-audit.service` |
+| IC2 | `sudo rm /etc/systemd/system/cztoy-audit.service /etc/sudoers.d/40-ops` then `sudo rm -r /etc/cztoy-audit /srv/cztoy-audit /var/lib/cztoy-audit` then `sudo systemctl daemon-reload` | CZ-TGT-01 | removes the unit, the delegation file, the configuration, the data and the state | no output | deletes only this lab's paths | sudo in the guest | the listed paths | reprovision from the medium |
+| IC3 | `sudo rm /etc/ssh/sshd_config.d/10-image.conf /etc/ssh/sshd_config.d/60-hardening.conf` then `sudo cp -p /root/cz-sshd_config.orig /etc/ssh/sshd_config` then `sudo sshd -t` then `sudo systemctl reload ssh.service` | CZ-TGT-01 | restores the guest's own SSH configuration; the check comes before the reload | no output from the check; the reload succeeds | the daemon runs with its original configuration | sudo in the guest | the three SSH paths | reprovision from the medium |
+| IC4 | `sudo userdel --remove labuser3` then `sudo userdel --remove labuser4` then `sudo userdel svcaudit` then `sudo groupdel auditors` then `sudo groupdel ops` | CZ-TGT-01 | removes the synthetic accounts and groups | no output | removes two home directories | sudo in the guest | the five names | reprovision from the medium |
+| IC5 | `sudo rm /etc/cz-lab-state /root/cz-sshd_config.orig` | CZ-TGT-01 | removes the provisioning's marker and the saved copy after the restore is proven | no output | none beyond the two files | sudo in the guest | the two files | none: keep the saved copy until the restore is proven |
+| IC6 | `ss -ltn` then `getent passwd labuser3 labuser4 svcaudit` | CZ-TGT-01 | proves the cleanup | no `8090` listener; the second command prints nothing and exits with status 2 | none | user | the guest | none needed (read-only) |
 
 Then shut the guest down and re-run the tests the change could affect plus T8. A cleanup step that cannot be shown stops the exercise (STOP-11).

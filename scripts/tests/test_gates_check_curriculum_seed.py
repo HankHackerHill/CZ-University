@@ -1,15 +1,15 @@
 """Black-box tests for scripts/check_curriculum_seed.py (gate A01, step CLI-2).
 
-The script reports schema errors, error codes (identical to g9_curriculum::validate::codes),
-arithmetic violations (g9_domain::CurriculumCounts) and warnings. Every error code it can emit, every
+The script reports schema errors, error codes (identical to cz_curriculum::validate::codes),
+arithmetic violations (cz_domain::CurriculumCounts) and warnings. Every error code it can emit, every
 violation code and every warning code has one case below (CASES); each case copies one manifest
 (the seed, or the draft for the optional extensions competency_ids/resources) and the manifest schema
 into a temporary directory, applies one mutation, runs the gate on the copy and asserts the exit code
 and the code string. Mutations that cannot violate a single rule alone (for example a missing day
 also breaks the arithmetic counts) assert the rule they target; the extra findings are expected.
 
-Positive controls: the gate passes on data/curriculum/g9-ct9-480.seed.v0.json (the preflight input)
-and on data/curriculum/g9-ct9-480.draft.v1.json.
+Positive controls: the gate passes on data/curriculum/cz-ct9-480.seed.v0.json (the preflight input)
+and on data/curriculum/cz-ct9-480.draft.v1.json.
 """
 
 from __future__ import annotations
@@ -33,8 +33,8 @@ from _gate_helpers import (
 )
 
 SCRIPT = SCRIPTS / "check_curriculum_seed.py"
-SEED = "data/curriculum/g9-ct9-480.seed.v0.json"
-DRAFT = "data/curriculum/g9-ct9-480.draft.v1.json"
+SEED = "data/curriculum/cz-ct9-480.seed.v0.json"
+DRAFT = "data/curriculum/cz-ct9-480.draft.v1.json"
 SCHEMA = "schemas/curriculum/manifest.schema.json"
 INPUTS = [SEED, DRAFT, SCHEMA]
 HEX = "0123456789abcdef" * 4
@@ -82,7 +82,7 @@ CASES: list[tuple[str, str, Callable[[Any], Any], list[str], int]] = [
     ("schema_unknown_top_level_key", SEED, lambda m: m.update({"unexpected": 1}), ["SCHEMA  /: Additional properties are not allowed ('unexpected' was unexpected)"], 1),
     # -- header ----------------------------------------------------------------------------
     ("schema_version_unsupported", SEED, lambda m: m.update({"manifest_schema_version": "1.1.0"}), ["manifest.schema_version.unsupported /manifest_schema_version"], 1),
-    ("curriculum_id_invalid", SEED, lambda m: m.update({"curriculum_id": "g9 ct9 480"}), ["manifest.curriculum_id.invalid /curriculum_id"], 1),
+    ("curriculum_id_invalid", SEED, lambda m: m.update({"curriculum_id": "cz ct9 480"}), ["manifest.curriculum_id.invalid /curriculum_id"], 1),
     ("name_empty", SEED, lambda m: m.update({"name": "   "}), ["manifest.name.empty /name"], 1),
     ("version_empty", SEED, lambda m: m.update({"version": ""}), ["manifest.version.empty /version"], 1),
     # -- structure and canonical block lists ------------------------------------------------

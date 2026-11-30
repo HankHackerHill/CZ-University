@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/session.pause.response",
+  "$id": "https://cz.local/schemas/ipc/session.pause.response",
   "title": "session.pause response (v1.0)",
   "description": "`result` of CommandOutcome for `session.pause` (payload_schema_version 1.0).",
   "type": "object",

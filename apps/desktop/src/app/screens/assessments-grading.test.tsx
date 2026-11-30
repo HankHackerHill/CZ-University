@@ -1,6 +1,6 @@
 /**
  * Reviewer grading from the Assessments screen: the payload must use the backend rubric codes
- * (g9_domain BaselineRubric) and contain only levels the reviewer actually chose. A criterion's
+ * (cz_domain BaselineRubric) and contain only levels the reviewer actually chose. A criterion's
  * level is a radio group of the five anchored levels; nothing is chosen until the reviewer chooses.
  * Also here: beginning an attempt from the list, and making a grade final through the voucher.
  */
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { isG9Error, type IpcClient } from '../../ipc/client';
+import { isCZError, type IpcClient } from '../../ipc/client';
 import type { RequestOf } from '../../ipc/operations';
 import { ANCHORED_LEVELS, BASELINE_RUBRIC } from '../../lib/rubric';
 import { createInterceptHarness } from '../../test/intercept';
@@ -18,7 +18,7 @@ import { Assessments, LEVEL_ANCHORS } from './Assessments';
 
 async function attemptInEvidenceReview(client: IpcClient): Promise<string> {
   const list = await client.invoke('assessment.list', {});
-  if (isG9Error(list)) {
+  if (isCZError(list)) {
     throw new Error(list.code);
   }
   const def = list.result.definitions.find((d) => !list.result.attempts.some((a) => a.assessment_id === d.assessment_id));
@@ -26,7 +26,7 @@ async function attemptInEvidenceReview(client: IpcClient): Promise<string> {
     throw new Error('no fresh definition');
   }
   const begun = await client.invoke('assessment.begin', { assessment_id: def.assessment_id });
-  if (isG9Error(begun)) {
+  if (isCZError(begun)) {
     throw new Error(begun.code);
   }
   for (const step of [
@@ -34,7 +34,7 @@ async function attemptInEvidenceReview(client: IpcClient): Promise<string> {
     () => client.invoke('assessment.review_evidence', { attempt_id: begun.result.attempt_id }),
   ]) {
     const r = await step();
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       throw new Error(r.code);
     }
   }
@@ -103,7 +103,7 @@ describe('Assessments reviewer grading', () => {
     // The seeded GRADED_PROVISIONAL attempt goes back to EVIDENCE_REVIEW for a regrade.
     const second = 'mock-attempt-prev';
     const back = await harness.client.invoke('assessment.review_evidence', { attempt_id: second });
-    expect(isG9Error(back)).toBe(false);
+    expect(isCZError(back)).toBe(false);
     renderWithIpc(<Assessments />, harness);
     await user.click(await waitFor(() => selectAttempt(first)));
     const grade = within(transitions()).getByRole('button', { name: 'Grade' });
@@ -175,12 +175,12 @@ describe('Assessments reviewer grading', () => {
     expect(within(levelGroup('Root-cause reasoning')).queryAllByRole('radio', { checked: true })).toHaveLength(0);
   });
 
-  it('shows the anchors of the backend rubric (g9-assessment STANDARD_LEVEL_DESCRIPTORS), level for level', () => {
+  it('shows the anchors of the backend rubric (cz-assessment STANDARD_LEVEL_DESCRIPTORS), level for level', () => {
     // A path, not a URL object: under jsdom the global `URL` is not the one `node:url` accepts.
-    const src = readFileSync(join(import.meta.dirname, '../../../../../crates/g9-assessment/src/rubric.rs'), 'utf8');
+    const src = readFileSync(join(import.meta.dirname, '../../../../../crates/cz-assessment/src/rubric.rs'), 'utf8');
     const block = /pub const STANDARD_LEVEL_DESCRIPTORS: \[&str; LEVEL_COUNT\] = \[([\s\S]*?)\];/.exec(src)?.[1];
     if (block === undefined) {
-      throw new Error('STANDARD_LEVEL_DESCRIPTORS not found in g9-assessment/src/rubric.rs');
+      throw new Error('STANDARD_LEVEL_DESCRIPTORS not found in cz-assessment/src/rubric.rs');
     }
     const rust = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
     expect(rust).toHaveLength(5);

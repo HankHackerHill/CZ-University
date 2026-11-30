@@ -3,38 +3,38 @@
 //!
 //! | Record | Why there is no `dispatch` path | Same path as |
 //! |---|---|---|
-//! | `PLANNED` study sessions linked to the day's study blocks | `calendar.propose` with `FILL_CURRICULUM` is PROPOSED (`PRECONDITION_FAILED calendar.fill_curriculum.not_implemented`) | `g9_evaluation::fixtures::insert_planned_session` |
-//! | one competency + the Saturday blind-practical definition, version and baseline rubric | catalogue import is PROPOSED | `g9_evaluation::fixtures::{seed_competencies, seed_assessments}` |
+//! | `PLANNED` study sessions linked to the day's study blocks | `calendar.propose` with `FILL_CURRICULUM` is PROPOSED (`PRECONDITION_FAILED calendar.fill_curriculum.not_implemented`) | `cz_evaluation::fixtures::insert_planned_session` |
+//! | one competency + the Saturday blind-practical definition, version and baseline rubric | catalogue import is PROPOSED | `cz_evaluation::fixtures::{seed_competencies, seed_assessments}` |
 //!
-//! Every write goes through the typed `g9-storage` repositories (no SQL here),
+//! Every write goes through the typed `cz-storage` repositories (no SQL here),
 //! is reported as `SEEDED` in the step table (never as a pipeline outcome), and
 //! is idempotent: existing rows are reused. Everything that *has* an IPC path
 //! (session transitions, notes, attempts, grades, approvals, backups) goes
-//! through [`g9_app::dispatch`].
+//! through [`cz_app::dispatch`].
 
-use g9_assessment::{AssessmentDefinition, AssessmentKind, AssessmentVersion, Rubric};
-use g9_competency::Competency;
-use g9_curriculum::CivilDate;
-use g9_domain::{
-    ActorId, AssessmentId, Classification, CompetencyId, DataDomain, Difficulty, DurationMs,
-    EvidenceId, G9Error, IanaZone, InteractionMode, Revision, SessionId, SessionState,
+use cz_assessment::{AssessmentDefinition, AssessmentKind, AssessmentVersion, Rubric};
+use cz_competency::Competency;
+use cz_curriculum::CivilDate;
+use cz_domain::{
+    ActorId, AssessmentId, CZError, Classification, CompetencyId, DataDomain, Difficulty,
+    DurationMs, EvidenceId, IanaZone, InteractionMode, Revision, SessionId, SessionState,
     StructureProfileId, UtcMillis,
 };
-use g9_storage::repos::assessment::{self as assessment_repo, AssessmentDefinitionRow};
-use g9_storage::repos::competency::{self as competency_repo, CompetencyRow};
-use g9_storage::repos::curriculum::{
+use cz_storage::repos::assessment::{self as assessment_repo, AssessmentDefinitionRow};
+use cz_storage::repos::competency::{self as competency_repo, CompetencyRow};
+use cz_storage::repos::curriculum::{
     self as curriculum_repo, CurriculumVersionRow, TrainingDayRow,
 };
-use g9_storage::repos::sessions::{self as sessions_repo, StudySessionRow};
-use g9_storage::repos::ReadScope;
-use g9_storage::Database;
+use cz_storage::repos::sessions::{self as sessions_repo, StudySessionRow};
+use cz_storage::repos::ReadScope;
+use cz_storage::Database;
 use serde::Serialize;
 
 /// Curriculum id of the Appendix A program (`AppConfig::new` uses the same). The seed, the
 /// simulated week and the performance fixture are this shape; the owner's v2.0 plan
-/// (`g9-cyber-mastery-480`, structure profile `MASTERY_V2`, ADR-0023) imports and validates but
+/// (`cz-cyber-mastery-480`, structure profile `MASTERY_V2`, ADR-0023) imports and validates but
 /// is refused by the commands that need the Appendix A shape ([`require_appendix_a`]).
-pub const CURRICULUM_ID: &str = "g9-ct9-480";
+pub const CURRICULUM_ID: &str = "cz-ct9-480";
 /// Id of the competency the simulated assessments evidence.
 pub const SIM_COMPETENCY_ID: &str = "sim-core-competency";
 /// Local start hour of a simulated training day.
@@ -51,8 +51,8 @@ pub struct SeedReport {
     pub ids: Vec<String>,
 }
 
-fn internal(code: &str) -> G9Error {
-    G9Error::internal_redacted(code)
+fn internal(code: &str) -> CZError {
+    CZError::internal_redacted(code)
 }
 
 /// `YYYY-MM-DD`.
@@ -61,8 +61,8 @@ pub fn format_date(d: CivilDate) -> String {
 }
 
 /// Parse `YYYY-MM-DD`.
-pub fn parse_date(s: &str) -> Result<CivilDate, G9Error> {
-    let bad = || G9Error::invalid_input("date.invalid", "dates are YYYY-MM-DD");
+pub fn parse_date(s: &str) -> Result<CivilDate, CZError> {
+    let bad = || CZError::invalid_input("date.invalid", "dates are YYYY-MM-DD");
     let mut parts = s.trim().split('-');
     let year: i32 = parts.next().and_then(|p| p.parse().ok()).ok_or_else(bad)?;
     let month: u8 = parts.next().and_then(|p| p.parse().ok()).ok_or_else(bad)?;
@@ -74,21 +74,21 @@ pub fn parse_date(s: &str) -> Result<CivilDate, G9Error> {
 }
 
 /// Instant of `date` at `hour:00` local time in `zone`.
-pub fn local_instant(date: CivilDate, hour: u8, zone: &IanaZone) -> Result<UtcMillis, G9Error> {
-    let civil = g9_domain::CivilDateTime::new(date.year, date.month, date.day, hour, 0, 0)
+pub fn local_instant(date: CivilDate, hour: u8, zone: &IanaZone) -> Result<UtcMillis, CZError> {
+    let civil = cz_domain::CivilDateTime::new(date.year, date.month, date.day, hour, 0, 0)
         .map_err(|_| internal("cli.civil_time"))?;
-    Ok(g9_calendar::resolve_local(&civil, zone)?.instant)
+    Ok(cz_calendar::resolve_local(&civil, zone)?.instant)
 }
 
-/// The curriculum version the backend reads (the rule of `g9-app`, `repos::curriculum::active_version`:
+/// The curriculum version the backend reads (the rule of `cz-app`, `repos::curriculum::active_version`:
 /// the current canonical version, else the newest import, across curricula).
-pub fn active_version(db: &Database) -> Result<Option<CurriculumVersionRow>, G9Error> {
+pub fn active_version(db: &Database) -> Result<Option<CurriculumVersionRow>, CZError> {
     Ok(curriculum_repo::active_version(db.conn())?)
 }
 
 /// The error a command that needs the Appendix A shape gives for another structure profile.
-fn appendix_a_required(profile: StructureProfileId, what: &str) -> G9Error {
-    G9Error::precondition_failed(
+fn appendix_a_required(profile: StructureProfileId, what: &str) -> CZError {
+    CZError::precondition_failed(
         "cli.appendix_a_required",
         format!(
             "{what} uses structure profile {profile}; this command works on the Appendix A shape \
@@ -101,7 +101,7 @@ fn appendix_a_required(profile: StructureProfileId, what: &str) -> G9Error {
 /// `Ok` when the stored version is the Appendix A shape (`CT9_480`); a version of another
 /// profile (the owner's v2.0 plan has no Saturday) is `PRECONDITION_FAILED`
 /// `cli.appendix_a_required`, never a panic and never a half-run.
-pub fn require_appendix_a(version: &CurriculumVersionRow) -> Result<(), G9Error> {
+pub fn require_appendix_a(version: &CurriculumVersionRow) -> Result<(), CZError> {
     let profile = version.structure_profile()?.id;
     if profile == StructureProfileId::Ct9480 {
         Ok(())
@@ -115,15 +115,15 @@ pub fn require_appendix_a(version: &CurriculumVersionRow) -> Result<(), G9Error>
 
 /// [`require_appendix_a`] for a manifest that is not stored yet: its `structure` selects the
 /// profile. A manifest whose `structure` does not parse is left to the validator, which reports it.
-pub fn require_appendix_a_manifest(manifest: &serde_json::Value) -> Result<(), G9Error> {
+pub fn require_appendix_a_manifest(manifest: &serde_json::Value) -> Result<(), CZError> {
     let Some(structure) = manifest.get("structure") else {
         return Ok(());
     };
-    let Ok(structure) = serde_json::from_value::<g9_curriculum::Structure>(structure.clone())
+    let Ok(structure) = serde_json::from_value::<cz_curriculum::Structure>(structure.clone())
     else {
         return Ok(());
     };
-    let profile = g9_curriculum::select_profile(&structure).id;
+    let profile = cz_curriculum::select_profile(&structure).id;
     if profile == StructureProfileId::Ct9480 {
         Ok(())
     } else {
@@ -139,7 +139,7 @@ pub fn training_day(
     version: &CurriculumVersionRow,
     program_start: CivilDate,
     date: CivilDate,
-) -> Result<Option<TrainingDayRow>, G9Error> {
+) -> Result<Option<TrainingDayRow>, CZError> {
     let conn = db.conn();
     let profile = version.structure_profile()?;
     let index = date.to_days() - program_start.to_days();
@@ -172,7 +172,7 @@ pub fn materialize_sessions(
     date: CivilDate,
     zone: &IanaZone,
     now: UtcMillis,
-) -> Result<SeedReport, G9Error> {
+) -> Result<SeedReport, CZError> {
     db.write_transaction(|conn| {
         let scope = ReadScope::domain(DataDomain::Learning);
         let existing = sessions_repo::list_sessions_for_day(conn, &scope, &day.id)?;
@@ -233,9 +233,9 @@ pub fn materialize_drill_session(
     db: &Database,
     zone: &IanaZone,
     now: UtcMillis,
-) -> Result<SessionId, G9Error> {
+) -> Result<SessionId, CZError> {
     let conn = db.conn();
-    let id_text = format!("drill-{}", g9_domain::EventId::new_v7());
+    let id_text = format!("drill-{}", cz_domain::EventId::new_v7());
     let id = SessionId::parse(&id_text).map_err(|_| internal("cli.session_id"))?;
     let row = StudySessionRow {
         id: id.clone(),
@@ -264,7 +264,7 @@ pub fn materialize_drill_session(
 }
 
 /// The shared competency the simulated assessments evidence (the row only).
-fn sim_competency(now: UtcMillis) -> Result<(CompetencyId, CompetencyRow), G9Error> {
+fn sim_competency(now: UtcMillis) -> Result<(CompetencyId, CompetencyRow), CZError> {
     let id = CompetencyId::parse(SIM_COMPETENCY_ID).map_err(|_| internal("cli.competency_id"))?;
     let easiest = Difficulty::new(1).map_err(|_| internal("cli.difficulty"))?;
     let hardest = Difficulty::new(5).map_err(|_| internal("cli.difficulty"))?;
@@ -301,7 +301,7 @@ pub fn materialize_assessment(
     day: &TrainingDayRow,
     operator: &ActorId,
     now: UtcMillis,
-) -> Result<SeedReport, G9Error> {
+) -> Result<SeedReport, CZError> {
     let (competency_id, competency_row) = sim_competency(now)?;
     let id_text = assessment_id_for(week);
     let id = AssessmentId::parse(&id_text).map_err(|_| internal("cli.assessment_id"))?;
@@ -314,7 +314,7 @@ pub fn materialize_assessment(
     )?;
     let mut row =
         AssessmentDefinitionRow::from_domain(&definition, &format!("SIM-W{week:02}-BLIND"), now)
-            .map_err(G9Error::from)?;
+            .map_err(CZError::from)?;
     row.training_day_id = Some(day.id.clone());
 
     // Difficulty 3 is a fixture value declared by this seed for the simulated
@@ -337,7 +337,7 @@ pub fn materialize_assessment(
     }
     .with_checksum()?;
     let version_id = format!("{id_text}:v1");
-    let version_row = g9_storage::repos::assessment::AssessmentVersionRow::from_domain(
+    let version_row = cz_storage::repos::assessment::AssessmentVersionRow::from_domain(
         &version,
         &version_id,
         "Simulated blind practical: complete the week's lab on the unseen holdout and document \
@@ -345,7 +345,7 @@ pub fn materialize_assessment(
         None,
         operator.clone(),
     )
-    .map_err(G9Error::from)?;
+    .map_err(CZError::from)?;
     let (rubric, criteria) = assessment_repo::rubric_rows_from_domain(
         &version.rubric,
         &format!("{id_text}:rubric"),

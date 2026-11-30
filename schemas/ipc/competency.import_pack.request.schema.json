@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/competency.import_pack.request",
+  "$id": "https://cz.local/schemas/ipc/competency.import_pack.request",
   "title": "competency.import_pack request (v1.0)",
   "description": "Request payload for `competency.import_pack`: load the competency packs that ship with the application (all eight when `pack_ids` is omitted).",
   "type": "object",

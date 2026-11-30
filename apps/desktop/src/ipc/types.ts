@@ -1,5 +1,5 @@
 /**
- * TypeScript mirrors of the serde shapes in `crates/g9-domain` (envelope.rs, policy.rs,
+ * TypeScript mirrors of the serde shapes in `crates/cz-domain` (envelope.rs, policy.rs,
  * state.rs, mode.rs, privacy.rs, actor.rs, ids.rs, revision.rs, time.rs).
  *
  * Rules of the mirror:
@@ -87,7 +87,7 @@ export function isRetryableCategory(category: ErrorCategory): boolean {
 }
 
 /** The only error type that crosses the IPC boundary. Never carries secrets or backtraces. */
-export interface G9Error {
+export interface CZError {
   category: ErrorCategory;
   /** Machine-readable code, e.g. `curriculum.invariant_violated`. */
   code: string;
@@ -124,7 +124,7 @@ export function schemaAccepts(reader: SchemaVersion, payload: SchemaVersion): bo
 /**
  * Size limits the backend enforces at the IPC boundary (app-9): the `maxLength` (characters) and
  * `maxItems` of `schemas/ipc/*.request.schema.json`, and the serialized-payload byte caps of
- * `crates/g9-app/src/dispatch.rs` (`payload_cap`, checked before the schema).
+ * `crates/cz-app/src/dispatch.rs` (`payload_cap`, checked before the schema).
  */
 export const IPC_LIMITS = {
   /** `notes.create` / `notes.revise` `title`. */
@@ -175,7 +175,7 @@ export function payloadCap(op: string): number {
  * Metadata the UI sends with every command (handoff §6, ADR-0013, ARCHITECTURE Addendum A.8).
  *
  * The wire shape deliberately has NO `actor`: incoming IPC meta never sets identity. The
- * backend (`g9-app`) assigns the operator actor from the session and refuses payloads that
+ * backend (`cz-app`) assigns the operator actor from the session and refuses payloads that
  * try to carry one. `schemas/ipc/command-meta.schema.json` describes exactly this shape.
  */
 export interface ClientCommandMeta {
@@ -194,8 +194,8 @@ export interface ClientCommandMeta {
 
 /**
  * Full command metadata as the backend sees it after assigning the actor
- * (`g9_domain::envelope::CommandMeta`). The UI never constructs this type for sending;
- * the mock transport builds it internally to mirror `g9-app`.
+ * (`cz_domain::envelope::CommandMeta`). The UI never constructs this type for sending;
+ * the mock transport builds it internally to mirror `cz-app`.
  */
 export interface CommandMeta extends ClientCommandMeta {
   actor: Actor;

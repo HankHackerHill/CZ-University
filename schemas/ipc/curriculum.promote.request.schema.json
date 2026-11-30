@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/curriculum.promote.request",
+  "$id": "https://cz.local/schemas/ipc/curriculum.promote.request",
   "title": "curriculum.promote request (v1.0)",
   "description": "Payload of `curriculum.promote` (payload_schema_version 1.0). Promotes a stored RECONCILED_CANDIDATE curriculum version to APPROVED_CANONICAL. The candidate manifest must hash to the stored manifest_sha256; the original manifest is the operator-supplied approved plan the candidate is reconciled against. Requires a reconciliation report whose promotion_allowed is true and an operator approval (Capability::CURRICULUM_PROMOTE).",
   "type": "object",

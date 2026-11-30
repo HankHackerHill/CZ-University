@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { CalendarEvent } from '../../ipc/operations';
 import { createHarness } from '../../test/render';
 import { CalendarGrid } from './CalendarGrid';
@@ -10,7 +10,7 @@ async function weekEvents(): Promise<CalendarEvent[]> {
   const { client } = createHarness();
   const from = Date.UTC(2026, 10, 15, 23, 0); // Mon 2026-11-16 00:00 Europe/Berlin
   const r = await client.invoke('calendar.list', { from, to: from + 7 * 86_400_000 });
-  if (isG9Error(r)) {
+  if (isCZError(r)) {
     throw new Error(r.code);
   }
   return r.result.events;

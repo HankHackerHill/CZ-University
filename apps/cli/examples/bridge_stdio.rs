@@ -1,25 +1,25 @@
 //! A stand-in for the desktop bridge, for tests: the same backend, driven by JSON lines.
 //!
 //! The desktop shell (`apps/desktop/src-tauri`) cannot be built where there is no GTK or
-//! WebKit, but everything the window talks to is one function, `g9_command(op, meta,
+//! WebKit, but everything the window talks to is one function, `cz_command(op, meta,
 //! payload)`. This example opens the backend exactly as the shell does (`bootstrap::open`, with
 //! `native_confirmation = true`) and answers the same call over stdin and stdout, so that a
 //! browser can drive the real interface against the real Rust backend
-//! (`scripts/e2e/real_backend.cjs`). It is a test tool: it is not part of the shipped `g9`
-//! binary, takes no network input and offers nothing `g9 call` does not.
+//! (`scripts/e2e/real_backend.cjs`). It is a test tool: it is not part of the shipped `cz`
+//! binary, takes no network input and offers nothing `cz call` does not.
 //!
 //! Protocol, one JSON object per line:
 //!
 //! * in:  `{"id": 1, "op": "notes.create", "meta": {..}, "payload": {..}}`
-//! * out: `{"id": 1, "ok": <CommandOutcome>}` or `{"id": 1, "err": <G9Error>}`
+//! * out: `{"id": 1, "ok": <CommandOutcome>}` or `{"id": 1, "err": <CZError>}`
 //! * out, while an approval is being decided: `{"confirm": {"id": 1, "text": "..", "summary": {..}}}`
 //!   followed by one line in: `{"answer": {"id": 1, "approve": true}}`. The text is what the
 //!   native dialog shows; the answer is the operator's.
 //!
 //! Usage: `bridge_stdio --data-dir <dir> [--zone Europe/Berlin] [--program-start YYYY-MM-DD]`
 
-use g9_cli::bootstrap::{self, BootOptions};
-use g9_domain::IanaZone;
+use cz_cli::bootstrap::{self, BootOptions};
+use cz_domain::IanaZone;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -56,7 +56,7 @@ fn main() {
         }
     }
     if let Some(date) = argument(&args, "--program-start") {
-        match g9_cli::seed::parse_date(&date) {
+        match cz_cli::seed::parse_date(&date) {
             Ok(d) => options.program_start = Some(d),
             Err(_) => {
                 eprintln!("bridge_stdio: --program-start must be YYYY-MM-DD");
@@ -91,7 +91,7 @@ fn main() {
             .to_string();
         let meta = request.get("meta").cloned().unwrap_or(Value::Null);
         let payload = request.get("payload").cloned().unwrap_or(Value::Null);
-        let mut confirm = |summary: &g9_app::ApprovalSummary| -> bool {
+        let mut confirm = |summary: &cz_app::ApprovalSummary| -> bool {
             emit(&json!({ "confirm": { "id": id, "text": summary.text(), "summary": summary } }));
             for answer in lines.by_ref() {
                 let Ok(answer) = answer else { return false };
@@ -107,15 +107,15 @@ fn main() {
             false
         };
         let outcome =
-            g9_app::dispatch_confirming(&mut booted.ctx, &op, meta, payload, &mut confirm);
+            cz_app::dispatch_confirming(&mut booted.ctx, &op, meta, payload, &mut confirm);
         match outcome {
             Ok(value) => emit(&json!({ "id": id, "ok": value })),
-            Err(error) => emit(&json!({ "id": id, "err": g9_app_error_value(&error) })),
+            Err(error) => emit(&json!({ "id": id, "err": cz_app_error_value(&error) })),
         }
     }
 }
 
-fn g9_app_error_value(error: &g9_domain::G9Error) -> Value {
+fn cz_app_error_value(error: &cz_domain::CZError) -> Value {
     serde_json::to_value(error).unwrap_or_else(|_| {
         json!({ "category": "INTERNAL", "code": "bridge.serialize", "message": "internal error" })
     })

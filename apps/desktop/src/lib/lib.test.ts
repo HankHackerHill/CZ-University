@@ -20,7 +20,7 @@ describe('canonical JSON and SHA-256', () => {
   });
 });
 
-describe('state-machine tables mirror crates/g9-domain/src/state.rs', () => {
+describe('state-machine tables mirror crates/cz-domain/src/state.rs', () => {
   it('has the same edge counts and terminal states as the Rust tables', () => {
     expect(SESSION_MACHINE.transitions).toHaveLength(15);
     expect(ASSESSMENT_MACHINE.transitions).toHaveLength(10);

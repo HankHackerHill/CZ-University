@@ -1,5 +1,5 @@
 /**
- * Theme preference (`g9.skin`). The theme is applied whenever it or the contrast setting
+ * Theme preference (`cz.skin`). The theme is applied whenever it or the contrast setting
  * changes; `applySkin` is idempotent, so every screen that shows the setting may call this.
  */
 import { useEffect } from 'react';

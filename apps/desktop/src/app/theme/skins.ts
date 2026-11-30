@@ -656,7 +656,7 @@ export const SKINS: readonly Skin[] = [
 
 export const SKIN_IDS: readonly SkinId[] = SKINS.map((s) => s.id);
 export const DEFAULT_SKIN: SkinId = 'ledger';
-export const SKIN_STORAGE_KEY = 'g9.skin';
+export const SKIN_STORAGE_KEY = 'cz.skin';
 
 export const SKIN_GROUPS: readonly { id: SkinGroup; title: string }[] = [
   { id: 'house', title: 'House' },

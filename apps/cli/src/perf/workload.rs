@@ -8,7 +8,7 @@ use crate::meta::MetaOptions;
 use crate::output::CliError;
 use crate::perf::fixture::{self, PROGRAM_START, ZONE};
 use crate::seed;
-use g9_domain::{G9Error, UtcMillis};
+use cz_domain::{CZError, UtcMillis};
 use serde_json::{json, Value};
 
 /// One IPC call.
@@ -33,9 +33,9 @@ fn call(op: &'static str, variant: &'static str, payload: Value) -> Call {
 /// Monday 00:00 local of program week 1 (the busiest calendar week of the
 /// fixture: every block has its event, plus the appointments) and the date
 /// with the most sessions (Monday of week 1, six blocks).
-fn busiest() -> Result<(UtcMillis, String), G9Error> {
+fn busiest() -> Result<(UtcMillis, String), CZError> {
     let zone =
-        g9_domain::IanaZone::parse(ZONE).map_err(|_| G9Error::internal_redacted("perf.zone"))?;
+        cz_domain::IanaZone::parse(ZONE).map_err(|_| CZError::internal_redacted("perf.zone"))?;
     let date = seed::parse_date(PROGRAM_START)?;
     Ok((
         seed::local_instant(date, 0, &zone)?,
@@ -50,7 +50,7 @@ fn busiest() -> Result<(UtcMillis, String), G9Error> {
 /// the context's own zone, the one the backend falls back to),
 /// `retention.due` at `now`, `approvals.list` (Approvals and Audit) and
 /// `audit.recent` with limit 50.
-pub fn budget_reads(now: UtcMillis) -> Result<Vec<Call>, G9Error> {
+pub fn budget_reads(now: UtcMillis) -> Result<Vec<Call>, CZError> {
     let (week_start, day) = busiest()?;
     let week_ms = 7 * 86_400_000;
     Ok(vec![
@@ -73,7 +73,7 @@ pub fn budget_reads(now: UtcMillis) -> Result<Vec<Call>, G9Error> {
 
 /// The other reads the screens issue (not in the budget list): planned by the
 /// gate so that their statements are covered too.
-pub fn other_reads() -> Result<Vec<Call>, G9Error> {
+pub fn other_reads() -> Result<Vec<Call>, CZError> {
     let (_, day) = busiest()?;
     Ok(vec![
         call("approvals.list", "pending", json!({ "state": "PENDING" })),
@@ -199,13 +199,13 @@ pub fn run_other_writes(client: &mut Client) -> Result<usize, CliError> {
 
 /// The instant a client of a finished fixture continues from: 07:00 local on
 /// the day after the timeline.
-pub fn after_fixture() -> Result<UtcMillis, G9Error> {
+pub fn after_fixture() -> Result<UtcMillis, CZError> {
     let zone =
-        g9_domain::IanaZone::parse(ZONE).map_err(|_| G9Error::internal_redacted("perf.zone"))?;
+        cz_domain::IanaZone::parse(ZONE).map_err(|_| CZError::internal_redacted("perf.zone"))?;
     let start = seed::parse_date(PROGRAM_START)?;
     let day = start
         .add_days(fixture::TIMELINE_DAYS)
-        .map_err(|_| G9Error::internal_redacted("perf.date"))?;
+        .map_err(|_| CZError::internal_redacted("perf.date"))?;
     seed::local_instant(day, fixture::CLOCK_DAY_HOUR, &zone)
 }
 
@@ -219,7 +219,7 @@ mod tests {
         let reads = budget_reads(now).unwrap();
         assert_eq!(reads.len(), 6);
         for c in reads.iter().chain(other_reads().unwrap().iter()) {
-            g9_app::schemas::validate_request(c.op, &c.payload)
+            cz_app::schemas::validate_request(c.op, &c.payload)
                 .unwrap_or_else(|e| panic!("{} {}: {e:?}", c.op, c.variant));
         }
         // 2027-01-04 07:00 CET.

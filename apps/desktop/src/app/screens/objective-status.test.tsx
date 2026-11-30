@@ -6,7 +6,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import { createInterceptHarness } from '../../test/intercept';
 import { renderWithIpc } from '../../test/render';
 import { MissionControl } from './MissionControl';
@@ -23,13 +23,13 @@ describe('Mission Control: objective status', () => {
   it('shows In progress for an objective whose linked session started, Planned for the others', async () => {
     const harness = createInterceptHarness((_op, _payload, next) => next());
     const created = await harness.client.invoke('session.create', { planned_minutes: 30, objective_id: 'D15-O1' });
-    if (isG9Error(created)) {
+    if (isCZError(created)) {
       throw new Error(created.code);
     }
     const id = created.result.session_id;
     for (const op of ['session.prepare', 'session.start'] as const) {
       const r = await harness.client.invoke(op, { session_id: id });
-      if (isG9Error(r)) {
+      if (isCZError(r)) {
         throw new Error(r.code);
       }
     }

@@ -1,10 +1,10 @@
 //! Gate A10 (export / deletion propagation), driven through
-//! `g9_app::dispatch` over the week-3 fixture.
+//! `cz_app::dispatch` over the week-3 fixture.
 //!
-//! Registered as `[[test]] a10_export_deletion` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a10_export_deletion` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{scenarios, ScenarioReport};
+use cz_evaluation::{scenarios, ScenarioReport};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {

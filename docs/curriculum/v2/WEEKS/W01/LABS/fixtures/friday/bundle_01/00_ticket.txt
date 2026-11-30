@@ -1,6 +1,6 @@
 Synthetic ticket (lab file). Opened 2099-01-05T08:30:00Z by an invented requester. No real data.
 
-Context: the host tgt runs the spool service g9toy-spool, which hands batches from one team to another.
+Context: the host tgt runs the spool service cztoy-spool, which hands batches from one team to another.
 One team reads batches; the other delivers new ones.
 
 Symptoms reported

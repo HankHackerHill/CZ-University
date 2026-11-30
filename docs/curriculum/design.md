@@ -1,20 +1,20 @@
 # The 12-week curriculum: design, source and how to change it
 
-Status: **PROPOSED**. Built with the owner from the Appendix A skeleton (`data/curriculum/g9-ct9-480.seed.v0.json`, 12 weeks, 72 days, 216 objectives, 480 hours). Nothing here is approved until the operator promotes a version in the application (`docs/curriculum/provenance-and-reconciliation.md`, ADR-0022).
+Status: **PROPOSED**. Built with the owner from the Appendix A skeleton (`data/curriculum/cz-ct9-480.seed.v0.json`, 12 weeks, 72 days, 216 objectives, 480 hours). Nothing here is approved until the operator promotes a version in the application (`docs/curriculum/provenance-and-reconciliation.md`, ADR-0022).
 
 ## Where things live
 
 | What | Path | Edited by hand |
 |---|---|---|
 | The lessons and the data the application imports: one file per week | `docs/curriculum/weeks/week-01.md` to `week-12.md` | yes: this is the source |
-| The manifest the application imports (schema 1.0.0, provenance `PROPOSED_SEED`) | `data/curriculum/g9-ct9-480.draft.v1.json` | no: generated |
+| The manifest the application imports (schema 1.0.0, provenance `PROPOSED_SEED`) | `data/curriculum/cz-ct9-480.draft.v1.json` | no: generated |
 | One `assessment.define` payload per Saturday | `data/curriculum/assessments/W01-BLIND.json` ... `W12-CAPSTONE.json` | no: generated |
-| The lesson sheets the Daily Classroom shows next to the blocks (schema `schemas/curriculum/lesson-sheets.schema.json`) | `data/curriculum/g9-ct9-480.sheets.v1.json` | no: generated |
+| The lesson sheets the Daily Classroom shows next to the blocks (schema `schemas/curriculum/lesson-sheets.schema.json`) | `data/curriculum/cz-ct9-480.sheets.v1.json` | no: generated |
 | Competency by week matrix, prerequisite check, changes against the seed | `docs/curriculum/coverage.md` | no: generated |
 | The builder and its checks | `scripts/build_curriculum.py` | yes |
-| The Appendix A skeleton (the baseline every change is compared with) | `data/curriculum/g9-ct9-480.seed.v0.json` | no |
+| The Appendix A skeleton (the baseline every change is compared with) | `data/curriculum/cz-ct9-480.seed.v0.json` | no |
 
-Change a lesson: edit its week file, run `python3 -I scripts/build_curriculum.py --write`, then `python3 -I scripts/check_curriculum_seed.py data/curriculum/g9-ct9-480.draft.v1.json`. The window shows the new text only after it is rebuilt (`npm run build` in `apps/desktop`). Check without writing: omit `--write`; it fails when a rule is broken or a generated file is out of date.
+Change a lesson: edit its week file, run `python3 -I scripts/build_curriculum.py --write`, then `python3 -I scripts/check_curriculum_seed.py data/curriculum/cz-ct9-480.draft.v1.json`. The window shows the new text only after it is rebuilt (`npm run build` in `apps/desktop`). Check without writing: omit `--write`; it fails when a rule is broken or a generated file is out of date.
 
 ## What the build enforces
 
@@ -28,7 +28,7 @@ Change a lesson: edit its week file, run `python3 -I scripts/build_curriculum.py
 | Every block section has at least 25 words; weekday sections `Recall`, `Theory`, `Guided lab`, `Independent lab`, `Defence and verification`, `Evidence and report`; Saturday sections `Blind practical`, `Remediation`, `Report`, `Performance review`, `Assessment` | no stubs; the six weekday blocks and four Saturday blocks of the manifest are each used |
 | Each day lists at least one external resource with a version and a licence note; the day's own sheet is added as an internal resource `docs/curriculum/weeks/week-NN.md#dNN` | external references carry a version (manifest rule). The fragment is a locator (the day id in lower case, found at the start of the `## DNN —` heading), not a rendered HTML anchor: the builder verifies that the file exists and holds that heading |
 | Each Saturday defines one assessment (code, kind, competency, difficulty within that competency's band, task statement) | importable with `assessment.define` |
-| No hidden or control characters in a source file | the repository scan (`crates/g9-domain/tests/source_text.rs`) |
+| No hidden or control characters in a source file | the repository scan (`crates/cz-domain/tests/source_text.rs`) |
 | Each week file opens with its `**Purpose.**`, `**Lab stack.**`, `**Competencies.**` and `**Accelerator.**` paragraphs; each day's block sections become its lesson sheet, with the day's three objective texts recorded beside them | the sheets file is generated from the same source; the window shows a sheet only when the plan's objective texts equal the recorded ones, so a sheet never appears next to a curriculum it was not written for (`apps/desktop/src/lib/lesson-sheets.ts`) |
 
 ## Learner model and time
@@ -63,7 +63,7 @@ Saturday (300 minutes): blind practical 120, remediation 60, report 60, performa
 | 9 | LLM application and RAG security | llm-rag-security | W09-BLIND (`llm.trust-failure-diagnosis`, 4) |
 | 10 | Agent security, MCP and tool authorization | agentic-mcp-supplychain | W10-BLIND (`agent.workflow-authority`, 3) |
 | 11 | AI red-team, evaluation and supply chain | agentic-mcp-supplychain | W11-BLIND (`ai.threat-model-redteam`, 4) |
-| 12 | Integrated G9/CT9 capstone | all eight | W12-CAPSTONE (`ai.threat-model-redteam`, 5) |
+| 12 | Integrated CZ-University/CT9 capstone | all eight | W12-CAPSTONE (`ai.threat-model-redteam`, 5) |
 
 ## The blind practical, and why "blind" needs a protocol
 
@@ -90,5 +90,5 @@ Whichever is used, record it in the report. Taking the practical when you know t
 | Which blind-practical source (above) each Saturday uses | the operator |
 | Verification of each external resource's terms and version | the operator |
 | NICE Framework pins on competencies (`K-UNPINNED`, `S-UNPINNED`) | the operator, after pinning a framework version |
-| Promotion to `APPROVED_CANONICAL` | the operator: `g9 reconcile`, then `curriculum.import` and `curriculum.promote`, each approved (`promotion.md`); the window has no promote action yet |
+| Promotion to `APPROVED_CANONICAL` | the operator: `cz reconcile`, then `curriculum.import` and `curriculum.promote`, each approved (`promotion.md`); the window has no promote action yet |
 | Whether the competency links of the objectives are stored | open: the manifest carries them and the application validates them, but the importer does not persist them, because `objective_competencies` needs a dimension and a weight that the manifest does not carry and that would be invented |

@@ -1,4 +1,4 @@
-# Research synthesis: the operator of G9 MENTOR (2026-11-13)
+# Research synthesis: the operator of CZ-University MENTOR (2026-11-13)
 
 **Method:** desk synthesis of existing material; no interview, survey or usability test was run. | **Participants:** 1 (the owner and only user)
 **Date range of evidence:** 2026-11-05 to 2026-11-13 | **Researcher:** build session (model), reviewed by nobody else
@@ -7,7 +7,7 @@ Evidence labels: VERIFIED (the owner's own words, quoted from the build session 
 
 ## Executive summary
 
-G9 MENTOR has one user, who is also its owner, a security practitioner who will train with it for hours a day over 12 weeks. Their requests ask for three things at once: an instrument they can trust (audits, honesty, approvals they confirm themselves), a tool that lets them do their own daily work without waiting for the system (create sessions, events, reviews, competencies, evidence, exports), and an interface with real visual ambition ("cutting edge", about twenty themes). The application as rendered on 2026-11-13 served the first well, the second only since this week, and the third weakly: it read like an engineering console, with operation names and requirement ids in the copy, no charts, and forms that were hard to scan. The redesign therefore keeps the honesty rules, moves the system vocabulary one step back, and makes today's work and the state of the record visible at a glance.
+CZ-University MENTOR has one user, who is also its owner, a security practitioner who will train with it for hours a day over 12 weeks. Their requests ask for three things at once: an instrument they can trust (audits, honesty, approvals they confirm themselves), a tool that lets them do their own daily work without waiting for the system (create sessions, events, reviews, competencies, evidence, exports), and an interface with real visual ambition ("cutting edge", about twenty themes). The application as rendered on 2026-11-13 served the first well, the second only since this week, and the third weakly: it read like an engineering console, with operation names and requirement ids in the copy, no charts, and forms that were hard to scan. The redesign therefore keeps the honesty rules, moves the system vocabulary one step back, and makes today's work and the state of the record visible at a glance.
 
 ## Key themes
 
@@ -23,7 +23,7 @@ G9 MENTOR has one user, who is also its owner, a security practitioner who will 
 ### Theme 2: Visual ambition, with personality on demand
 **Prevalence:** 3 messages, two of them the longest design instructions in the session.
 **Supporting evidence:**
-- "I want full design max output and effort. Build the entire frontend and ui/ux for g9 mentor use the most up to date new cutting edge styles" (2026-11-10, VERIFIED)
+- "I want full design max output and effort. Build the entire frontend and ui/ux for cz mentor use the most up to date new cutting edge styles" (2026-11-10, VERIFIED)
 - "Add around 20 theme types including but not limited to hacker theme, retro, nostalgia, clean crisp, modern tech, professional, etc" (2026-11-10, VERIFIED)
 - "Now go all in and design the entire app" (2026-11-13, VERIFIED)
 **Implication:** The house style must look current and deliberate; the 21 themes stay, and every theme must keep working through any redesign. A second request for "max design" after a first redesign is evidence that the first one did not land (INFERRED).
@@ -101,4 +101,4 @@ The self-run plan in `docs/research/research-plan.md` answers these in the first
 - One participant, and the evidence is their instructions to a builder, not observed use: it shows what they asked for, not what they do. Nobody has used the application for a working day yet.
 - All quotes are from the build session (dates as given). Spelling of two quotes was normalised ("clouding" read as "including", "chrisp" as "crisp"); meaning unchanged.
 - Counts ("3 of 26 messages") are counts of the owner's messages in the session transcript, excluding one-word continuations; they indicate emphasis, not frequency of a behaviour.
-- The observations of the rendered application were made in Chromium against the mock transport at 1440 px wide, not in the Tauri window on the G9 host (NOT RUN there).
+- The observations of the rendered application were made in Chromium against the mock transport at 1440 px wide, not in the Tauri window on the CZ-University host (NOT RUN there).

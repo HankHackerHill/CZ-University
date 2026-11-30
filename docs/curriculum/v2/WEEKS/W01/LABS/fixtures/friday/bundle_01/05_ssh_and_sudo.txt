@@ -1,9 +1,9 @@
 Part 1: captured by labanalyst, 2099-01-05T08:51:00Z to 08:53:00Z.
 
 $ ls /etc/ssh/sshd_config.d/
-10-g9-lab.conf
+10-cz-lab.conf
 
-$ cat /etc/ssh/sshd_config.d/10-g9-lab.conf
+$ cat /etc/ssh/sshd_config.d/10-cz-lab.conf
 # Synthetic lab file.
 PasswordAuthentication no
 KbdInteractiveAuthentication no

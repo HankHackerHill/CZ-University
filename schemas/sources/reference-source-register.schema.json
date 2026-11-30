@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/sources/reference-source-register",
-  "title": "G9 reference source register",
+  "$id": "https://cz.local/schemas/sources/reference-source-register",
+  "title": "CZ-University reference source register",
   "description": "Candidate authoritative cybersecurity and AI reference sources for the research-ingestion stage (Stage 12). A proposal: nothing here is approved for ingestion, and every verification level must be backed by evidence.",
   "type": "object",
   "additionalProperties": false,

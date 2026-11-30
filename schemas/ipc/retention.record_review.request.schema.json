@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/retention.record_review.request",
+  "$id": "https://cz.local/schemas/ipc/retention.record_review.request",
   "title": "retention.record_review request (v1.0)",
   "description": "Request payload for `retention.record_review`: the outcome of one review; the baseline schedule advances in the same transaction.",
   "type": "object",

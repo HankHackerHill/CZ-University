@@ -7,7 +7,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { isG9Error, type InvokeResult } from '../../ipc/client';
+import { isCZError, type InvokeResult } from '../../ipc/client';
 import type { CompetencyProjection, OperationName, RequestOf } from '../../ipc/operations';
 import { encodeBase64 } from '../../ipc/transports/mock-attachments';
 import { STORAGE_BUSY, createInterceptHarness, outcome } from '../../test/intercept';
@@ -16,7 +16,7 @@ import { Assessments } from './Assessments';
 import { CompetencyGraph } from './CompetencyGraph';
 
 function ok<K extends OperationName>(r: InvokeResult<K>) {
-  if (isG9Error(r)) {
+  if (isCZError(r)) {
     throw new Error(`${r.category} ${r.code}`);
   }
   return r.result;

@@ -1,8 +1,8 @@
 /**
  * Tauri transport. The only place `@tauri-apps/api` is referenced, and only through a
  * dynamic import so that the bundle, tests and the browser dev server never need the Tauri
- * runtime. The bridge exposes exactly one command, `g9_command`, which forwards
- * `{ op, meta, payload }` to `g9-app` (ARCHITECTURE §2 rule 6).
+ * runtime. The bridge exposes exactly one command, `cz_command`, which forwards
+ * `{ op, meta, payload }` to `cz-app` (ARCHITECTURE §2 rule 6).
  */
 import type { IpcTransport } from '../client';
 import type { OperationName } from '../operations';
@@ -34,7 +34,7 @@ export function createTauriTransport(): IpcTransport {
     kind: 'tauri',
     async invoke(op: OperationName, meta: ClientCommandMeta, payload: unknown): Promise<unknown> {
       if (!hasTauriRuntime()) {
-        // Returned (not thrown) as a G9Error so the client narrows it like any backend error.
+        // Returned (not thrown) as a CZError so the client narrows it like any backend error.
         return {
           category: 'RESOURCE_UNAVAILABLE',
           code: 'ipc.tauri_runtime_missing',
@@ -42,8 +42,8 @@ export function createTauriTransport(): IpcTransport {
         };
       }
       const invoke = await loadInvoke();
-      // Tauri rejects the promise with the command's `Err` value: a G9Error-shaped JSON object.
-      return invoke('g9_command', { op, meta, payload }).catch((err: unknown) => err);
+      // Tauri rejects the promise with the command's `Err` value: a CZError-shaped JSON object.
+      return invoke('cz_command', { op, meta, payload }).catch((err: unknown) => err);
     },
   };
 }

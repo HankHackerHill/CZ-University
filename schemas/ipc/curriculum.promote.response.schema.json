@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/curriculum.promote.response",
+  "$id": "https://cz.local/schemas/ipc/curriculum.promote.response",
   "title": "curriculum.promote response (v1.0)",
   "description": "`result` of CommandOutcome for `curriculum.promote` (payload_schema_version 1.0).",
   "type": "object",

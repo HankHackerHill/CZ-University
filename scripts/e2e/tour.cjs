@@ -41,7 +41,7 @@ async function withApproval(h, op, payload, extra = {}) {
   try {
     if (process.argv.includes('--import')) {
       // The curriculum that ships with the window (ADR-0022): the built draft, not the Appendix A seed.
-      const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'data/curriculum/g9-ct9-480.draft.v1.json'), 'utf8'));
+      const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'data/curriculum/cz-ct9-480.draft.v1.json'), 'utf8'));
       const r = await withApproval(h, 'curriculum.import', { manifest, provenance: 'PROPOSED_SEED' });
       console.log('import:', r.ok ? JSON.stringify(r.ok.result) : JSON.stringify(r.err));
     }

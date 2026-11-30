@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { createClient, isG9Error, type IpcTransport } from '../../ipc/client';
+import { createClient, isCZError, type IpcTransport } from '../../ipc/client';
 import { IpcProvider } from '../ipc-context';
 import { SCREENS, routes } from '../router';
 import { createHarness, renderWithIpc } from '../../test/render';
@@ -176,7 +176,7 @@ describe('Assessments and Approvals/Audit', () => {
   it('lists approval requests with hash and expiry and shows an intact audit chain', async () => {
     const harness = createHarness();
     const r = await harness.client.invoke('assessment.approve_final', { attempt_id: 'mock-attempt-prev' });
-    expect(isG9Error(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
+    expect(isCZError(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
     renderWithIpc(<ApprovalsAudit />, harness);
     const card = await screen.findByTestId('approval-card');
     expect(within(card).getByTestId('approval-hash')).toHaveTextContent(/^[0-9a-f]{64}$/);
@@ -206,7 +206,7 @@ describe('Settings/Recovery', () => {
     expect(within(table).getByRole('button', { name: 'Verify' })).toBeDisabled();
     const toggle = screen.getByRole('button', { name: /High contrast/ });
     await user.click(toggle);
-    expect(localStorage.getItem('g9.contrast')).toBe('high');
+    expect(localStorage.getItem('cz.contrast')).toBe('high');
     expect(document.documentElement.dataset.contrast).toBe('high');
   });
 });

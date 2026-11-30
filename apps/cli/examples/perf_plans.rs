@@ -8,20 +8,20 @@
 //! statement on it and on the full fixture given with `--fixture`, and prints
 //! the comparison as JSON. Nothing is written to the full fixture (it is opened
 //! without migrating and only read). The reduced fixture writes `SEEDED` rows
-//! straight to storage, so, like `g9 perf-fixture` and `perf_ipc`, the tool
+//! straight to storage, so, like `cz perf-fixture` and `perf_ipc`, the tool
 //! runs only with `--scratch` (`--work` must be a disposable directory; the
 //! build also refuses a directory that already holds a database).
 //!
-//! Usage: `cargo run -p g9-cli --example perf_plans -- --fixture <full fixture dir> --work <new scratch dir> --scratch`
+//! Usage: `cargo run -p cz-cli --example perf_plans -- --fixture <full fixture dir> --work <new scratch dir> --scratch`
 
-// `CliError` carries a `G9Error` by value (the closed IPC error contract).
+// `CliError` carries a `CZError` by value (the closed IPC error contract).
 #![allow(clippy::result_large_err)]
 
-use g9_cli::perf::fixture::{self, FixtureOptions};
-use g9_cli::perf::{plans, workload};
-use g9_domain::G9Error;
-use g9_storage::diagnostics::{self, StatementCapture};
-use g9_storage::Database;
+use cz_cli::perf::fixture::{self, FixtureOptions};
+use cz_cli::perf::{plans, workload};
+use cz_domain::CZError;
+use cz_storage::diagnostics::{self, StatementCapture};
+use cz_storage::Database;
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -52,7 +52,7 @@ fn main() {
         .unwrap_or_else(|e| fail(&e.to_string()));
     let mut capture = None;
     let (report, mut client) = fixture::build(&options, &mut |db| {
-        capture = Some(StatementCapture::install(db.conn_mut()).map_err(G9Error::from)?);
+        capture = Some(StatementCapture::install(db.conn_mut()).map_err(CZError::from)?);
         Ok(())
     })
     .unwrap_or_else(|e| fail(&format!("reduced fixture: {e}")));
@@ -64,8 +64,8 @@ fn main() {
     let statements = capture.statements();
     let reduced = client.ctx.database();
     let full_db = Database::open(
-        PathBuf::from(&full).join(g9_cli::bootstrap::DATABASE_FILE),
-        g9_app::database_options("perf-plans").no_auto_migrate(),
+        PathBuf::from(&full).join(cz_cli::bootstrap::DATABASE_FILE),
+        cz_app::database_options("perf-plans").no_auto_migrate(),
     )
     .unwrap_or_else(|e| fail(&format!("open the full fixture: {e}")));
     let on_reduced = plans::plan_all(reduced, &statements).unwrap_or_else(|e| fail(&e.code));

@@ -1,11 +1,11 @@
 //! PERF-3: the query-plan gate.
 //!
 //! The SQL the repositories actually run is captured on the connection
-//! (`g9_storage::diagnostics::StatementCapture`, SQLite's statement trace)
+//! (`cz_storage::diagnostics::StatementCapture`, SQLite's statement trace)
 //! while a representative workload runs: the PERF-1 fixture builder at 1/25
-//! of the budget sizes (every operation it uses, through `g9_app::dispatch`)
+//! of the budget sizes (every operation it uses, through `cz_app::dispatch`)
 //! and then every read the screens issue and the writes the fixture does not
-//! make (`g9_cli::perf::workload::{run_reads, run_other_writes}`). Each
+//! make (`cz_cli::perf::workload::{run_reads, run_other_writes}`). Each
 //! distinct statement is planned with `EXPLAIN QUERY PLAN` (parameters
 //! unbound). A step that reads a whole table ([`plans::ScanKind`]: a `SCAN`,
 //! an automatic index, or a `SEARCH` that no constraint narrows) of a table
@@ -25,7 +25,7 @@
 //!
 //! | Check | Test |
 //! |---|---|
-//! | the SQL literals of g9-storage the workload does not reach, planned from the source (complete statements; a literal with a `format!` placeholder cannot be planned alone and stays uncovered) | `unreached_sql_literals_are_planned_from_the_source` |
+//! | the SQL literals of cz-storage the workload does not reach, planned from the source (complete statements; a literal with a `format!` placeholder cannot be planned alone and stays uncovered) | `unreached_sql_literals_are_planned_from_the_source` |
 //! | foreign-key lookups SQLite runs internally on a parent change: every foreign key of a large table has a child-side index | `every_foreign_key_of_a_large_table_has_a_lookup_index` |
 //! | trigger programs (traced as one `-- TRIGGER` line each): no trigger body reads a table | `trigger_programs_read_no_table` |
 //! | the gate bites: a dropped index, a query that stops using its index (`+session_id`) and a MIN/MAX lookup that stops using its index (`+note_id`) all fail it | `the_gate_fails_when_*` |
@@ -33,15 +33,15 @@
 //! | the tables the fixture leaves empty: classified by growth, written by no code, or listed as not classified | `only_listed_growth_tables_lack_a_fixture_writer` (printed) |
 //! | no source but `diagnostics.rs` carries the marker the capture filters on | `only_the_diagnostics_module_writes_its_marker` |
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-// `CliError` carries a `G9Error` by value (the closed IPC error contract).
+// `CliError` carries a `CZError` by value (the closed IPC error contract).
 #![allow(clippy::result_large_err)]
 
-use g9_cli::perf::fixture::{self, FixtureOptions};
-use g9_cli::perf::plans::{self, Allowed, Shape, StatementPlan, ANY_TABLE};
-use g9_cli::perf::workload;
-use g9_domain::{G9Error, UtcMillis};
-use g9_storage::diagnostics::{self, StatementCapture};
-use g9_storage::{Database, OpenOptions};
+use cz_cli::perf::fixture::{self, FixtureOptions};
+use cz_cli::perf::plans::{self, Allowed, Shape, StatementPlan, ANY_TABLE};
+use cz_cli::perf::workload;
+use cz_domain::{CZError, UtcMillis};
+use cz_storage::diagnostics::{self, StatementCapture};
+use cz_storage::{Database, OpenOptions};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -54,7 +54,7 @@ const DIVISOR: u32 = 25;
 const LARGE_ROWS: u64 = 500;
 
 /// Tables with at least [`LARGE_ROWS`] rows in the PERF-1 fixture at the
-/// budget sizes, with that count (`g9 perf-fixture --scratch --divisor 1`,
+/// budget sizes, with that count (`cz perf-fixture --scratch --divisor 1`,
 /// per-table rows of its checksum report, measured 2026-11-17 in the
 /// sandbox).
 const LARGE_TABLES: &[(&str, u64)] = &[
@@ -121,7 +121,7 @@ const NOT_LARGE_AT_FULL_SIZE: &[(&str, u64)] = &[
 ];
 
 /// The validation-eligibility query of `competency.projection`
-/// (`crates/g9-storage/src/repos/competency.rs`, `WITH RECURSIVE ineligible`).
+/// (`crates/cz-storage/src/repos/competency.rs`, `WITH RECURSIVE ineligible`).
 const ELIGIBILITY_SQL: &str = concat!(
     "WITH RECURSIVE ineligible(id) AS ( SELECT e.observation_id FROM ",
     "competency_observation_evidence e WHERE e.validation_eligible = 0 UNION SELECT o.id FROM",
@@ -172,7 +172,7 @@ const ALLOWED: &[Allowed] = &[
             "operation, resource_kind, resource_id, decision, outcome, request_id, trace_id, ",
             "details_sha256 FROM audit_metadata ORDER BY seq",
         ),
-        reason: "AuditChain::verify_chain recomputes the whole hash chain, so it reads every row by design (recovery at open). FINDING PERF-F3: audit.recent runs it on every call too (crates/g9-app/src/commands/audit.rs), linear in the audit rows; an anchored or incremental verification is a g9-app/g9-storage change",
+        reason: "AuditChain::verify_chain recomputes the whole hash chain, so it reads every row by design (recovery at open). FINDING PERF-F3: audit.recent runs it on every call too (crates/cz-app/src/commands/audit.rs), linear in the audit rows; an anchored or incremental verification is a cz-app/cz-storage change",
         shape: None,
     },
     Allowed {
@@ -184,7 +184,7 @@ const ALLOWED: &[Allowed] = &[
             "study_block_id FROM study_sessions WHERE (?1 IS NULL OR state = ?1) AND (?2 = 1 OR ",
             "data_domain = ?3) ORDER BY planned_start_utc, created_at, id",
         ),
-        reason: "FINDING PERF-F1: session.list reads every session through this statement even for one date (crates/g9-app/src/commands/sessions.rs filters the date in Rust) and builds a view of each session it keeps (intervals and corrections read twice, the study block once); a planned_start_utc range predicate can use the existing idx_study_sessions_planned (repository and handler change, no migration)",
+        reason: "FINDING PERF-F1: session.list reads every session through this statement even for one date (crates/cz-app/src/commands/sessions.rs filters the date in Rust) and builds a view of each session it keeps (intervals and corrections read twice, the study block once); a planned_start_utc range predicate can use the existing idx_study_sessions_planned (repository and handler change, no migration)",
         shape: None,
     },
     Allowed {
@@ -237,7 +237,7 @@ const ALLOWED: &[Allowed] = &[
     Allowed {
         table: "idempotency_records",
         sql: "SELECT MAX(created_at) FROM idempotency_records",
-        reason: "g9_storage::idempotency::purge_cutoff (recovery at open): MAX of an indexed column is SQLite's min/max optimisation, one seek to the end of idx_idempotency_records_created_at, although the plan shows the index search without a constraint",
+        reason: "cz_storage::idempotency::purge_cutoff (recovery at open): MAX of an indexed column is SQLite's min/max optimisation, one seek to the end of idx_idempotency_records_created_at, although the plan shows the index search without a constraint",
         shape: None,
     },
     Allowed {
@@ -249,19 +249,19 @@ const ALLOWED: &[Allowed] = &[
             "AND json_type(r.outcome_json, a.path || '.\"' || ?3 || '\"') IS NOT NULL) ",
             "ORDER BY r.created_at, r.actor_id, r.idempotency_key",
         ),
-        reason: "g9_storage::idempotency::results_quoting (data-inventory gap G1): deleting a calendar event must redact its title from every stored outcome that quotes it, found by JSON structure so no copy is missed whichever operation stored it (one json_tree pass per record that contains the id; the self-join it replaced was quadratic, final security review ipc-3); it runs once per deletion, and the table holds at most RETENTION_DAYS (30) of records because recovery purges older ones at open. An indexed resource column would need a migration and could miss copies quoted by other operations",
+        reason: "cz_storage::idempotency::results_quoting (data-inventory gap G1): deleting a calendar event must redact its title from every stored outcome that quotes it, found by JSON structure so no copy is missed whichever operation stored it (one json_tree pass per record that contains the id; the self-join it replaced was quadratic, final security review ipc-3); it runs once per deletion, and the table holds at most RETENTION_DAYS (30) of records because recovery purges older ones at open. An indexed resource column would need a migration and could miss copies quoted by other operations",
         shape: None,
     },
     Allowed {
         table: ANY_TABLE,
         sql: "SELECT * FROM {name} WHERE {clause} ORDER BY rowid",
-        reason: "g9_storage::export::collect: export.request (approval-gated, operator-initiated, one consistent read inside the command transaction) reads every row of the selected domains by design, including the parent rows its domain filters select through; not an interactive read. Shape::ExportSelect admits only export's own filter forms",
+        reason: "cz_storage::export::collect: export.request (approval-gated, operator-initiated, one consistent read inside the command transaction) reads every row of the selected domains by design, including the parent rows its domain filters select through; not an interactive read. Shape::ExportSelect admits only export's own filter forms",
         shape: Some(Shape::ExportSelect),
     },
     Allowed {
         table: ANY_TABLE,
         sql: "SELECT COUNT(*) FROM \"{quoted}\"",
-        reason: "g9_storage::migrations::table_counts, run by backup::create_snapshot (backup.create: operator-initiated, not interactive) on the live database: the per-table row counts the snapshot's relationship check compares; the Online Backup API copies every page of the database in the same command, so the counts add a read of the same order. Shape::QuotedTableCount admits one quoted table name and nothing else",
+        reason: "cz_storage::migrations::table_counts, run by backup::create_snapshot (backup.create: operator-initiated, not interactive) on the live database: the per-table row counts the snapshot's relationship check compares; the Online Backup API copies every page of the database in the same command, so the counts add a read of the same order. Shape::QuotedTableCount admits one quoted table name and nothing else",
         shape: Some(Shape::QuotedTableCount),
     },
 ];
@@ -278,7 +278,7 @@ const ALLOWED_UNREACHED: &[Allowed] = &[
     Allowed {
         table: "time_intervals",
         sql: "SELECT COUNT(*) FROM time_intervals WHERE end_utc > ?1",
-        reason: "g9_storage::repos::sessions::open_interval runs it only for a backdated start (start_utc < now); g9-app always starts an interval at the current reading (crates/g9-app/src/commands/sessions.rs, session.start/resume), so no operation reaches it. Exposing a backdated start would need an index on time_intervals (end_utc), i.e. a migration",
+        reason: "cz_storage::repos::sessions::open_interval runs it only for a backdated start (start_utc < now); cz-app always starts an interval at the current reading (crates/cz-app/src/commands/sessions.rs, session.start/resume), so no operation reaches it. Exposing a backdated start would need an index on time_intervals (end_utc), i.e. a migration",
         shape: None,
     },
 ];
@@ -301,7 +301,7 @@ fn workload() -> &'static Workload {
         let options = FixtureOptions::new(dir.path().join("fixture"), DIVISOR).unwrap();
         let mut capture = None;
         let (report, mut client) = fixture::build(&options, &mut |db| {
-            capture = Some(StatementCapture::install(db.conn_mut()).map_err(G9Error::from)?);
+            capture = Some(StatementCapture::install(db.conn_mut()).map_err(CZError::from)?);
             Ok(())
         })
         .unwrap();
@@ -348,10 +348,10 @@ fn render(findings: &[plans::Finding]) -> String {
 }
 
 fn storage_src() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/g9-storage/src")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/cz-storage/src")
 }
 
-/// `(path relative to g9-storage/src, source)` of the `.rs` files of `dir`,
+/// `(path relative to cz-storage/src, source)` of the `.rs` files of `dir`,
 /// sorted; `diagnostics.rs` (the tooling's own statements, never captured by
 /// design) left out.
 fn sources(dir: &Path) -> Vec<(String, String)> {
@@ -494,7 +494,7 @@ fn the_large_table_list_matches_the_fixture() {
         .collect();
     assert!(
         unclassified.is_empty(),
-        "tables to classify as large or not (measure them with `g9 perf-fixture --scratch --divisor 1`): {unclassified:?}"
+        "tables to classify as large or not (measure them with `cz perf-fixture --scratch --divisor 1`): {unclassified:?}"
     );
 }
 
@@ -502,7 +502,7 @@ fn the_large_table_list_matches_the_fixture() {
 /// classification is visibly incomplete for them: each is either classified
 /// by expected growth ([`GROWS_IN_USE`]) or printed as not classified (the
 /// list is part of the PERF-3 report). A table that is written by no code
-/// (no `INSERT INTO <table>` literal in g9-storage) cannot grow.
+/// (no `INSERT INTO <table>` literal in cz-storage) cannot grow.
 #[test]
 fn only_listed_growth_tables_lack_a_fixture_writer() {
     let w = workload();
@@ -537,13 +537,13 @@ fn only_listed_growth_tables_lack_a_fixture_writer() {
         .filter(|t| written(t) && !growth.contains(t))
         .collect();
     println!(
-        "tables without rows in the fixture: {}; classified by growth: {growth:?}; written by no SQL literal of g9-storage: {unwritten:?}; written, not classified (expected to stay below {LARGE_ROWS} rows a year, or written only by operations the fixture does not run): {other:?}",
+        "tables without rows in the fixture: {}; classified by growth: {growth:?}; written by no SQL literal of cz-storage: {unwritten:?}; written, not classified (expected to stay below {LARGE_ROWS} rows a year, or written only by operations the fixture does not run): {other:?}",
         empty.len()
     );
     for (table, _) in GROWS_IN_USE {
         assert!(
             written(table),
-            "{table} is written by no SQL literal of g9-storage"
+            "{table} is written by no SQL literal of cz-storage"
         );
     }
     for table in [
@@ -768,8 +768,8 @@ fn only_the_diagnostics_module_writes_its_marker() {
         .collect();
     assert_eq!(
         carrying,
-        vec!["crates/g9-storage/src/diagnostics.rs".to_string()],
-        "the diagnostics marker belongs to g9_storage::diagnostics only"
+        vec!["crates/cz-storage/src/diagnostics.rs".to_string()],
+        "the diagnostics marker belongs to cz_storage::diagnostics only"
     );
 }
 
@@ -802,13 +802,13 @@ fn allowances_name_storage_sql() {
             assert_eq!(
                 matching.len(),
                 1,
-                "a template allowance must match exactly one SQL literal of g9-storage: {} matches {matching:?}",
+                "a template allowance must match exactly one SQL literal of cz-storage: {} matches {matching:?}",
                 allowance.sql
             );
         } else {
             assert!(
                 !matching.is_empty(),
-                "an allowance names a statement that is no SQL literal of g9-storage: {}",
+                "an allowance names a statement that is no SQL literal of cz-storage: {}",
                 allowance.sql
             );
         }
@@ -856,11 +856,11 @@ fn coverage_of_the_storage_sql_is_reported() {
     let repos = plans::coverage(&sources(&storage_src().join("repos")), &ran);
     let other = plans::coverage(&sources(&storage_src()), &ran);
     println!(
-        "coverage, crates/g9-storage/src/repos: {} of {} SQL literals reached",
+        "coverage, crates/cz-storage/src/repos: {} of {} SQL literals reached",
         repos.reached, repos.literals
     );
     println!(
-        "coverage, crates/g9-storage/src (other modules, diagnostics.rs excluded): {} of {} SQL literals reached",
+        "coverage, crates/cz-storage/src (other modules, diagnostics.rs excluded): {} of {} SQL literals reached",
         other.reached, other.literals
     );
     println!("unreached (repos):\n  {}", repos.unreached.join("\n  "));
@@ -884,7 +884,7 @@ fn coverage_of_the_storage_sql_is_reported() {
         .filter(|sql| !literals.iter().any(|l| plans::literal_matches(l, sql)))
         .collect();
     println!(
-        "statements planned that match no SQL literal of g9-storage/src (built at run time elsewhere): {}",
+        "statements planned that match no SQL literal of cz-storage/src (built at run time elsewhere): {}",
         foreign.len()
     );
     for sql in &foreign {
@@ -892,12 +892,12 @@ fn coverage_of_the_storage_sql_is_reported() {
     }
 }
 
-/// The statement capture (`g9-storage` feature `statement-trace`, rusqlite's
-/// `trace`) stays out of production builds: it is defined in g9-storage's
+/// The statement capture (`cz-storage` feature `statement-trace`, rusqlite's
+/// `trace`) stays out of production builds: it is defined in cz-storage's
 /// `[features]` and enabled only from the `[dev-dependencies]` of this crate.
 /// Cargo's resolver 2 does not unify dev-dependency features into a build
-/// that does not compile tests or examples, so `cargo build -p g9-cli --bin
-/// g9` and the desktop shell build without it.
+/// that does not compile tests or examples, so `cargo build -p cz-cli --bin
+/// cz` and the desktop shell build without it.
 #[test]
 fn statement_trace_is_enabled_by_dev_dependencies_only() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -942,9 +942,9 @@ fn statement_trace_is_enabled_by_dev_dependencies_only() {
         uses,
         vec![
             "apps/cli/Cargo.toml [dev-dependencies]".to_string(),
-            "crates/g9-storage/Cargo.toml [features]".to_string(),
+            "crates/cz-storage/Cargo.toml [features]".to_string(),
         ],
-        "statement-trace may only be defined by g9-storage and enabled by a dev-dependency"
+        "statement-trace may only be defined by cz-storage and enabled by a dev-dependency"
     );
 }
 
@@ -987,7 +987,7 @@ fn every_foreign_key_of_a_large_table_has_a_lookup_index() {
     );
 }
 
-/// The SQL literals of g9-storage that the workload does not reach, planned
+/// The SQL literals of cz-storage that the workload does not reach, planned
 /// from the source text (complete statements only: a literal with a
 /// `format!` placeholder is completed at run time and cannot be planned
 /// alone). Not a substitute for the workload, whose statements are what the

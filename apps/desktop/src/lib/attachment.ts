@@ -1,12 +1,12 @@
 /**
  * What the window lets the operator attach (Learning Journal), before anything is sent.
  * Mirrors the IPC contract of `evidence.attach_file` (schemas/ipc/evidence.attach_file.request,
- * crates/g9-app/src/commands/evidence.rs); the backend re-checks every rule and also checks the
+ * crates/cz-app/src/commands/evidence.rs); the backend re-checks every rule and also checks the
  * bytes themselves (signatures, UTF-8, JSON), which the window does not try to judge.
  */
 import type { AttachmentMediaType } from '../ipc/operations';
 
-/** The IPC allow-list (g9-evidence `MediaType::ALLOWED`, the request schema's `media_type` enum). */
+/** The IPC allow-list (cz-evidence `MediaType::ALLOWED`, the request schema's `media_type` enum). */
 export const ATTACHMENT_MEDIA_TYPES: readonly AttachmentMediaType[] = [
   'text/markdown',
   'text/plain',

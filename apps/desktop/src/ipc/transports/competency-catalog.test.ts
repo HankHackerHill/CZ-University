@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * The mock's competency catalog is a copy of the packs that ship with the application (the
- * pack.json file of each directory under data/competency-packs, embedded by g9-app). It must say
+ * pack.json file of each directory under data/competency-packs, embedded by cz-app). It must say
  * what the packs say.
  */
 import { readFileSync, readdirSync } from 'node:fs';

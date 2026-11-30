@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/notes.list.request",
+  "$id": "https://cz.local/schemas/ipc/notes.list.request",
   "title": "notes.list request (v1.0)",
   "description": "Request payload for `notes.list`: the newest notes of the scope domain, without their bodies.",
   "type": "object",

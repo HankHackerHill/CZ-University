@@ -1,4 +1,4 @@
-//! `g9 approve`, `g9 reject`, `g9 approvals`: wrappers over `approvals.decide`
+//! `cz approve`, `cz reject`, `cz approvals`: wrappers over `approvals.decide`
 //! and `approvals.list`. The decision is an operator command like any other
 //! (policy, binding MAC, audit row), so the backend owns the outcome.
 

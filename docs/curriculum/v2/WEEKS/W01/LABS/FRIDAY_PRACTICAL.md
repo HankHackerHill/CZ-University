@@ -16,7 +16,7 @@ The practical is blind in the plan's sense: the instance is a modified scenario 
 PROPOSED and unsigned. A line without a signed rules-of-engagement record is void.
 
 ```text
-SCOPE W01-FRIDAY | TARGET G9-TGT-01 | CLASS E | ADDR 10.77.20.20 (the spool service and the SSH daemon are exercised only through 127.0.0.1 inside the guest) | FROM G9-TGT-01 console | WINDOW 2026-11-20T13:45/2026-11-20T16:15 America/Chicago | ALLOW read-only enumeration as the analyst account; access tests as the synthetic accounts through sudo from the administrator account, only after the written reason; changes under /srv/g9toy-spool, /etc/g9toy-spool, /etc/systemd/system/g9toy-spool.service and its drop-in directory, /etc/sudoers.d and /etc/ssh/sshd_config.d with a configuration check before every reload; one SSH probe that sends no credential | DENY every other address, any password guess or authentication attempt with a password, any real key, any change outside the listed paths, package installation, the router and the other guests, scanning of any kind | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
+SCOPE W01-FRIDAY | TARGET CZ-TGT-01 | CLASS E | ADDR 10.77.20.20 (the spool service and the SSH daemon are exercised only through 127.0.0.1 inside the guest) | FROM CZ-TGT-01 console | WINDOW 2026-11-20T13:45/2026-11-20T16:15 America/Chicago | ALLOW read-only enumeration as the analyst account; access tests as the synthetic accounts through sudo from the administrator account, only after the written reason; changes under /srv/cztoy-spool, /etc/cztoy-spool, /etc/systemd/system/cztoy-spool.service and its drop-in directory, /etc/sudoers.d and /etc/ssh/sshd_config.d with a configuration check before every reload; one SSH probe that sends no credential | DENY every other address, any password guess or authentication attempt with a password, any real key, any change outside the listed paths, package installation, the router and the other guests, scanning of any kind | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
 SCOPE W01-FRIDAY-P | TARGET DATA:w01-friday-bundle | CLASS A | ADDR none (offline text files) | FROM host text editor and the shell for hashes only | WINDOW 2026-11-20T13:45/2026-11-20T16:15 America/Chicago | ALLOW reading the files of the evidence bundle, writing your own notes | DENY running any command from the bundle on any system, any network access | STOP STOP-01..STOP-16 | ROE <record id> | TERMS none
 ```
 
@@ -28,10 +28,10 @@ Accounts of the local scenario: `labanalyst` (an unprivileged assessment account
 
 | Item | Value |
 |---|---|
-| Guest | `G9-TGT-01`, DMZ `10.77.20.20/24`, one NIC, no route to the LAN or the Internet; the tests T8, T6, T7 and T5 current from the guided lab; nothing else runs |
+| Guest | `CZ-TGT-01`, DMZ `10.77.20.20/24`, one NIC, no route to the LAN or the Internet; the tests T8, T6, T7 and T5 current from the guided lab; nothing else runs |
 | Stack | the target alone: 2 vCPU, 3 GiB, 40 GiB thin |
 | Principals and groups | `labadmin`; `labanalyst`; `labuser6` (group `shippers`); `labuser7` (group `loaders`); `svcspool` (service account); the policy below |
-| Service | `g9toy-spool.service`: the toy service of the guided lab in a third instance, TCP port 8100 |
+| Service | `cztoy-spool.service`: the toy service of the guided lab in a third instance, TCP port 8100 |
 | Baseline | the clean state built by `friday/provision_baseline.sh` from the read-only medium (it plants no fault) and then changed by the preparer; the preparer's record of what was changed is sealed until the report is submitted |
 | Setup time, ESTIMATE, not measured | 15 to 20 minutes for the baseline, 10 minutes for the preparer's changes; neither is counted in the 150 minutes |
 | Tests current | T8, T6, T7, T5 for this guest, from the guided lab, taken after the last baseline restore; if stale, the local mode is BLOCKED and the paper or hosted mode applies |
@@ -45,12 +45,12 @@ Principals
   labanalyst  assessment account; read-only; no sudo.
   labuser6    member of group shippers.
   labuser7    member of group loaders.
-  svcspool    service account of g9toy-spool; no login shell.
+  svcspool    service account of cztoy-spool; no login shell.
 
 Required access
   P1  The service runs as svcspool and listens on 127.0.0.1 port 8100 and on no other address.
-  P2  Members of shippers may read the batches in /srv/g9toy-spool/outbox. Only svcspool creates, changes or deletes them.
-  P3  Members of loaders may deliver files into /srv/g9toy-spool/inbox. They may not list, read or delete anything there, and they have no access to outbox.
+  P2  Members of shippers may read the batches in /srv/cztoy-spool/outbox. Only svcspool creates, changes or deletes them.
+  P3  Members of loaders may deliver files into /srv/cztoy-spool/inbox. They may not list, read or delete anything there, and they have no access to outbox.
   P4  SSH logins are by key only. Root may not log in. Only labanalyst, labuser6, labuser7 and labadmin may log in.
   P5  Only labadmin has sudo rights.
 ```
@@ -160,10 +160,10 @@ Local mode: after the evidence is copied out as text and hashed, restore the gue
 
 | # | Command | Target | Purpose | Expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|---|
-| FC1 | `sudo systemctl disable --now g9toy-spool.service` | G9-TGT-01 | stops and disables the scenario's service | the enablement link removed; the unit stops | the service is gone | sudo in the guest | this scenario's unit | `sudo systemctl enable --now g9toy-spool.service` |
-| FC2 | `sudo rm -r /etc/systemd/system/g9toy-spool.service.d /etc/g9toy-spool /srv/g9toy-spool /var/lib/g9toy-spool` then `sudo rm /etc/systemd/system/g9toy-spool.service` then `sudo systemctl daemon-reload` | G9-TGT-01 | removes the unit, its drop-ins, configuration, data and state | no output | deletes only this scenario's paths | sudo in the guest | the listed paths | reprovision from the medium |
-| FC3 | `sudo rm -f /etc/sudoers.d/40-spool /etc/ssh/sshd_config.d/10-g9-lab.conf` then `sudo sshd -t` then `sudo systemctl reload ssh.service` | G9-TGT-01 | removes any delegation file and the scenario's SSH file the scenario added, with the check before the reload (a name the scenario did not use is reported missing, not an error, because of `-f`) | no output from the check; the reload succeeds | the daemon runs without the scenario's file | sudo in the guest | the two paths | reprovision from the medium |
-| FC4 | `sudo userdel --remove labanalyst` then `sudo userdel --remove labuser6` then `sudo userdel --remove labuser7` then `sudo userdel svcspool` then `sudo groupdel shippers` then `sudo groupdel loaders` | G9-TGT-01 | removes the synthetic accounts and groups | no output | removes three home directories | sudo in the guest | the six names | reprovision from the medium |
-| FC5 | `sudo rm /etc/g9-lab-state` then `ss -ltn` then `getent passwd labanalyst labuser6 labuser7 svcspool` | G9-TGT-01 | removes the marker; proves no listener on 8100 and no scenario account | no `8100` line; the last command prints nothing and exits with status 2 | none beyond the marker | sudo in the guest, then user | the guest | none needed |
+| FC1 | `sudo systemctl disable --now cztoy-spool.service` | CZ-TGT-01 | stops and disables the scenario's service | the enablement link removed; the unit stops | the service is gone | sudo in the guest | this scenario's unit | `sudo systemctl enable --now cztoy-spool.service` |
+| FC2 | `sudo rm -r /etc/systemd/system/cztoy-spool.service.d /etc/cztoy-spool /srv/cztoy-spool /var/lib/cztoy-spool` then `sudo rm /etc/systemd/system/cztoy-spool.service` then `sudo systemctl daemon-reload` | CZ-TGT-01 | removes the unit, its drop-ins, configuration, data and state | no output | deletes only this scenario's paths | sudo in the guest | the listed paths | reprovision from the medium |
+| FC3 | `sudo rm -f /etc/sudoers.d/40-spool /etc/ssh/sshd_config.d/10-cz-lab.conf` then `sudo sshd -t` then `sudo systemctl reload ssh.service` | CZ-TGT-01 | removes any delegation file and the scenario's SSH file the scenario added, with the check before the reload (a name the scenario did not use is reported missing, not an error, because of `-f`) | no output from the check; the reload succeeds | the daemon runs without the scenario's file | sudo in the guest | the two paths | reprovision from the medium |
+| FC4 | `sudo userdel --remove labanalyst` then `sudo userdel --remove labuser6` then `sudo userdel --remove labuser7` then `sudo userdel svcspool` then `sudo groupdel shippers` then `sudo groupdel loaders` | CZ-TGT-01 | removes the synthetic accounts and groups | no output | removes three home directories | sudo in the guest | the six names | reprovision from the medium |
+| FC5 | `sudo rm /etc/cz-lab-state` then `ss -ltn` then `getent passwd labanalyst labuser6 labuser7 svcspool` | CZ-TGT-01 | removes the marker; proves no listener on 8100 and no scenario account | no `8100` line; the last command prints nothing and exits with status 2 | none beyond the marker | sudo in the guest, then user | the guest | none needed |
 
 Paper mode: nothing was changed; the evidence is your notes and their hash. Hosted mode: end the platform's instance as its own rules say, and write nothing that is a flag or a solution.

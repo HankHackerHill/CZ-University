@@ -1,4 +1,4 @@
-# Instructor key: G9 midpoint offensive benchmark (day 30)
+# Instructor key: CZ-University midpoint offensive benchmark (day 30)
 
 **INSTRUCTOR ONLY. Not part of the learner's view.** The separation from the learner files prevents accidental exposure. It is not access control: learner and instructor are one person and the files share a repository (`docs/curriculum/v2/INSTRUCTOR_GUIDE.md`, section 1).
 

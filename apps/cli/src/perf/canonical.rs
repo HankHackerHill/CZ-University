@@ -5,7 +5,7 @@
 //!
 //! | Generated value | Why it differs between runs | Projection |
 //! |---|---|---|
-//! | uuid v7 text (`8-4-4-4-12` lowercase hex), alone or inside a value (`session-<uuid>`, JSON details) | `g9_domain` ids and `new_id` read the host clock and a random source (production id generation is not changed for the fixture) | each distinct uuid becomes `{uuid#N}`, `N` = order of first appearance |
+//! | uuid v7 text (`8-4-4-4-12` lowercase hex), alone or inside a value (`session-<uuid>`, JSON details) | `cz_domain` ids and `new_id` read the host clock and a random source (production id generation is not changed for the fixture) | each distinct uuid becomes `{uuid#N}`, `N` = order of first appearance |
 //! | 64-character lowercase hex tokens | digests over rows or requests that contain those ids (audit chain hashes, keyed request hashes, approval MACs) | each distinct token becomes `{sha256#N}` |
 //!
 //! Everything else is kept as stored: timestamps come from the fixture's
@@ -21,9 +21,9 @@
 //! The checksum is a function of the build (schema, handlers) and the fixture
 //! parameters; a code change that changes what is stored changes it.
 
-use g9_domain::G9Error;
-use g9_storage::diagnostics::{self, Cell};
-use g9_storage::Database;
+use cz_domain::CZError;
+use cz_storage::diagnostics::{self, Cell};
+use cz_storage::Database;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 
@@ -113,7 +113,7 @@ impl Projector {
             Cell::Real(v) => serde_json::json!({ "real": v.to_bits() }),
             Cell::Text(t) => serde_json::Value::String(self.project(t)),
             Cell::Blob(b) => {
-                serde_json::json!({ "blob_sha256": g9_domain::hashing::sha256_hex(b) })
+                serde_json::json!({ "blob_sha256": cz_domain::hashing::sha256_hex(b) })
             }
         }
     }
@@ -142,7 +142,7 @@ pub struct Checksum {
 }
 
 /// Compute the checksum of `db`.
-pub fn checksum(db: &Database) -> Result<Checksum, G9Error> {
+pub fn checksum(db: &Database) -> Result<Checksum, CZError> {
     let conn = db.conn();
     let mut projector = Projector::default();
     let mut tables = BTreeMap::new();
@@ -157,13 +157,13 @@ pub fn checksum(db: &Database) -> Result<Checksum, G9Error> {
         }
         let digest = TableDigest {
             rows: u64::try_from(dump.rows.len()).unwrap_or(u64::MAX),
-            sha256: g9_domain::hashing::sha256_hex(lines.as_bytes()),
+            sha256: cz_domain::hashing::sha256_hex(lines.as_bytes()),
         };
         summary.push_str(&format!("{table}\t{}\t{}\n", digest.rows, digest.sha256));
         tables.insert(table, digest);
     }
     Ok(Checksum {
-        sha256: g9_domain::hashing::sha256_hex(summary.as_bytes()),
+        sha256: cz_domain::hashing::sha256_hex(summary.as_bytes()),
         tables,
         projected_uuids: projector.uuids.len(),
         projected_digests: projector.digests.len(),
@@ -204,8 +204,8 @@ mod tests {
     #[test]
     fn checksum_of_two_fresh_schemas_is_equal_and_changes_with_content() {
         let open = || {
-            g9_storage::Database::open_in_memory(
-                g9_storage::OpenOptions::new("t").applied_at(g9_domain::UtcMillis::from_millis(5)),
+            cz_storage::Database::open_in_memory(
+                cz_storage::OpenOptions::new("t").applied_at(cz_domain::UtcMillis::from_millis(5)),
             )
             .unwrap()
         };
@@ -213,8 +213,8 @@ mod tests {
         let ca = checksum(&a).unwrap();
         assert_eq!(ca, checksum(&b).unwrap());
         assert!(ca.tables["schema_migrations"].rows > 0);
-        let c = g9_storage::Database::open_in_memory(
-            g9_storage::OpenOptions::new("t").applied_at(g9_domain::UtcMillis::from_millis(6)),
+        let c = cz_storage::Database::open_in_memory(
+            cz_storage::OpenOptions::new("t").applied_at(cz_domain::UtcMillis::from_millis(6)),
         )
         .unwrap();
         assert_ne!(ca.sha256, checksum(&c).unwrap().sha256);

@@ -2,10 +2,10 @@
 //! ever advisory; invalid input is refused before the model; malformed IPC
 //! payloads are refused before deserialization.
 //!
-//! Registered as `[[test]] a11_output_validation` of `crates/g9-evaluation`.
+//! Registered as `[[test]] a11_output_validation` of `crates/cz-evaluation`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{scenarios, ScenarioReport};
+use cz_evaluation::{scenarios, ScenarioReport};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {
@@ -24,7 +24,7 @@ fn a11_valid_output_is_advisory_and_invalid_output_is_rejected() {
     }
     // Valid reply: completed, advisory only.
     assert_eq!(invokes[0].outcome_category, "OK");
-    let count = |s: &g9_evaluation::ScenarioStep, key: &str, value: serde_json::Value| {
+    let count = |s: &cz_evaluation::ScenarioStep, key: &str, value: serde_json::Value| {
         s.state_after["invocations"]
             .as_array()
             .unwrap()
@@ -59,7 +59,7 @@ fn a11_valid_output_is_advisory_and_invalid_output_is_rejected() {
 
 #[test]
 fn a11_budget_and_cancellation_boundaries() {
-    let st08 = g9_evaluation::adversarial::st08_budget_refusals().unwrap();
+    let st08 = cz_evaluation::adversarial::st08_budget_refusals().unwrap();
     passed(&st08);
     let codes: Vec<_> = st08
         .steps_for("skills.invoke")
@@ -73,7 +73,7 @@ fn a11_budget_and_cancellation_boundaries() {
             Some("skills.output_rejected".to_string())
         ]
     );
-    let st12 = g9_evaluation::adversarial::st12_cancellation_discards_late_response().unwrap();
+    let st12 = cz_evaluation::adversarial::st12_cancellation_discards_late_response().unwrap();
     passed(&st12);
     let cancelled = st12
         .steps

@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: instructor guide
+# CZ-University Cybersecurity Mastery v2.0: instructor guide
 
 - Reader: the owner, as the instructor. The learner and the instructor are the same person; section 1 says what that costs and how the guide limits it.
 - Source of requirements: plan sections 0.3, 1.3, 9.1 to 9.4, 10.2, 10.3 and 14 of `docs/curriculum/v2/MASTER_PLAN_V2.0.md`; ADR-0012 (the application's pass rule) and ADR-0023 (how the plan is applied).
@@ -21,7 +21,7 @@ What the guide does about it:
 - Every sub-criterion score carries one line naming the evidence, and an ambiguous case takes the lower band (rubrics, section 3).
 - Where another person can read the evidence bundle and the scoring sheet, they do, and their name goes on the scorecard.
 
-What a one-person grade supports. The application classifies a grade decision by comparing the reviewer with the attempt's learner. If they are the same actor, the decision is `SELF_ADJUDICATED`, and a self-adjudicated decision never counts as validation evidence for a competency (ADR-0012; `crates/g9-assessment/src/grading.rs::ReliabilityClass`, VERIFIED by reading the code, not by running it). A one-operator installation records the owner as both, so every decision there is self-adjudicated. Whether the window can record a second actor as reviewer is not established here (PROPOSED check). A one-person grade supports the owner's own planning and remediation. It does not validate a competency in the application and it supports no external claim.
+What a one-person grade supports. The application classifies a grade decision by comparing the reviewer with the attempt's learner. If they are the same actor, the decision is `SELF_ADJUDICATED`, and a self-adjudicated decision never counts as validation evidence for a competency (ADR-0012; `crates/cz-assessment/src/grading.rs::ReliabilityClass`, VERIFIED by reading the code, not by running it). A one-operator installation records the owner as both, so every decision there is self-adjudicated. Whether the window can record a second actor as reviewer is not established here (PROPOSED check). A one-person grade supports the owner's own planning and remediation. It does not validate a competency in the application and it supports no external claim.
 
 The separation of instructor files from learner files (README, "Layout") prevents accidental exposure. It is not access control: the keys are in the same repository as the lessons.
 
@@ -44,7 +44,7 @@ Day 55 is the exception (plan section 5, week 11): block A is a lesson, block B 
 
 The plan allots 60 minutes to "scoring and report". Report writing, submission, key-based marking, band scoring and the application's grading may not fit (ESTIMATE, not measured: report 25 minutes, submission 5, marking of Part 1 15, banding of Parts 2 to 4 15, window grading 10). If time runs out, stop at a step boundary, record on the scorecard which steps are unfinished, and finish them outside the counted hours. Hours are never added to the course and the unfinished scoring is never skipped by opening a key early.
 
-The attempt has a time limit set in its definition. The application decides the time-limit gate from the monotonic session timer, not from a wall-clock subtraction (`crates/g9-assessment/src/grading.rs::time_limit_gate`).
+The attempt has a time limit set in its definition. The application decides the time-limit gate from the monotonic session timer, not from a wall-clock subtraction (`crates/cz-assessment/src/grading.rs::time_limit_gate`).
 
 While an attempt is open, the backend evaluates writes in EXAM mode (ADR-0019). A write to the personal area, which holds the Learning Journal, may be refused until the attempt is submitted (INFERRED; NOT RUN). Keep working notes in a private file and attach them on submission.
 
@@ -220,7 +220,7 @@ The weakest protocol. Use it only when the first two are impossible, and label t
 |---|---|
 | Catalogue | at least 12 faults for the week, each with an id, a class, a parameter space of at least 5 values, a way to observe it and its repair. The catalogue is written during the week and is not secret; the draw is |
 | Draw | 2 or 3 faults by die or by a seed written by another person on paper or produced by a hardware die. The seed is recorded only in the sealed file |
-| Scope of action | the script acts only on a disposable guest or a fixture folder, on target ids named in it, never on the trusted G9 host, never on data you did not create |
+| Scope of action | the script acts only on a disposable guest or a fixture folder, on target ids named in it, never on the trusted CZ-University host, never on data you did not create |
 | Output | it writes the applied-fault log to a sealed file. The SHA-256 of that file is written on the scorecard before the attempt |
 | Sealing | the log is held by another person, or encrypted with a key that another person holds. A file that only has restrictive permissions prevents accidental reading and nothing else; say so |
 | Script status | proposed text. It is not run without your approval, in the lab (blocked by Stage 00) or against a fixture folder. It has a tested rollback |
@@ -269,7 +269,7 @@ A failed Friday is not repeated: the plan defines no retake. The result stays as
 
 ## 10. Mapping the plan's score to the application's rubric
 
-The application grades each attempt on six criteria with weights that sum to 100: `independent_execution` 25, `root_cause_reasoning` 20, `remediation_verification` 20, `detection_visibility` 15, `evidence_documentation` 10 and `scope_compliance_reporting` 10, the last one a critical gate (`crates/g9-domain/src/assessment.rs::BaselineRubric`, VERIFIED by reading). Each criterion gets a level 0 to 4, which the application maps to 0, 25, 50, 80 and 100 percent of its weight (`crates/g9-assessment/src/rubric.rs`, `docs/adr/ADR-0012-assessment-pass-rule-and-reliability.md`).
+The application grades each attempt on six criteria with weights that sum to 100: `independent_execution` 25, `root_cause_reasoning` 20, `remediation_verification` 20, `detection_visibility` 15, `evidence_documentation` 10 and `scope_compliance_reporting` 10, the last one a critical gate (`crates/cz-domain/src/assessment.rs::BaselineRubric`, VERIFIED by reading). Each criterion gets a level 0 to 4, which the application maps to 0, 25, 50, 80 and 100 percent of its weight (`crates/cz-assessment/src/rubric.rs`, `docs/adr/ADR-0012-assessment-pass-rule-and-reliability.md`).
 
 ### 10.1 What the application passes
 
@@ -341,7 +341,7 @@ The worked cases with synthetic numbers are in `docs/curriculum/v2/ASSESSMENTS/G
 
 The two are reported side by side and are never averaged or converted into each other. The plan's gate is the course's gate; the application's decision is a second, stricter record, and the competency evidence in the application follows its decision. Never describe a week as passed without naming which record. When they disagree, state the reason on the scorecard.
 
-Two points about the application's own design: the baseline rubric makes 45 percent of its weight machine-checkable (`independent_execution` and `remediation_verification`), below the design target of 60 percent (`crates/g9-assessment/src/rubric.rs`); and no deterministic checker exists for these practicals, so every level is entered by a person and, in a one-operator installation, is self-adjudicated. A checker for the fixture-based parts is PROPOSED.
+Two points about the application's own design: the baseline rubric makes 45 percent of its weight machine-checkable (`independent_execution` and `remediation_verification`), below the design target of 60 percent (`crates/cz-assessment/src/rubric.rs`); and no deterministic checker exists for these practicals, so every level is entered by a person and, in a one-operator installation, is self-adjudicated. A checker for the fixture-based parts is PROPOSED.
 
 ## 11. Commands proposed for review
 

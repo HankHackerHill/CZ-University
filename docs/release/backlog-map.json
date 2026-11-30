@@ -489,7 +489,7 @@
       "state": "unmapped",
       "steps": [],
       "adr": null,
-      "note": "ADR-0015 settles the 10-minute TTL only; missing: RuntimeEpoch wired into g9-app, a decision on approvals surviving a restart (a shell test asserts they do), RFC 8785 JCS hashing"
+      "note": "ADR-0015 settles the 10-minute TTL only; missing: RuntimeEpoch wired into cz-app, a decision on approvals surviving a restart (a shell test asserts they do), RFC 8785 JCS hashing"
     },
     "SEC-03": {
       "source": "docs/audit/defect-register.md",
@@ -531,7 +531,7 @@
         "PRIV-1"
       ],
       "adr": "ADR-0015",
-      "note": "The at-rest decision exists although the row still reads PROPOSED. ADR-0015: \"No application-level encryption; the G9 host must use full-disk encryption\"; PRIV-1: \"sits on a `crypt` device\""
+      "note": "The at-rest decision exists although the row still reads PROPOSED. ADR-0015: \"No application-level encryption; the CZ-University host must use full-disk encryption\"; PRIV-1: \"sits on a `crypt` device\""
     },
     "SEC-08": {
       "source": "docs/audit/defect-register.md",
@@ -699,7 +699,7 @@
       "state": "unmapped",
       "steps": [],
       "adr": null,
-      "note": "The copy and its directory are synced (crates/g9-storage/src/backup.rs: sync_file before the rename, sync_dir after it); missing: SYNCED and FAILED{stage} manifest states and a single-writer mutex enforced in storage; no plan step"
+      "note": "The copy and its directory are synced (crates/cz-storage/src/backup.rs: sync_file before the rename, sync_dir after it); missing: SYNCED and FAILED{stage} manifest states and a single-writer mutex enforced in storage; no plan step"
     },
     "TEC-12": {
       "source": "docs/audit/defect-register.md",
@@ -813,7 +813,7 @@
         "PRIV-1"
       ],
       "adr": "ADR-0015",
-      "note": "The choice between SQLCipher and field encryption is made although the row still reads PROPOSED. ADR-0015: \"No application-level encryption; the G9 host must use full-disk encryption\"; PRIV-1: \"sits on a `crypt` device\""
+      "note": "The choice between SQLCipher and field encryption is made although the row still reads PROPOSED. ADR-0015: \"No application-level encryption; the CZ-University host must use full-disk encryption\"; PRIV-1: \"sits on a `crypt` device\""
     },
     "TEC-35": {
       "source": "docs/audit/defect-register.md",
@@ -925,7 +925,7 @@
     },
     "R-017": {
       "source": "docs/requirements/rtm.md",
-      "status": "IMPLEMENTED (policy), PARTIAL (repository scope checks in `g9-app`)",
+      "status": "IMPLEMENTED (policy), PARTIAL (repository scope checks in `cz-app`)",
       "state": "mapped",
       "steps": [
         "APP-4"
@@ -945,7 +945,7 @@
     },
     "A02": {
       "source": "docs/requirements/rtm.md",
-      "status": "NOT RUN by harness; `g9-calendar` crate tests (counts in `docs/release/wave2-integration-report.md` §2)",
+      "status": "NOT RUN by harness; `cz-calendar` crate tests (counts in `docs/release/wave2-integration-report.md` §2)",
       "state": "mapped",
       "steps": [
         "CAL-2",
@@ -956,7 +956,7 @@
     },
     "A08": {
       "source": "docs/requirements/rtm.md",
-      "status": "harness PASS (ST10, A08-01); offline restore TESTED 2026-11-08 (this repository, not on the G9 host); in-app restore PROPOSED",
+      "status": "harness PASS (ST10, A08-01); offline restore TESTED 2026-11-08 (this repository, not on the CZ-University host); in-app restore PROPOSED",
       "state": "unmapped",
       "steps": [],
       "adr": null,
@@ -968,7 +968,7 @@
       "state": "unmapped",
       "steps": [],
       "adr": null,
-      "note": "The row names export tests (Stage 03) as open; crates/g9-app/tests/feature_export.rs exists and gate-evidence.md lists A10 PASS; no step updates the RTM row"
+      "note": "The row names export tests (Stage 03) as open; crates/cz-app/tests/feature_export.rs exists and gate-evidence.md lists A10 PASS; no step updates the RTM row"
     },
     "A12": {
       "source": "docs/requirements/rtm.md",
@@ -1101,7 +1101,7 @@
         "PRIV-2"
       ],
       "adr": "ADR-0015",
-      "note": "ADR-0015 declines it: \"No application-level encryption; the G9 host must use full-disk encryption\"; PRIV-2 revisits: \"SQLCipher (IMP-M06) only if the disk is shared\""
+      "note": "ADR-0015 declines it: \"No application-level encryption; the CZ-University host must use full-disk encryption\"; PRIV-2 revisits: \"SQLCipher (IMP-M06) only if the disk is shared\""
     },
     "IMP-M07": {
       "source": "docs/audit/improvement-backlog.md",
@@ -1121,7 +1121,7 @@
         "PRIV-2"
       ],
       "adr": "ADR-0015",
-      "note": "ADR-0015 declines encrypted backups while PRIV-2 recommends them: D5 must reconcile the two. ADR-0015: \"Encryption at rest (IMP-M06, IMP-M08)\" decided as \"No application-level encryption; the G9 host must use full-disk encryption\"; PRIV-2: \"encrypted backup sets (IMP-M08) for `g9 copy-backup`\""
+      "note": "ADR-0015 declines encrypted backups while PRIV-2 recommends them: D5 must reconcile the two. ADR-0015: \"Encryption at rest (IMP-M06, IMP-M08)\" decided as \"No application-level encryption; the CZ-University host must use full-disk encryption\"; PRIV-2: \"encrypted backup sets (IMP-M08) for `cz copy-backup`\""
     },
     "IMP-M09": {
       "source": "docs/audit/improvement-backlog.md",
@@ -1183,7 +1183,7 @@
       "state": "unmapped",
       "steps": [],
       "adr": null,
-      "note": "No plan step; Decision {Allow, Deny, ApprovalRequired} exists (crates/g9-domain/src/policy.rs, enum Decision) but Allow carries rule_id, not decision_id; the backlog has no status column to close it"
+      "note": "No plan step; Decision {Allow, Deny, ApprovalRequired} exists (crates/cz-domain/src/policy.rs, enum Decision) but Allow carries rule_id, not decision_id; the backlog has no status column to close it"
     },
     "CON-41": {
       "source": "docs/audit/improvement-backlog.md",
@@ -1228,7 +1228,7 @@
       "state": "unmapped",
       "steps": [],
       "adr": null,
-      "note": "every_table_is_strict exists (crates/g9-storage/tests/gates.rs::every_table_is_strict); missing: a test that every _ms column is INTEGER and the dependency-table naming; no plan step"
+      "note": "every_table_is_strict exists (crates/cz-storage/tests/gates.rs::every_table_is_strict); missing: a test that every _ms column is INTEGER and the dependency-table naming; no plan step"
     },
     "TEC-38": {
       "source": "docs/audit/improvement-backlog.md",

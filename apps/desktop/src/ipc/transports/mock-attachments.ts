@@ -1,7 +1,7 @@
 /**
  * Port of the checks `evidence.attach_file` runs, for the mock transport only:
- *  - crates/g9-app/src/commands/evidence.rs `clean_filename`, `decode_bytes`;
- *  - crates/g9-evidence/src/attachments.rs `AttachmentRef::new`, `refused_signature`,
+ *  - crates/cz-app/src/commands/evidence.rs `clean_filename`, `decode_bytes`;
+ *  - crates/cz-evidence/src/attachments.rs `AttachmentRef::new`, `refused_signature`,
  *    `MediaType::sniff`, `MediaType::consistent_with`.
  * The backend is authoritative; these functions only let the mock answer with the same codes.
  * Everything is synchronous and deterministic (no FileReader, no crypto.subtle).
@@ -157,7 +157,7 @@ function startsWith(bytes: Uint8Array, prefix: readonly number[]): boolean {
   return prefix.length <= bytes.length && prefix.every((b, i) => bytes[i] === b);
 }
 
-/** g9-evidence `refused_signature`: content families refused whatever the declared type. */
+/** cz-evidence `refused_signature`: content families refused whatever the declared type. */
 const REFUSED_SIGNATURES: readonly (readonly [readonly number[], string])[] = [
   [[0x7f, 0x45, 0x4c, 0x46], 'ELF executable'],
   [[0x4d, 0x5a], 'PE/DOS executable'],
@@ -181,7 +181,7 @@ export function refusedSignature(bytes: Uint8Array): string | null {
   return REFUSED_SIGNATURES.find(([sig]) => startsWith(bytes, sig))?.[1] ?? null;
 }
 
-/** g9-evidence `MediaType::sniff`: the binary types that carry a signature. */
+/** cz-evidence `MediaType::sniff`: the binary types that carry a signature. */
 function sniff(bytes: Uint8Array): AttachmentMediaType | null {
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
     return 'image/png';
@@ -205,7 +205,7 @@ function utf8(bytes: Uint8Array): string | null {
 }
 
 /**
- * g9-evidence `MediaType::consistent_with`: binary types must carry their signature; text types
+ * cz-evidence `MediaType::consistent_with`: binary types must carry their signature; text types
  * must be UTF-8 without NUL; JSON must parse (serde_json; a leading BOM does not parse).
  */
 export function consistentWith(mediaType: AttachmentMediaType, bytes: Uint8Array): boolean {

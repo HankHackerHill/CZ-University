@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/retention.create_item.response",
+  "$id": "https://cz.local/schemas/ipc/retention.create_item.response",
   "title": "retention.create_item response (v1.0)",
   "description": "`result` of CommandOutcome for `retention.create_item` (payload_schema_version 1.0).",
   "type": "object",

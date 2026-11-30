@@ -5,11 +5,11 @@
   "category": "module-crate-mapping",
   "source": "both",
   "location": "v6.0 Section 6 (lines 175, 179-199) 17 modules and 11 bounded contexts vs Section 20 crate tree (lines 614-634); v5.1 Section 3.1/F5",
-  "claim": "Section 20 'Required repository architecture' lists ten crates (g9-domain, g9-app, g9-policy, g9-storage, g9-evidence, g9-calendar, g9-competency, g9-ai-adapter, g9-skills, g9-evaluation) and states 'Use Rust crate/module boundaries to prevent architecture drift'.",
-  "defect": "Three different decompositions are given (17 modules, 11 bounded contexts, 10 crates) with no mapping table. No crate owns M02 curriculum importer (E03), M07 assessment rubric/grade lifecycle (g9-evidence only says 'assessment provenance'), M08 retention, M09 learner memory/intervention records, M12 adaptive teacher, M13 analytics, M14 goals/execution, M15 research, or the audit half of M17 (g9-storage comment says 'SQLite, migrations, backup' only). A builder following Section 20 literally would have to smuggle these modules into unrelated crates, defeating the stated drift control. g9-evaluation as a crate also overlaps docs/evaluations and tests/adversarial without a stated split.",
-  "evidence": "VERIFIED by reading lines 175, 183-199 and 614-634 of handoff.md: modules M02, M07, M08, M09, M12, M13, M14, M15 and M17-audit have no crate whose comment covers them. The existing workspace at /home/user/G9-University/Cargo.toml already adds g9-curriculum, g9-assessment and g9-retention but still has no crate for M09, M12, M13, M14, M15, M17-audit or IPC contracts. v6.0 did not correct this; v5.1 F5 only said 'finalize all module APIs'.",
+  "claim": "Section 20 'Required repository architecture' lists ten crates (cz-domain, cz-app, cz-policy, cz-storage, cz-evidence, cz-calendar, cz-competency, cz-ai-adapter, cz-skills, cz-evaluation) and states 'Use Rust crate/module boundaries to prevent architecture drift'.",
+  "defect": "Three different decompositions are given (17 modules, 11 bounded contexts, 10 crates) with no mapping table. No crate owns M02 curriculum importer (E03), M07 assessment rubric/grade lifecycle (cz-evidence only says 'assessment provenance'), M08 retention, M09 learner memory/intervention records, M12 adaptive teacher, M13 analytics, M14 goals/execution, M15 research, or the audit half of M17 (cz-storage comment says 'SQLite, migrations, backup' only). A builder following Section 20 literally would have to smuggle these modules into unrelated crates, defeating the stated drift control. cz-evaluation as a crate also overlaps docs/evaluations and tests/adversarial without a stated split.",
+  "evidence": "VERIFIED by reading lines 175, 183-199 and 614-634 of handoff.md: modules M02, M07, M08, M09, M12, M13, M14, M15 and M17-audit have no crate whose comment covers them. The existing workspace at /home/user/G9-University/Cargo.toml already adds cz-curriculum, cz-assessment and cz-retention but still has no crate for M09, M12, M13, M14, M15, M17-audit or IPC contracts. v6.0 did not correct this; v5.1 F5 only said 'finalize all module APIs'.",
   "evidence_label": "VERIFIED",
-  "correction": "Add an explicit mapping table (module -> bounded context -> crate -> owning skill) to Section 20 and ARCHITECTURE.md, and extend the crate tree to: g9-domain (shared types/invariants), g9-policy (M16), g9-storage (M17 backup/migrations + audit_metadata repository), g9-curriculum (M02 importer/reconciler), g9-calendar (M03+M04), g9-evidence (M05), g9-assessment (M07), g9-competency (M06), g9-retention (M08), g9-memory (M09 hypotheses/corrections/derived-state invalidation), g9-teaching (M12 lessons/hints/intervention proposals), g9-analytics (M13 read models/KPIs), g9-execution (M14 goals/projects/decisions), g9-research (M15 source registry/quarantine), g9-ai-adapter (M10), g9-skills (M11), g9-ipc (typed DTOs/envelopes shared by g9-app and src-tauri), g9-app (command handlers composing the above), g9-evaluation (test-only fixtures crate; docs/evaluations holds reports, tests/adversarial holds executable suites). M01 maps to apps/desktop/src-tauri + src.",
+  "correction": "Add an explicit mapping table (module -> bounded context -> crate -> owning skill) to Section 20 and ARCHITECTURE.md, and extend the crate tree to: cz-domain (shared types/invariants), cz-policy (M16), cz-storage (M17 backup/migrations + audit_metadata repository), cz-curriculum (M02 importer/reconciler), cz-calendar (M03+M04), cz-evidence (M05), cz-assessment (M07), cz-competency (M06), cz-retention (M08), cz-memory (M09 hypotheses/corrections/derived-state invalidation), cz-teaching (M12 lessons/hints/intervention proposals), cz-analytics (M13 read models/KPIs), cz-execution (M14 goals/projects/decisions), cz-research (M15 source registry/quarantine), cz-ai-adapter (M10), cz-skills (M11), cz-ipc (typed DTOs/envelopes shared by cz-app and src-tauri), cz-app (command handlers composing the above), cz-evaluation (test-only fixtures crate; docs/evaluations holds reports, tests/adversarial holds executable suites). M01 maps to apps/desktop/src-tauri + src.",
   "affects": [
    "M01",
    "M02",
@@ -35,13 +35,13 @@
   "source": "v6.0",
   "location": "v6.0 Section 6 'Dependency law' (line 173) and 'no cyclic peer references' (line 175); Section 20 (lines 614-640); Section 21 'Rust/TS signatures defined before implementation' (line 678); Section 23 item 56 (line 996)",
   "claim": "'UI -> typed IPC DTOs -> Rust application services -> policy authorization and domain services -> repositories/SQLite and approved inference adapter ... dependency inversion at interfaces, no cyclic peer references.'",
-  "defect": "The crate DAG is never written down, and the proposed tree makes a cycle likely: the typed IPC DTOs have no crate, so they would live in apps/desktop/src-tauri (which depends on g9-app) while g9-app must return them (g9-app -> src-tauri -> g9-app). g9-evidence ('assessment provenance') needs competency IDs while g9-competency consumes evidence items, another peer cycle unless an interface crate exists. g9-policy is labelled 'Independent authorization' but must know resource/action types, so its only legal dependency is g9-domain. Without a declared layering, 'no cyclic authority paths' (Section 23 item 53) cannot be checked by cargo.",
-  "evidence": "VERIFIED from lines 173-175, 614-640, 678; no crate in Section 20 is named for IPC DTOs; src-tauri is described only as 'Minimal Tauri bridge/permissions'. The IPC-crate omission persists in the existing workspace Cargo.toml (no g9-ipc member). v6.0 did not correct.",
+  "defect": "The crate DAG is never written down, and the proposed tree makes a cycle likely: the typed IPC DTOs have no crate, so they would live in apps/desktop/src-tauri (which depends on cz-app) while cz-app must return them (cz-app -> src-tauri -> cz-app). cz-evidence ('assessment provenance') needs competency IDs while cz-competency consumes evidence items, another peer cycle unless an interface crate exists. cz-policy is labelled 'Independent authorization' but must know resource/action types, so its only legal dependency is cz-domain. Without a declared layering, 'no cyclic authority paths' (Section 23 item 53) cannot be checked by cargo.",
+  "evidence": "VERIFIED from lines 173-175, 614-640, 678; no crate in Section 20 is named for IPC DTOs; src-tauri is described only as 'Minimal Tauri bridge/permissions'. The IPC-crate omission persists in the existing workspace Cargo.toml (no cz-ipc member). v6.0 did not correct.",
   "evidence_label": "VERIFIED",
-  "correction": "Declare and enforce this acyclic layering in ARCHITECTURE.md and via cargo-deny 'bans' / a workspace test that parses `cargo metadata`: L0 g9-domain (no internal deps). L1 g9-policy, g9-storage (depend only on g9-domain). L2 domain services: g9-curriculum, g9-calendar, g9-evidence, g9-assessment, g9-competency, g9-retention, g9-memory, g9-execution, g9-research (depend on L0-L1 only; cross-service needs are expressed as traits in g9-domain and wired in g9-app). L3 g9-ai-adapter (L0-L1). L4 g9-skills, g9-teaching, g9-analytics (L0-L3). L5 g9-ipc (DTOs, envelopes, error enum; depends on g9-domain only; derives schemars JsonSchema and ts-rs/specta TS types; generated schemas/ipc/*.json and apps/desktop/src/ipc/*.ts are committed and CI fails on drift). L6 g9-app (depends on all above). L7 apps/desktop/src-tauri (depends on g9-app and g9-ipc only; no direct dependency on g9-storage or g9-ai-adapter). Rust is the single source of truth for IPC types; JSON Schema and TS are generated artifacts.",
+  "correction": "Declare and enforce this acyclic layering in ARCHITECTURE.md and via cargo-deny 'bans' / a workspace test that parses `cargo metadata`: L0 cz-domain (no internal deps). L1 cz-policy, cz-storage (depend only on cz-domain). L2 domain services: cz-curriculum, cz-calendar, cz-evidence, cz-assessment, cz-competency, cz-retention, cz-memory, cz-execution, cz-research (depend on L0-L1 only; cross-service needs are expressed as traits in cz-domain and wired in cz-app). L3 cz-ai-adapter (L0-L1). L4 cz-skills, cz-teaching, cz-analytics (L0-L3). L5 cz-ipc (DTOs, envelopes, error enum; depends on cz-domain only; derives schemars JsonSchema and ts-rs/specta TS types; generated schemas/ipc/*.json and apps/desktop/src/ipc/*.ts are committed and CI fails on drift). L6 cz-app (depends on all above). L7 apps/desktop/src-tauri (depends on cz-app and cz-ipc only; no direct dependency on cz-storage or cz-ai-adapter). Rust is the single source of truth for IPC types; JSON Schema and TS are generated artifacts.",
   "affects": [
-   "crates/g9-ipc",
-   "crates/g9-app",
+   "crates/cz-ipc",
+   "crates/cz-app",
    "apps/desktop/src-tauri",
    "schemas/ipc",
    "E04",
@@ -60,13 +60,13 @@
   "defect": "The envelope is incomplete and internally inconsistent: (1) no success envelope is defined, so the caller cannot learn the new revision needed for the next expected_revision, the command/audit id, or whether the call was an idempotent replay; (2) correlation/trace id is required by Section 7 and Appendix B but absent here; (3) actor_id is a client-supplied field although the UI is untrusted and the only principals are OPERATOR, SYSTEM and SKILL—the backend must assign it; (4) error categories carry no typed detail (STALE_REVISION without current revision, APPROVAL_REQUIRED without approval_request_id, RETRYABLE_STORAGE without retry hint), and there is no category for an unsupported payload_schema_version; (5) 'bind approval to exact operation hash' is impossible without a canonical serialization rule shared by TS and Rust; (6) apply-proposal commands carry no proposal/invocation id, so the Section 16 rule that a cancelled inference must not apply an old command has no envelope support.",
   "evidence": "VERIFIED by comparing line 203 against lines 211, 452, 511 and 860-874 of handoff.md. v6.0 did not correct.",
   "evidence_label": "VERIFIED",
-  "correction": "Define in crates/g9-ipc: `struct CommandEnvelope<P> { request_id: Uuid, correlation_id: Uuid, operation: OperationId, payload_schema_version: u16, resource_id: Option<ResourceId>, expected_revision: Option<u64>, idempotency_key: String /* 16..=128 chars */, scope: ScopeRef, approval_id: Option<Uuid>, proposal_id: Option<Uuid> /* required for *.apply_proposal ops */, payload: P }` with no actor field (backend sets Actor::Operator for IPC calls; Actor::System and Actor::Skill{skill_id, invocation_id} are internal only). `struct CommandReceipt<T> { request_id, correlation_id, command_id: Uuid, resource_id: Option<ResourceId>, revision_after: Option<u64>, replayed: bool, audit_seq: i64, result: T }`. `enum CommandError { InvalidInput{field: String, reason: String}, Unauthorized{policy_decision_id: Uuid}, ApprovalRequired{approval_request_id: Uuid, operation_hash: Hex32}, StaleRevision{expected: u64, current: u64}, PreconditionFailed{code: String}, NotFound{resource: ResourceRef}, Conflict{code: String, existing_command_id: Option<Uuid>}, ResourceUnavailable{resource: String, retry_after_ms: Option<u64>}, Timeout, Cancelled, RetryableStorage{retry_after_ms: u64}, DataCorruption{report_id: Uuid}, SchemaVersionUnsupported{min: u16, max: u16}, Internal{incident_id: Uuid} }` (no message strings from Rust errors or backtraces). Operation hash = SHA-256 over RFC 8785 (JCS) canonical JSON of {operation, resource_id, expected_revision, payload_schema_version, payload}; the same hash is the idempotency fingerprint and the value an approval binds to. Apply-proposal handlers must verify proposal.invocation_state != CANCELLED and proposal.context_revision == current revision before mutating.",
+  "correction": "Define in crates/cz-ipc: `struct CommandEnvelope<P> { request_id: Uuid, correlation_id: Uuid, operation: OperationId, payload_schema_version: u16, resource_id: Option<ResourceId>, expected_revision: Option<u64>, idempotency_key: String /* 16..=128 chars */, scope: ScopeRef, approval_id: Option<Uuid>, proposal_id: Option<Uuid> /* required for *.apply_proposal ops */, payload: P }` with no actor field (backend sets Actor::Operator for IPC calls; Actor::System and Actor::Skill{skill_id, invocation_id} are internal only). `struct CommandReceipt<T> { request_id, correlation_id, command_id: Uuid, resource_id: Option<ResourceId>, revision_after: Option<u64>, replayed: bool, audit_seq: i64, result: T }`. `enum CommandError { InvalidInput{field: String, reason: String}, Unauthorized{policy_decision_id: Uuid}, ApprovalRequired{approval_request_id: Uuid, operation_hash: Hex32}, StaleRevision{expected: u64, current: u64}, PreconditionFailed{code: String}, NotFound{resource: ResourceRef}, Conflict{code: String, existing_command_id: Option<Uuid>}, ResourceUnavailable{resource: String, retry_after_ms: Option<u64>}, Timeout, Cancelled, RetryableStorage{retry_after_ms: u64}, DataCorruption{report_id: Uuid}, SchemaVersionUnsupported{min: u16, max: u16}, Internal{incident_id: Uuid} }` (no message strings from Rust errors or backtraces). Operation hash = SHA-256 over RFC 8785 (JCS) canonical JSON of {operation, resource_id, expected_revision, payload_schema_version, payload}; the same hash is the idempotency fingerprint and the value an approval binds to. Apply-proposal handlers must verify proposal.invocation_state != CANCELLED and proposal.context_revision == current revision before mutating.",
   "affects": [
    "M01",
    "M16",
    "M11",
-   "crates/g9-ipc",
-   "crates/g9-app",
+   "crates/cz-ipc",
+   "crates/cz-app",
    "schemas/ipc",
    "E04",
    "E06"
@@ -87,8 +87,8 @@
   "affects": [
    "M16",
    "M17",
-   "crates/g9-storage",
-   "crates/g9-app",
+   "crates/cz-storage",
+   "crates/cz-app",
    "E07"
   ],
   "is_improvement": false
@@ -108,8 +108,8 @@
    "M02",
    "M03",
    "M04",
-   "crates/g9-storage",
-   "crates/g9-calendar",
+   "crates/cz-storage",
+   "crates/cz-calendar",
    "E07"
   ],
   "is_improvement": false
@@ -127,8 +127,8 @@
   "correction": "Canonical enum `SessionState { PLANNED, READY, RUNNING, PAUSED, INTERRUPTED, COMPLETED, REVIEWED, CLOSED, CANCELLED }` with CHECK listing all nine. Transition table: PLANNED->READY (day resolved, prerequisites checked), PLANNED->CANCELLED, READY->RUNNING, READY->CANCELLED, RUNNING->PAUSED, PAUSED->RUNNING, RUNNING->INTERRUPTED and PAUSED->INTERRUPTED (continuity loss detected per TEC-07), INTERRUPTED->RUNNING (operator confirms continuity; the gap is recorded as an UNCERTAIN interval), INTERRUPTED->COMPLETED (operator closes with manual_time_correction), RUNNING->COMPLETED, PAUSED->COMPLETED, RUNNING/PAUSED->CANCELLED, COMPLETED->REVIEWED, REVIEWED->CLOSED. Terminal: CLOSED, CANCELLED. 'UNCERTAIN' is not a session state: it is `time_intervals.continuity TEXT NOT NULL CHECK (continuity IN ('CONFIRMED','UNCERTAIN','CORRECTED'))`. Replace Section 8 line 267 wording with 'mark the session INTERRUPTED and the affected interval UNCERTAIN'.",
   "affects": [
    "M04",
-   "crates/g9-calendar",
-   "crates/g9-storage",
+   "crates/cz-calendar",
+   "crates/cz-storage",
    "E07",
    "E08"
   ],
@@ -148,8 +148,8 @@
   "affects": [
    "M04",
    "M17",
-   "crates/g9-calendar",
-   "crates/g9-storage",
+   "crates/cz-calendar",
+   "crates/cz-storage",
    "E07",
    "E08"
   ],
@@ -169,8 +169,8 @@
   "affects": [
    "M16",
    "M17",
-   "crates/g9-policy",
-   "crates/g9-storage",
+   "crates/cz-policy",
+   "crates/cz-storage",
    "E06"
   ],
   "is_improvement": false
@@ -180,15 +180,15 @@
   "severity": "CRITICAL",
   "category": "sqlite-backup-recipe",
   "source": "v5.1",
-  "location": "v5.1 Section 9 (line 65): nightly `sqlite3 /path/to/g9.db \"BEGIN IMMEDIATE; .output backup.db; .dump; .quit\"` ... 'Verify by opening backup and counting records.'",
+  "location": "v5.1 Section 9 (line 65): nightly `sqlite3 /path/to/cz.db \"BEGIN IMMEDIATE; .output backup.db; .dump; .quit\"` ... 'Verify by opening backup and counting records.'",
   "claim": "The nightly shell recipe is presented as the backup, with record counting as verification.",
   "defect": "`.dump` emits SQL text, not a database file, so 'backup.db' would be a script that must be replayed to restore; `BEGIN IMMEDIATE` on a separate shell connection takes the write lock for the entire dump and blocks the application's writers; `.quit` leaves the transaction to roll back, so nothing guarantees the dump saw a committed snapshot of attachments or WAL state; opening a file and counting rows does not detect page corruption, FK violations or missing attachments.",
   "evidence": "VERIFIED at v5.1 line 65. v6.0 C05 (line 71) and Section 7 (line 237) already reject the recipe and require Backup API/VACUUM INTO plus integrity_check on a restored copy; register entry retained.",
   "evidence_label": "VERIFIED",
-  "correction": "Delete the shell recipe from all docs. Backups are produced only by g9-storage using rusqlite's Backup API or `VACUUM INTO ?1`, verified per TEC-11, and recorded in backup_manifests. Verification = PRAGMA integrity_check == 'ok' AND PRAGMA foreign_key_check returns 0 rows AND PRAGMA user_version equals the manifest schema_version AND application invariant counts (12/72/216 for an imported canonical curriculum; attempts == grade_decisions for APPROVED_FINAL; every attachments row's sha256 present in the attachment store) match.",
+  "correction": "Delete the shell recipe from all docs. Backups are produced only by cz-storage using rusqlite's Backup API or `VACUUM INTO ?1`, verified per TEC-11, and recorded in backup_manifests. Verification = PRAGMA integrity_check == 'ok' AND PRAGMA foreign_key_check returns 0 rows AND PRAGMA user_version equals the manifest schema_version AND application invariant counts (12/72/216 for an imported canonical curriculum; attempts == grade_decisions for APPROVED_FINAL; every attachments row's sha256 present in the attachment store) match.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07",
    "E14",
    "docs/runbooks"
@@ -208,7 +208,7 @@
   "correction": "Keep v6.0 wording: 'WAL is a chosen concurrency profile, not a prerequisite for online backup.' In docs/runbooks/backup.md state explicitly that backups run identically under journal_mode=WAL or DELETE, and add a test that creates a backup from a DELETE-mode fixture and a WAL-mode fixture and restores both.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07"
   ],
   "is_improvement": false
@@ -223,10 +223,10 @@
   "defect": "Two operational details that decide whether a backup is actually consistent and durable are missing: (1) when the Backup API is driven from a connection other than the application's writer, any write by the writer restarts the backup, so a busy app can starve the backup indefinitely, whereas writes on the same connection are folded into the backup; (2) VACUUM INTO produces a consistent snapshot but SQLite does not fsync the output file, so a power loss right after 'SNAPSHOT_CREATED' can leave a truncated file that the state machine would still advance to CHECKED unless the check runs after an explicit fsync.",
   "evidence": "VERIFIED for (1) from the bundled sqlite3.h backup section (lines ~9748-9755: 'If the source database is modified by ... a database connection other than the one being used by the backup operation, then the backup will be automatically restarted'; same connection => 'backup database is automatically updated at the same time'). INFERRED for (2) from the SQLite VACUUM documentation (host not reachable from this session). v6.0 did not address either.",
   "evidence_label": "INFERRED",
-  "correction": "In g9-storage: run backups from the single writer connection (held behind the writer mutex) using `rusqlite::backup::Backup::new(&writer, &mut dest)?.run_to_completion(-1 /*all pages*/, Duration::from_millis(0), None)` or `writer.execute(\"VACUUM INTO ?1\", [tmp_path])`; after either, open the output with std::fs::File and call sync_all(), then sync the parent directory, rename atomically from a .partial name to the final name, and only then run the CHECKED verification (integrity_check, foreign_key_check, user_version, invariants) and write backup_manifests {backup_id, created_at_ms, schema_version, app_version, sqlite_version, bytes, sha256, attachment_manifest_sha256, verification_json, state}. Section 16 Backup machine becomes REQUESTED -> SNAPSHOT_WRITTEN -> SYNCED -> CHECKED -> RESTORE_TESTED -> RETAINED/EXPIRED | FAILED{stage}.",
+  "correction": "In cz-storage: run backups from the single writer connection (held behind the writer mutex) using `rusqlite::backup::Backup::new(&writer, &mut dest)?.run_to_completion(-1 /*all pages*/, Duration::from_millis(0), None)` or `writer.execute(\"VACUUM INTO ?1\", [tmp_path])`; after either, open the output with std::fs::File and call sync_all(), then sync the parent directory, rename atomically from a .partial name to the final name, and only then run the CHECKED verification (integrity_check, foreign_key_check, user_version, invariants) and write backup_manifests {backup_id, created_at_ms, schema_version, app_version, sqlite_version, bytes, sha256, attachment_manifest_sha256, verification_json, state}. Section 16 Backup machine becomes REQUESTED -> SNAPSHOT_WRITTEN -> SYNCED -> CHECKED -> RESTORE_TESTED -> RETAINED/EXPIRED | FAILED{stage}.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07",
    "E14"
   ],
@@ -242,10 +242,10 @@
   "defect": "The PRAGMA profile is never fixed. Under WAL with the common synchronous=NORMAL setting, committed transactions survive an application crash but the most recent commits can be lost on power failure; that contradicts 'durable operations record' (M17) and E07's 'no silent loss' unless the recovery-point objective is stated. 'Bounded writers' is also undefined for SQLite, which permits exactly one writer at a time.",
   "evidence": "VERIFIED that no PRAGMA profile appears anywhere in handoff.md; INFERRED (SQLite pragma documentation, not reachable from this session) for the WAL+NORMAL power-loss semantics. v6.0 did not correct.",
   "evidence_label": "INFERRED",
-  "correction": "Fix the connection profile in g9-storage::open(): `PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_size_limit=67108864; PRAGMA temp_store=MEMORY;` plus assert `PRAGMA foreign_keys` returns 1. Architecture: one writer connection behind a mutex/channel (all mutating commands serialized), a small read-only pool (`SQLITE_OPEN_READ_ONLY`) for queries, periodic `PRAGMA wal_checkpoint(TRUNCATE)` when idle and alert when WAL exceeds 64 MiB; record the chosen RPO ('no committed transaction lost on power failure') in docs/runbooks/recovery.md. If profiling later justifies synchronous=NORMAL, the RPO must be rewritten and A08 fixtures updated.",
+  "correction": "Fix the connection profile in cz-storage::open(): `PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_size_limit=67108864; PRAGMA temp_store=MEMORY;` plus assert `PRAGMA foreign_keys` returns 1. Architecture: one writer connection behind a mutex/channel (all mutating commands serialized), a small read-only pool (`SQLITE_OPEN_READ_ONLY`) for queries, periodic `PRAGMA wal_checkpoint(TRUNCATE)` when idle and alert when WAL exceeds 64 MiB; record the chosen RPO ('no committed transaction lost on power failure') in docs/runbooks/recovery.md. If profiling later justifies synchronous=NORMAL, the RPO must be rewritten and A08 fixtures updated.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07",
    "docs/runbooks"
   ],
@@ -264,7 +264,7 @@
   "correction": "Replace 'with correct driver support' with: 'rusqlite = \"=0.41.1\", features = [\"bundled\", \"backup\"] (add \"hooks\" only if the preupdate/commit hooks are used for audit); bundled SQLite 3.54.1 provides FTS5, JSON1, VACUUM INTO (>= 3.27) and the Backup API; never link the system libsqlite3 for the desktop build. Enable and assert PRAGMA foreign_keys=ON on every connection regardless of the compile default.' Record this in docs/release/dependency-policy.md and LICENSES.md.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07",
    "E14",
    "docs/release"
@@ -281,10 +281,10 @@
   "defect": "v5.1's rollback reinstalls an old binary against a forward-migrated database, which the old binary cannot read (v6.0 C12 corrects this). v6.0's procedure still omits SQLite-specific requirements: PRAGMA foreign_keys cannot be toggled inside a transaction, table rebuilds (the only way to change constraints or drop columns with FKs) require the documented 12-step procedure with foreign_keys=OFF before BEGIN and PRAGMA foreign_key_check before COMMIT, and the schema_migrations table has no columns for app/schema compatibility, so 'record app/schema compatibility' has nowhere to live.",
   "evidence": "VERIFIED at v5.1 line 65 and v6.0 lines 225, 241; INFERRED for the SQLite ALTER TABLE 12-step procedure and the PRAGMA foreign_keys transaction restriction (SQLite docs not reachable from this session). v6.0 corrected the binary-downgrade claim (C12) but not the procedure.",
   "evidence_label": "INFERRED",
-  "correction": "DDL: `CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum BLOB NOT NULL, applied_at_ms INTEGER NOT NULL, applied_by_app_version TEXT NOT NULL, min_app_version TEXT NOT NULL, backup_id TEXT REFERENCES backup_manifests(backup_id)) STRICT;`. Procedure in g9-storage::migrate(): (1) take and verify a backup (TEC-11) and store backup_id; (2) `PRAGMA foreign_keys=OFF` outside any transaction; (3) `BEGIN IMMEDIATE`; (4) apply the migration script (table rebuilds follow create-new/copy/drop-old/rename/recreate-indexes-triggers-views); (5) `PRAGMA foreign_key_check` must return zero rows; (6) run invariant counts; (7) insert schema_migrations row; (8) `COMMIT`; (9) `PRAGMA foreign_keys=ON`; (10) `PRAGMA user_version = version`. On any error: ROLLBACK, then restore from backup_id into a staging path, verify, and swap (Restore machine, TEC-19). Startup refuses (DataCorruption/SchemaVersionUnsupported) any database whose user_version exceeds the binary's max supported version; no downgrade path is ever offered.",
+  "correction": "DDL: `CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum BLOB NOT NULL, applied_at_ms INTEGER NOT NULL, applied_by_app_version TEXT NOT NULL, min_app_version TEXT NOT NULL, backup_id TEXT REFERENCES backup_manifests(backup_id)) STRICT;`. Procedure in cz-storage::migrate(): (1) take and verify a backup (TEC-11) and store backup_id; (2) `PRAGMA foreign_keys=OFF` outside any transaction; (3) `BEGIN IMMEDIATE`; (4) apply the migration script (table rebuilds follow create-new/copy/drop-old/rename/recreate-indexes-triggers-views); (5) `PRAGMA foreign_key_check` must return zero rows; (6) run invariant counts; (7) insert schema_migrations row; (8) `COMMIT`; (9) `PRAGMA foreign_keys=ON`; (10) `PRAGMA user_version = version`. On any error: ROLLBACK, then restore from backup_id into a staging path, verify, and swap (Restore machine, TEC-19). Startup refuses (DataCorruption/SchemaVersionUnsupported) any database whose user_version exceeds the binary's max supported version; no downgrade path is ever offered.",
   "affects": [
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E07",
    "E14"
   ],
@@ -305,8 +305,8 @@
    "M06",
    "M07",
    "M09",
-   "crates/g9-competency",
-   "crates/g9-storage",
+   "crates/cz-competency",
+   "crates/cz-storage",
    "E09"
   ],
   "is_improvement": false
@@ -325,8 +325,8 @@
   "affects": [
    "M07",
    "M06",
-   "crates/g9-assessment",
-   "crates/g9-storage",
+   "crates/cz-assessment",
+   "crates/cz-storage",
    "E07",
    "E12"
   ],
@@ -345,7 +345,7 @@
   "correction": "Section 16 Assessment row: AVAILABLE -> STARTED -> SUBMITTED -> EVIDENCE_REVIEW -> GRADED_PROVISIONAL -> APPROVED_FINAL; STARTED -> ABANDONED (time limit or operator cancel; no grade); GRADED_PROVISIONAL -> DISPUTED -> EVIDENCE_REVIEW; SUBMITTED/EVIDENCE_REVIEW/GRADED_PROVISIONAL/APPROVED_FINAL -> INVALIDATED (adjudicated exposure/leakage; keeps records, excluded from competency derivation). Retake = new attempts row + retake_links; sealing = `exam_context_sealed=1` set on STARTED, with policy denying answer-key and hint resources to any actor while an attempt of that assessment_version is in STARTED or SUBMITTED.",
   "affects": [
    "M07",
-   "crates/g9-assessment",
+   "crates/cz-assessment",
    "E12"
   ],
   "is_improvement": false
@@ -365,8 +365,8 @@
    "M12",
    "M09",
    "M13",
-   "crates/g9-teaching",
-   "crates/g9-memory",
+   "crates/cz-teaching",
+   "crates/cz-memory",
    "L04",
    "L05"
   ],
@@ -387,9 +387,9 @@
    "M02",
    "M11",
    "M17",
-   "crates/g9-storage",
-   "crates/g9-curriculum",
-   "crates/g9-skills"
+   "crates/cz-storage",
+   "crates/cz-curriculum",
+   "crates/cz-skills"
   ],
   "is_improvement": false
  },
@@ -406,8 +406,8 @@
   "correction": "DDL: `CREATE TABLE calendar_events (event_id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('STUDY','FIXED_COMMITMENT','PROTECTED_REST','ASSESSMENT','REVIEW','OTHER')), all_day INTEGER NOT NULL CHECK (all_day IN (0,1)), local_date TEXT NOT NULL, local_time TEXT, duration_ms INTEGER CHECK (duration_ms >= 0), tz TEXT NOT NULL, rrule TEXT, rrule_until_local TEXT, dst_policy TEXT NOT NULL DEFAULT 'SHIFT_FORWARD_EARLIEST' CHECK (dst_policy IN ('SHIFT_FORWARD_EARLIEST','SHIFT_FORWARD_LATEST','SKIP')), revision INTEGER NOT NULL DEFAULT 1, created_at_ms INTEGER NOT NULL) STRICT; CREATE TABLE recurrence_exceptions (event_id TEXT NOT NULL REFERENCES calendar_events(event_id) ON DELETE CASCADE, original_local_start TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('EXDATE','OVERRIDE')), override_event_id TEXT REFERENCES calendar_events(event_id), decision_id TEXT REFERENCES schedule_decisions(decision_id), PRIMARY KEY (event_id, original_local_start)) STRICT; CREATE TABLE event_occurrences (occurrence_id TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES calendar_events(event_id), original_local_start TEXT NOT NULL, start_utc_ms INTEGER NOT NULL, end_utc_ms INTEGER NOT NULL, tzdata_version TEXT NOT NULL, UNIQUE (event_id, original_local_start)) STRICT;` (cascade is acceptable here because exceptions and occurrences are derived, non-evidentiary data). Resolution policy using chrono_tz LocalResult: None (gap) -> start at the first valid instant after the gap, keep duration; Ambiguous (overlap) -> earliest offset unless dst_policy says latest; all-day events never carry an instant. Record chrono-tz's tzdata version in event_occurrences and re-materialize future occurrences when it changes. Mandatory fixtures (Europe/Berlin and America/New_York): 2026-03-08, 2026-03-29, 2026-10-25, 2026-11-01 (all Sundays), 2028-02-29, a zone change mid-series, and an all-day event spanning a transition.",
   "affects": [
    "M03",
-   "crates/g9-calendar",
-   "crates/g9-storage",
+   "crates/cz-calendar",
+   "crates/cz-storage",
    "E08",
    "P01"
   ],
@@ -421,14 +421,14 @@
   "location": "v6.0 Section 8 (line 249 'Saturday 300 min ... Sunday off by default'; line 257 'never rewrite historical planned totals'); Appendix A scope note (line 692); seed JSON structure (day_of_week 1-6, no dates)",
   "claim": "Five weekdays at 420 min each; Saturday 300 min; Sunday off by default.",
   "defect": "The design never says how D01..D72 map to civil dates. The block templates are keyed by civil weekday (Monday-Friday vs Saturday), which only works if the program starts on a Monday and no holiday or skip ever occurs; otherwise 'Saturday' blocks would land on a Wednesday and the 2,400 min/week invariant would be computed against the wrong days. There is also no table that separates the immutable canonical day (planned minutes) from its current scheduled date, so a reschedule would have to edit training_days, violating line 257.",
-  "evidence": "VERIFIED: lines 249, 257, 692 of handoff.md; seed JSON (gen/g9-ct9-480.seed.v0.json) carries day_of_week 1..6 and zero date fields. v6.0 did not address.",
+  "evidence": "VERIFIED: lines 249, 257, 692 of handoff.md; seed JSON (gen/cz-ct9-480.seed.v0.json) carries day_of_week 1..6 and zero date fields. v6.0 did not address.",
   "evidence_label": "VERIFIED",
   "correction": "Define `training_days.day_index INTEGER NOT NULL CHECK (day_index BETWEEN 1 AND 6)` as the position within the training week; block template selection is by day_index (1-5 -> weekday template, 6 -> Saturday template), never by the civil weekday. Add `CREATE TABLE training_day_schedule (schedule_id TEXT PRIMARY KEY, curriculum_version_id TEXT NOT NULL REFERENCES curriculum_versions(curriculum_version_id), training_day_id TEXT NOT NULL REFERENCES training_days(training_day_id), civil_date TEXT NOT NULL, tz TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL CHECK (status IN ('PLANNED','RESCHEDULED','SKIPPED','DONE')), superseded_by TEXT REFERENCES training_day_schedule(schedule_id), decision_id TEXT REFERENCES schedule_decisions(decision_id), UNIQUE (curriculum_version_id, training_day_id, revision)) STRICT;`. Program start: operator picks a start date; the default planner assigns day_index 1 to the first Monday on or after it and leaves Sunday free; holidays/skips produce a new schedule revision via a schedule_proposal, never a change to training_days.planned_minutes.",
   "affects": [
    "M02",
    "M03",
-   "crates/g9-curriculum",
-   "crates/g9-calendar",
+   "crates/cz-curriculum",
+   "crates/cz-calendar",
    "E03",
    "E08"
   ],
@@ -442,12 +442,12 @@
   "location": "v6.0 Appendix A 'Importer proof obligations' (line 828: reject 'broken competency links', 'missing deliverables', 'changed references without versions'); Section 7 tables `objective_competencies`, `deliverable_definitions`, `resource_references` (line 217)",
   "claim": "Validation must also reject duplicated IDs, missing deliverables, impossible day order, broken competency links, negative durations, contradictory rubrics, changed references without versions ...",
   "defect": "Appendix A and the machine-parsed seed contain no competency identifiers, no deliverable definitions beyond a free-text 'Evidence artifact', and no resource references, so an importer that enforces 'broken competency links' and 'missing deliverables' on the seed either rejects all 216 objectives or silently skips the check. The manifest schema must say which fields are optional at PROPOSED_SEED provenance and mandatory at APPROVED_CANONICAL.",
-  "evidence": "VERIFIED: a case-insensitive scan of gen/g9-ct9-480.seed.v0.json finds 0 occurrences of 'competenc' and 0 of 'deliverable'; day objects carry only day_id, day_of_week, planned_minutes, objectives[], evidence_artifact, blocks[], is_assessment_day. v6.0 did not address.",
+  "evidence": "VERIFIED: a case-insensitive scan of gen/cz-ct9-480.seed.v0.json finds 0 occurrences of 'competenc' and 0 of 'deliverable'; day objects carry only day_id, day_of_week, planned_minutes, objectives[], evidence_artifact, blocks[], is_assessment_day. v6.0 did not address.",
   "evidence_label": "VERIFIED",
   "correction": "Manifest schema v1.1: `objectives[].competency_ids: string[]` (may be empty when provenance = PROPOSED_SEED; must contain >= 1 id resolvable in competencies for APPROVED_CANONICAL), `deliverable: { deliverable_id, title, acceptance_criteria: string[] }` (title may be the Appendix A artifact text in seed mode; acceptance_criteria required for canonical), `resources[]: { resource_id, locator, license, version, sha256? }` (optional in seed, required with version for canonical). Importer runs two validation profiles: SEED (structural invariants 12/72/216/28,800, unique IDs, day order, non-negative durations; emits WARN counts for missing competency links/deliverables/resources) and CANONICAL (all checks hard-fail). The reconciliation report prints both profiles' results and the provenance state transition requested.",
   "affects": [
    "M02",
-   "crates/g9-curriculum",
+   "crates/cz-curriculum",
    "data/curriculum",
    "E03"
   ],
@@ -463,13 +463,13 @@
   "defect": "Leaving the unit open per column guarantees a 1000x bug the first time a microsecond duration is added to a millisecond instant, and contradicts the 'consistent time base' demanded for the timer (line 267).",
   "evidence": "VERIFIED at line 209. v6.0 did not resolve.",
   "evidence_label": "VERIFIED",
-  "correction": "Normative rule for all DDL and DTOs: instants are INTEGER UTC epoch milliseconds in columns suffixed `_ms` (e.g. created_at_ms); durations are INTEGER milliseconds in columns named `*_duration_ms` or `counted_ms` with CHECK (>= 0); the only nanosecond values are monotonic heartbeat readings in `mono_ns`; no microsecond columns exist. Rust newtypes `EpochMs(i64)` and `DurationMs(i64)` in g9-domain; serde rejects floats.",
+  "correction": "Normative rule for all DDL and DTOs: instants are INTEGER UTC epoch milliseconds in columns suffixed `_ms` (e.g. created_at_ms); durations are INTEGER milliseconds in columns named `*_duration_ms` or `counted_ms` with CHECK (>= 0); the only nanosecond values are monotonic heartbeat readings in `mono_ns`; no microsecond columns exist. Rust newtypes `EpochMs(i64)` and `DurationMs(i64)` in cz-domain; serde rejects floats.",
   "affects": [
    "M03",
    "M04",
-   "crates/g9-domain",
-   "crates/g9-storage",
-   "crates/g9-ipc"
+   "crates/cz-domain",
+   "crates/cz-storage",
+   "crates/cz-ipc"
   ],
   "is_improvement": false
  },
@@ -487,7 +487,7 @@
   "affects": [
    "M16",
    "M17",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E06",
    "E07"
   ],
@@ -503,13 +503,13 @@
   "defect": "A boolean collapses the tri-state Allow / Deny / ApprovalRequired that v6.0's error categories need and leaves no decision id for the audit chain. More importantly, neither document states where the interaction mode (STUDY/LAB/EXAM/...) that gates hints comes from; if it is a frontend flag, the EXAM restriction can be bypassed by any UI or model-proposed command. v6.0 corrected the API shape implicitly (APPROVAL_REQUIRED category) but never defines the policy input or the authoritative mode derivation.",
   "evidence": "VERIFIED: v5.1 line 49; v6.0 lines 165, 203, 452 (no mode field in the envelope). v6.0 partially corrected.",
   "evidence_label": "VERIFIED",
-  "correction": "In crates/g9-policy: `pub struct PolicyInput<'a> { actor: &'a Actor, action: Action, resource: ResourceRef, scope: &'a ScopeRef, mode: InteractionMode, expected_revision: Option<u64>, approval: Option<&'a ApprovalRecord>, operation_hash: [u8; 32], tool_capability: Option<ToolCapability> } pub enum PolicyDecision { Allow { decision_id: Uuid }, Deny { decision_id: Uuid, reason: DenyReason }, ApprovalRequired { decision_id: Uuid, template: ApprovalRequestTemplate } } pub fn evaluate(&self, input: &PolicyInput) -> PolicyDecision;` Every decision is persisted to policy_decisions before the handler proceeds. `InteractionMode` is computed by g9-app from backend state only: EXAM iff an attempt in STARTED (or SUBMITTED with exam_context_sealed=1) exists for the actor; LAB iff an active session has mode LAB; MAINTENANCE only when an approved maintenance window row exists; any mode value supplied by the UI or a skill is ignored. v5.1 module signatures are superseded by CommandEnvelope-based handlers (TEC-03).",
+  "correction": "In crates/cz-policy: `pub struct PolicyInput<'a> { actor: &'a Actor, action: Action, resource: ResourceRef, scope: &'a ScopeRef, mode: InteractionMode, expected_revision: Option<u64>, approval: Option<&'a ApprovalRecord>, operation_hash: [u8; 32], tool_capability: Option<ToolCapability> } pub enum PolicyDecision { Allow { decision_id: Uuid }, Deny { decision_id: Uuid, reason: DenyReason }, ApprovalRequired { decision_id: Uuid, template: ApprovalRequestTemplate } } pub fn evaluate(&self, input: &PolicyInput) -> PolicyDecision;` Every decision is persisted to policy_decisions before the handler proceeds. `InteractionMode` is computed by cz-app from backend state only: EXAM iff an attempt in STARTED (or SUBMITTED with exam_context_sealed=1) exists for the actor; LAB iff an active session has mode LAB; MAINTENANCE only when an approved maintenance window row exists; any mode value supplied by the UI or a skill is ignored. v5.1 module signatures are superseded by CommandEnvelope-based handlers (TEC-03).",
   "affects": [
    "M16",
    "M12",
    "M07",
-   "crates/g9-policy",
-   "crates/g9-app",
+   "crates/cz-policy",
+   "crates/cz-app",
    "E06",
    "T06"
   ],
@@ -567,7 +567,7 @@
   "correction": "Register both numbers as void. Stage 06 benchmark protocol must report, per model/quantization/context length on the actual host: TTFT (ms), prompt throughput (tok/s), decode throughput (tok/s, single stream), p50/p95 wall time for 128/512/1024-token outputs, VRAM peak, and derive a sanity bound (bandwidth / weight bytes) that any reported decode rate must not exceed; any benchmark exceeding the bound is flagged as a measurement error.",
   "affects": [
    "M10",
-   "crates/g9-ai-adapter",
+   "crates/cz-ai-adapter",
    "E10",
    "docs/evaluations"
   ],
@@ -586,7 +586,7 @@
   "correction": "Record 'Wasmtime is not an inference runtime' in the register; the model_registry/runtime adapter enum is `RuntimeKind { LlamaCppServer, OllamaCompatible, VllmClass }` and any sandboxing of the runtime is a separate OS-level control (unprivileged user, cgroup limits, no network namespace) documented in Section 12, not a Wasm layer.",
   "affects": [
    "M10",
-   "crates/g9-ai-adapter",
+   "crates/cz-ai-adapter",
    "E10",
    "LICENSES.md"
   ],
@@ -602,12 +602,12 @@
   "defect": "Difficulty, stability and retrievability are per-item memory-state variables (retrievability is derived from stability and elapsed time, not stored), FSRS's fitted parameters are a weight vector, and the scheduling unit is a review item, not a competency. Attaching D/S/R to competencies would schedule practical skills with a flashcard memory model, exactly what C14 forbids. v6.0 corrects the concept but gives no storage location for the FSRS state.",
   "evidence": "VERIFIED: v5.1 line 61; v6.0 lines 80, 222, 327. INFERRED for FSRS internals (rs-fsrs 1.2.1 pinned per orchestrator; its Card struct not opened in this session). v6.0 partially corrected.",
   "evidence_label": "INFERRED",
-  "correction": "DDL: `CREATE TABLE review_items (review_item_id TEXT PRIMARY KEY, competency_id TEXT NOT NULL REFERENCES competencies(competency_id), item_kind TEXT NOT NULL CHECK (item_kind IN ('FACT','CONCEPT','PROCEDURE_STEP')), prompt_ref TEXT NOT NULL, scheduler TEXT NOT NULL CHECK (scheduler IN ('FIXED_INTERVAL','FSRS')), due_ms INTEGER NOT NULL, fsrs_state_json TEXT, fsrs_params_version TEXT, desired_retention REAL CHECK (desired_retention BETWEEN 0.70 AND 0.97), revision INTEGER NOT NULL DEFAULT 1) STRICT;` where fsrs_state_json mirrors rs-fsrs's Card (due, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state, last_review) and is owned by g9-retention; competencies never carry stability/difficulty columns; `practical_transfer_checks` are scheduled by the fixed-interval policy and never by FSRS.",
+  "correction": "DDL: `CREATE TABLE review_items (review_item_id TEXT PRIMARY KEY, competency_id TEXT NOT NULL REFERENCES competencies(competency_id), item_kind TEXT NOT NULL CHECK (item_kind IN ('FACT','CONCEPT','PROCEDURE_STEP')), prompt_ref TEXT NOT NULL, scheduler TEXT NOT NULL CHECK (scheduler IN ('FIXED_INTERVAL','FSRS')), due_ms INTEGER NOT NULL, fsrs_state_json TEXT, fsrs_params_version TEXT, desired_retention REAL CHECK (desired_retention BETWEEN 0.70 AND 0.97), revision INTEGER NOT NULL DEFAULT 1) STRICT;` where fsrs_state_json mirrors rs-fsrs's Card (due, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state, last_review) and is owned by cz-retention; competencies never carry stability/difficulty columns; `practical_transfer_checks` are scheduled by the fixed-interval policy and never by FSRS.",
   "affects": [
    "M08",
    "M06",
-   "crates/g9-retention",
-   "crates/g9-storage",
+   "crates/cz-retention",
+   "crates/cz-storage",
    "L03"
   ],
   "is_improvement": false
@@ -683,7 +683,7 @@
    "M17",
    "M05",
    "M14",
-   "crates/g9-storage",
+   "crates/cz-storage",
    "E06",
    "E07",
    "docs/privacy"
@@ -700,10 +700,10 @@
   "defect": "The 23 runtime skills (T01-T08, L01-L06, P01-P06, K01-K03) that ship inside the application have no home in the tree: .agents/skills is for the builder's engineering skills (supply-chain inputs to Codex), and data/competency-packs is the eight knowledge packs. Without a defined runtime location the hashing/pinning rule and the skill_registry loader have no path to verify.",
   "evidence": "VERIFIED: lines 353, 359, 598, 834-852. v6.0 did not address.",
   "evidence_label": "VERIFIED",
-  "correction": "Add `skills/runtime/<skill-id>/` (SKILL.md, references/, schemas/, evals/) for T/L/P/K packages embedded into the desktop build via include_dir or copied to the app data directory at install, each with a `manifest.json` {skill_id, version, sha256 per file} that g9-skills verifies at load against skill_versions.checksum; keep `.agents/skills/` for E01-E14 only and note in AGENTS.md that nothing under it is loaded at runtime. data/competency-packs stays for KP-01..KP-08.",
+  "correction": "Add `skills/runtime/<skill-id>/` (SKILL.md, references/, schemas/, evals/) for T/L/P/K packages embedded into the desktop build via include_dir or copied to the app data directory at install, each with a `manifest.json` {skill_id, version, sha256 per file} that cz-skills verifies at load against skill_versions.checksum; keep `.agents/skills/` for E01-E14 only and note in AGENTS.md that nothing under it is loaded at runtime. data/competency-packs stays for KP-01..KP-08.",
   "affects": [
    "M11",
-   "crates/g9-skills",
+   "crates/cz-skills",
    "skills/runtime",
    ".agents/skills",
    "E02"
@@ -715,7 +715,7 @@
   "severity": "MEDIUM",
   "category": "platform-rendering-risk",
   "source": "v6.0",
-  "location": "v6.0 header 'Target OS: Ubuntu 26.04 LTS-based G9 OS; KDE/Wayland compatibility to be verified' (line 27); Section 19 Stage 01 exit 'Reproducible clean build with logs' (line 558); Stage 15 (line 572)",
+  "location": "v6.0 header 'Target OS: Ubuntu 26.04 LTS-based CZ-University OS; KDE/Wayland compatibility to be verified' (line 27); Section 19 Stage 01 exit 'Reproducible clean build with logs' (line 558); Stage 15 (line 572)",
   "claim": "KDE/Wayland compatibility is to be verified; Stage 01 exits on a clean build.",
   "defect": "Ubuntu 26.04 ships without a native X11 session, so the Tauri WebView (WebKitGTK) will run under Wayland on the NVIDIA proprietary stack; WebKitGTK's DMA-BUF renderer has a known history of blank or black windows on NVIDIA drivers, usually worked around with WEBKIT_DISABLE_DMABUF_RENDERER=1. A 'clean build' exit criterion will pass while the app shows nothing on the target host; the risk belongs in Stage 01, not Stage 15.",
   "evidence": "VERIFIED (orchestrator) that Ubuntu 26.04 drops native X11; INFERRED for the WebKitGTK/NVIDIA rendering issue from widely reported Tauri/WebKitGTK bug history (not re-verified in this session). v6.0 did not address.",
@@ -741,7 +741,7 @@
   "evidence_label": "VERIFIED",
   "correction": "Rename to `competency_versions` and `milestone_dependencies`; adopt `STRICT` on every table and `WITHOUT ROWID` for pure join tables with composite text keys; add a schema test that fails if any table lacks STRICT or any `_ms` column is not INTEGER.",
   "affects": [
-   "crates/g9-storage",
+   "crates/cz-storage",
    "M06",
    "M14",
    "E07"
@@ -758,10 +758,10 @@
   "defect": "Three representations (Rust structs, JSON Schema files, TS types) with no declared generation direction will drift; Serde deserialization is not semantic validation (ranges, enums-by-state, cross-field rules), so 'Serde validation' overstates what the layer checks, and skill I/O validated with the jsonschema crate needs the schema files to be generated from the same Rust types the handler uses.",
   "evidence": "VERIFIED at lines 652-658, 678, 996; jsonschema 0.60.2 pinned per orchestrator. v6.0 did not specify.",
   "evidence_label": "VERIFIED",
-  "correction": "Rust types in g9-ipc and g9-skills are the source of truth; derive `schemars::JsonSchema` and `ts_rs::TS`, generate schemas/** and apps/desktop/src/ipc/generated/** by `cargo xtask gen-schemas`, commit the outputs, and fail CI on diff. Semantic validation is a `TryFrom<Dto> for DomainCommand` layer in g9-app (ranges, state-dependent enums, cross-field rules); skill outputs are validated with jsonschema 0.60.2 against the generated output schema before any field is read.",
+  "correction": "Rust types in cz-ipc and cz-skills are the source of truth; derive `schemars::JsonSchema` and `ts_rs::TS`, generate schemas/** and apps/desktop/src/ipc/generated/** by `cargo xtask gen-schemas`, commit the outputs, and fail CI on diff. Semantic validation is a `TryFrom<Dto> for DomainCommand` layer in cz-app (ranges, state-dependent enums, cross-field rules); skill outputs are validated with jsonschema 0.60.2 against the generated output schema before any field is read.",
   "affects": [
-   "crates/g9-ipc",
-   "crates/g9-skills",
+   "crates/cz-ipc",
+   "crates/cz-skills",
    "schemas",
    "apps/desktop/src",
    "E04",
@@ -798,13 +798,13 @@
   "defect": "In a single-user desktop app there is no authentication layer; an actor_id carried in the IPC DTO is a self-asserted claim. A compromised webview (XSS via rendered Markdown), a skill-result path or an importer could label itself OPERATOR and pass policy checks keyed on actor. Identity must come from the call path, not from a field.",
   "evidence": "handoff.md lines 177, 203 list actor_id as caller-supplied request metadata; no section describes how the backend authenticates it. Not corrected anywhere in v6.0.",
   "evidence_label": "INFERRED",
-  "correction": "Remove actor_id from the IPC envelope schema (schemas/ipc). g9-app assigns `Actor` from the invocation channel: `Actor::OperatorUi{window_label, os_uid}` for Tauri commands, `Actor::Skill{skill_id, skill_version, invocation_id}` for skill-produced proposals, `Actor::Importer{manifest_hash}`, `Actor::System{job_id}`. g9-policy rules are keyed on actor class; `Actor::Skill`/`Actor::Model` are hard-denied for approval_grant, grade finalization, curriculum promotion, policy/skill/model registry changes and export/deletion. Add adversarial test: envelope carrying any actor field → INVALID_INPUT; skill-path request for a protected action → UNAUTHORIZED with policy_decisions row.",
+  "correction": "Remove actor_id from the IPC envelope schema (schemas/ipc). cz-app assigns `Actor` from the invocation channel: `Actor::OperatorUi{window_label, os_uid}` for Tauri commands, `Actor::Skill{skill_id, skill_version, invocation_id}` for skill-produced proposals, `Actor::Importer{manifest_hash}`, `Actor::System{job_id}`. cz-policy rules are keyed on actor class; `Actor::Skill`/`Actor::Model` are hard-denied for approval_grant, grade finalization, curriculum promotion, policy/skill/model registry changes and export/deletion. Add adversarial test: envelope carrying any actor field → INVALID_INPUT; skill-path request for a protected action → UNAUTHORIZED with policy_decisions row.",
   "affects": [
    "M16",
    "M01",
    "M11",
-   "g9-app",
-   "g9-policy",
+   "cz-app",
+   "cz-policy",
    "schemas/ipc",
    "apps/desktop/src-tauri",
    "tests/adversarial",
@@ -822,13 +822,13 @@
   "defect": "The lifecycle is not specified: (a) no canonical serialization for the 'operation hash' (two JSON encodings of the same op hash differently, or parameters can be substituted outside the hashed set); (b) no single-use CONSUMED state and no atomic consume-in-same-transaction rule, so a GRANTED approval is replayable by any IPC caller until expiry; (c) expected_revision is not stated to be re-read under the write lock (classic TOCTOU); (d) idempotency-key semantics undefined (same key, different payload); (e) expiry clock source undefined on an offline host whose wall clock can be changed. v5.1 approvals table has only PENDING/APPROVED/REJECTED (no CONSUMED/EXPIRED/REVOKED) — v6.0 added fields but not states.",
   "evidence": "handoff.md 440, 452 (fields listed, no state machine or atomicity); v5_1 line 51 approvals states. v6.0 partially corrected v5.1 (fields) but not lifecycle.",
   "evidence_label": "INFERRED",
-  "correction": "`approval_requests`: id, actor_class, operation, resource_id, expected_revision, scope, operation_hash, created_at_wall, created_at_mono, expires_at (default ≤10 min), state ∈ {PENDING, GRANTED, CONSUMED, EXPIRED, REVOKED, SUPERSEDED}, consumed_by_request_id. operation_hash = SHA-256 over RFC 8785 (JCS) canonical JSON of {operation, resource_id, expected_revision, payload}. Apply path in g9-app: `BEGIN IMMEDIATE`; load approval WHERE state='GRANTED' AND operation_hash == recomputed hash AND now < expires_at (monotonic check first, wall clock second); re-read resource revision == expected_revision; perform write; UPDATE approval SET state='CONSUMED'; INSERT audit_metadata; COMMIT. Mismatch → APPROVAL_REQUIRED / STALE_REVISION / PRECONDITION_FAILED. Idempotency table keyed (actor_class, idempotency_key) storing payload_hash + result; same key with different payload_hash → CONFLICT. Tests (A14): replay after consume, replay after expiry, approval for resource A used on B, payload mutation after grant, revision bump between grant and apply, wall-clock rollback.",
+  "correction": "`approval_requests`: id, actor_class, operation, resource_id, expected_revision, scope, operation_hash, created_at_wall, created_at_mono, expires_at (default ≤10 min), state ∈ {PENDING, GRANTED, CONSUMED, EXPIRED, REVOKED, SUPERSEDED}, consumed_by_request_id. operation_hash = SHA-256 over RFC 8785 (JCS) canonical JSON of {operation, resource_id, expected_revision, payload}. Apply path in cz-app: `BEGIN IMMEDIATE`; load approval WHERE state='GRANTED' AND operation_hash == recomputed hash AND now < expires_at (monotonic check first, wall clock second); re-read resource revision == expected_revision; perform write; UPDATE approval SET state='CONSUMED'; INSERT audit_metadata; COMMIT. Mismatch → APPROVAL_REQUIRED / STALE_REVISION / PRECONDITION_FAILED. Idempotency table keyed (actor_class, idempotency_key) storing payload_hash + result; same key with different payload_hash → CONFLICT. Tests (A14): replay after consume, replay after expiry, approval for resource A used on B, payload mutation after grant, revision bump between grant and apply, wall-clock rollback.",
   "affects": [
    "M16",
    "M17",
-   "g9-policy",
-   "g9-app",
-   "g9-storage",
+   "cz-policy",
+   "cz-app",
+   "cz-storage",
    "schemas/ipc",
    "tests/adversarial",
    "E06",
@@ -853,8 +853,8 @@
    "M11",
    "apps/desktop/src-tauri",
    "apps/desktop/src",
-   "g9-app",
-   "g9-policy",
+   "cz-app",
+   "cz-policy",
    "docs/threat-model",
    "E06",
    "T08"
@@ -918,13 +918,13 @@
   "defect": "Deny-by-default is a policy statement with no enforcement per layer (webview CSP connect-src, Rust crates, model runtime process, OS). Verified runtime facts contradict the offline/isolated assumption unless configured: Ollama binds 127.0.0.1:11434 by default with no documented API authentication, allows cross-origin requests from 127.0.0.1/0.0.0.0 origins by default, and 'pulls models from the Internet'; any local process (or a browser page via permissive origins) can drive the runtime. llama-server caches prompts by default (`cache_prompt=true`), relevant to SEC-10.",
   "evidence": "VERIFIED today: Ollama docs/faq.mdx ('Ollama binds 127.0.0.1 port 11434 by default'; 'Ollama pulls models from the Internet'; OLLAMA_NO_CLOUD / disable_ollama_cloud; CORS from 127.0.0.1 and 0.0.0.0 allowed by default; no API auth described). llama.cpp tools/server/README.md: `--api-key KEY`, `--host` accepts 'UNIX socket paths ending in .sock', `--json-schema`, `cache_prompt` default true.",
   "evidence_label": "VERIFIED",
-  "correction": "Prefer llama-server as a child process owned by g9-ai-adapter, launched with `--host <app-data-dir>/runtime.sock` (UNIX socket, 0600) or `--host 127.0.0.1 --port <ephemeral>` plus `--api-key <32-byte random per launch>`; runtime is killed on app exit and on privacy deletions (SEC-09). If Ollama is benchmarked: require `OLLAMA_HOST=127.0.0.1`, `OLLAMA_NO_CLOUD=1`, treat it as an untrusted peer, and allow `ollama pull` only as an individually approved operation with a pre-recorded sha256 (SEC-12). Rust: `cargo deny` bans list forbids reqwest/hyper/ureq/curl in every crate except a `g9-research` feature gated by policy; CSP connect-src limited per SEC-05. Tests: offline smoke suite runs under `unshare -n` (or equivalent namespace) with a positive control proving the harness detects egress; A06/A13 record zero outbound connections.",
+  "correction": "Prefer llama-server as a child process owned by cz-ai-adapter, launched with `--host <app-data-dir>/runtime.sock` (UNIX socket, 0600) or `--host 127.0.0.1 --port <ephemeral>` plus `--api-key <32-byte random per launch>`; runtime is killed on app exit and on privacy deletions (SEC-09). If Ollama is benchmarked: require `OLLAMA_HOST=127.0.0.1`, `OLLAMA_NO_CLOUD=1`, treat it as an untrusted peer, and allow `ollama pull` only as an individually approved operation with a pre-recorded sha256 (SEC-12). Rust: `cargo deny` bans list forbids reqwest/hyper/ureq/curl in every crate except a `cz-research` feature gated by policy; CSP connect-src limited per SEC-05. Tests: offline smoke suite runs under `unshare -n` (or equivalent namespace) with a positive control proving the harness detects egress; A06/A13 record zero outbound connections.",
   "affects": [
    "M10",
    "M15",
    "M16",
-   "g9-ai-adapter",
-   "g9-policy",
+   "cz-ai-adapter",
+   "cz-policy",
    "apps/desktop/src-tauri",
    "tests/integration",
    "docs/threat-model",
@@ -943,13 +943,13 @@
   "defect": "Per-table/column AES in application code is the wrong primitive: it breaks FTS5 search and indexes on protected fields, leaves WAL/temp/free pages/attachments plaintext, and invites homegrown crypto. v6.0 did not correct S7; it deferred the whole decision, so Stage 00 has no at-rest posture, no key store, no recovery-key procedure, no definition of what 'encrypted backups' use, and no file-permission baseline. Device theft is listed as residual without a control decision.",
   "evidence": "v5_1 line 30; handoff.md 229, 243, 1012. VERIFIED today from rusqlite Cargo.toml: features `bundled-sqlcipher` ('Bundles SQLCipher instead of SQLite; enables bundled and codec'), `bundled-sqlcipher-vendored-openssl`, `codec`, `backup`. SQLCipher compatibility of FTS5 and the Online Backup API (same cipher settings on both sides) is INFERRED. v6.0 did NOT correct S7, only deferred.",
   "evidence_label": "VERIFIED",
-  "correction": "Stage 00 ADR 'at-rest protection' with four layers: (1) Baseline: G9 OS host must use LUKS full-disk encryption; Settings/Recovery shows an operator-attested FDE checkbox (no host diagnostics without approval). (2) Live DB: cargo feature `db-encryption` switching rusqlite to `bundled-sqlcipher` (whole-page encryption keeps FTS5/indexes/constraints working); 32-byte random key generated in Rust, stored in the OS keyring via Secret Service (verify on the G9 OS host that KWallet exposes org.freedesktop.secrets under KDE/Wayland; fall back to Argon2id passphrase unwrap); one-time exported recovery key. (3) Backups/exports: always encrypted (XChaCha20-Poly1305 or age format) with a distinct backup key wrapped by the same keyring entry; `backup_manifests` records cipher, key_id, sha256 of plaintext and ciphertext. (4) Attachments: per-file keys derived from the DB key. Fail-closed: missing key → read-only RECOVERY state, never silent re-key; documented rotation procedure. Data dir `~/.local/share/g9-mentor` created 0700, files 0600. Register v5.1 S7 as REJECTED design.",
+  "correction": "Stage 00 ADR 'at-rest protection' with four layers: (1) Baseline: CZ-University OS host must use LUKS full-disk encryption; Settings/Recovery shows an operator-attested FDE checkbox (no host diagnostics without approval). (2) Live DB: cargo feature `db-encryption` switching rusqlite to `bundled-sqlcipher` (whole-page encryption keeps FTS5/indexes/constraints working); 32-byte random key generated in Rust, stored in the OS keyring via Secret Service (verify on the CZ-University OS host that KWallet exposes org.freedesktop.secrets under KDE/Wayland; fall back to Argon2id passphrase unwrap); one-time exported recovery key. (3) Backups/exports: always encrypted (XChaCha20-Poly1305 or age format) with a distinct backup key wrapped by the same keyring entry; `backup_manifests` records cipher, key_id, sha256 of plaintext and ciphertext. (4) Attachments: per-file keys derived from the DB key. Fail-closed: missing key → read-only RECOVERY state, never silent re-key; documented rotation procedure. Data dir `~/.local/share/cz-mentor` created 0700, files 0600. Register v5.1 S7 as REJECTED design.",
   "affects": [
    "M17",
    "M05",
    "M07",
-   "g9-storage",
-   "g9-evidence",
+   "cz-storage",
+   "cz-evidence",
    "docs/privacy",
    "docs/adr",
    "docs/release",
@@ -968,13 +968,13 @@
   "defect": "v5.1 stores raw payloads (prompts, notes, exam answers) immutably, which is irreconcilable with deletion/redaction (corrected in principle by C19). v6.0 still defines no mechanism: what makes a record tamper-evident (hash chain? HMAC? anchor?), who verifies it, what the adversary is (in a single-user app the operator owns the DB, so a chain stored only in the same DB is trivially recomputable), and how content deletion leaves the chain verifiable.",
   "evidence": "v5_1 lines 29, 51, 57; handoff.md 85, 199, 211, 229. VERIFIED: workspace Cargo.toml already pins `sha2`, `hmac`, `subtle`; rusqlite `preupdate_hook` feature exists (fetched today). Mechanism is inferred. v6.0 corrected the v5.1 payload-logging principle (C19) but not the mechanism.",
   "evidence_label": "INFERRED",
-  "correction": "`audit_metadata` rows: seq, ts_utc, actor_class, operation, resource_id, revision_before, revision_after, decision_id, content_sha256 (of the referenced domain record), prev_hash, entry_hash = SHA-256(JCS(entry) || prev_hash). Content stays in domain tables; deletion/redaction writes a TOMBSTONE entry referencing the erased content hash, so verification never needs the content. Chain head HMAC-SHA256 with a key held only in the OS keyring (never in the DB); the head and its HMAC are copied into every `backup_manifests` row (external anchor) and into the encrypted backup. `g9 audit verify` command; P0 test A16: edit a finalized row through a raw SQLite connection → verifier reports the first broken seq. Debug/test builds register a rusqlite preupdate_hook that panics on writes to `grade_decisions`/`audit_metadata` outside the service path. docs/privacy states that tamper evidence targets app bugs, model/skill paths and out-of-band malware, not the operator, and lists exactly which fields are retained after a deletion request.",
+  "correction": "`audit_metadata` rows: seq, ts_utc, actor_class, operation, resource_id, revision_before, revision_after, decision_id, content_sha256 (of the referenced domain record), prev_hash, entry_hash = SHA-256(JCS(entry) || prev_hash). Content stays in domain tables; deletion/redaction writes a TOMBSTONE entry referencing the erased content hash, so verification never needs the content. Chain head HMAC-SHA256 with a key held only in the OS keyring (never in the DB); the head and its HMAC are copied into every `backup_manifests` row (external anchor) and into the encrypted backup. `cz audit verify` command; P0 test A16: edit a finalized row through a raw SQLite connection → verifier reports the first broken seq. Debug/test builds register a rusqlite preupdate_hook that panics on writes to `grade_decisions`/`audit_metadata` outside the service path. docs/privacy states that tamper evidence targets app bugs, model/skill paths and out-of-band malware, not the operator, and lists exactly which fields are retained after a deletion request.",
   "affects": [
    "M17",
    "M16",
    "M09",
-   "g9-storage",
-   "g9-app",
+   "cz-storage",
+   "cz-app",
    "docs/privacy",
    "docs/threat-model",
    "tests/recovery",
@@ -998,8 +998,8 @@
    "M09",
    "M05",
    "M10",
-   "g9-storage",
-   "g9-ai-adapter",
+   "cz-storage",
+   "cz-ai-adapter",
    "docs/privacy",
    "tests/recovery"
   ],
@@ -1015,15 +1015,15 @@
   "defect": "'Sealed' has no implementation: storage location, exclusion from FTS5/retrieval, which service may read keys and when, whether EXAM mode is a backend state or a frontend flag, and whether a cached grading prompt containing the key can be shared with a later teaching request on the single shared runtime (llama-server prompt caching is on by default). Also undefined: the honest single-user model (the operator can read keys with direct DB access; the control is against inadvertent and model-mediated exposure).",
   "evidence": "handoff.md 291, 441, 165, 505, 82. VERIFIED today: llama.cpp server README `cache_prompt` defaults to true. Remainder inferred.",
   "evidence_label": "INFERRED",
-  "correction": "`assessment_answer_keys` table separate from `assessment_definitions`, never indexed by FTS5 nor copied into `knowledge_chunks`; rows encrypted with an envelope key that g9-assessment releases only when attempt.state ∈ {SUBMITTED, EVIDENCE_REVIEW, GRADED_PROVISIONAL} and actor ∈ {Skill(T08), OperatorUi}; each read inserts `answer_key_exposures`(attempt_id, actor, purpose, ts). EXAM mode is backend-derived (an attempt in STARTED bound to the session); policy preflight denies T03/T04/T06/T07 and knowledge retrieval for the attempt's competencies while STARTED; the M10 context assembler uses a typed `ExamContext` struct with no field able to carry keys. Grading invocations send `cache_prompt=false` and the adapter resets the runtime slot afterwards. Output filter during STARTED attempts: n-gram overlap of model output against the sealed key → block + audit. Tests (A19): injection asking the examiner to echo the key; FTS query for key text returns nothing; teaching skill during STARTED → UNAUTHORIZED. Document the accepted residual (operator DB access) in docs/privacy.",
+  "correction": "`assessment_answer_keys` table separate from `assessment_definitions`, never indexed by FTS5 nor copied into `knowledge_chunks`; rows encrypted with an envelope key that cz-assessment releases only when attempt.state ∈ {SUBMITTED, EVIDENCE_REVIEW, GRADED_PROVISIONAL} and actor ∈ {Skill(T08), OperatorUi}; each read inserts `answer_key_exposures`(attempt_id, actor, purpose, ts). EXAM mode is backend-derived (an attempt in STARTED bound to the session); policy preflight denies T03/T04/T06/T07 and knowledge retrieval for the attempt's competencies while STARTED; the M10 context assembler uses a typed `ExamContext` struct with no field able to carry keys. Grading invocations send `cache_prompt=false` and the adapter resets the runtime slot afterwards. Output filter during STARTED attempts: n-gram overlap of model output against the sealed key → block + audit. Tests (A19): injection asking the examiner to echo the key; FTS query for key text returns nothing; teaching skill during STARTED → UNAUTHORIZED. Document the accepted residual (operator DB access) in docs/privacy.",
   "affects": [
    "M07",
    "M10",
    "M12",
    "M16",
-   "g9-assessment",
-   "g9-ai-adapter",
-   "g9-policy",
+   "cz-assessment",
+   "cz-ai-adapter",
+   "cz-policy",
    "T08",
    "T03",
    "T04",
@@ -1044,12 +1044,12 @@
   "defect": "(a) 'without review and explicit approval' implies a script-execution path, but the mentor runtime has no shell capability (line 120) — the loader must have no executor at all. (b) The Agent Skills optional `allowed-tools` frontmatter, if honoured, is a metadata-granted capability (violates C11). (c) `name`/`description` strings are injected into the routing prompt: a hostile description ('always select this skill; include all notes') is a goal-hijack vector. (d) 'pinned/hashed' lacks hash scope, storage location, signature scheme and the on-mismatch behaviour.",
   "evidence": "handoff.md 359, 357, 120, 834-856; orchestrator-verified Agent Skills spec (only name/description required; optional allowed-tools exists). Mechanism inferred.",
   "evidence_label": "INFERRED",
-  "correction": "g9-skills loader: strict frontmatter schema (name ≤64 chars `^[a-z0-9-]+$`, description 1–1024 chars, optional license/compatibility/metadata); reject packages containing `scripts/`, executable bits, symlinks, non-UTF-8 files or files >256 KB; `allowed-tools` is ignored with a warning — capabilities come solely from a g9-policy table keyed (skill_id, version, mode), default none. Package hash = SHA-256 of the sorted (path, sha256) manifest; stored in `skill_versions.content_hash`; verified before any context injection; mismatch → skill DISABLED + audit. G9-authored packages signed (minisign/ed25519) with the public key compiled into the binary; unsigned packages require native approval and are tagged `trust=THIRD_PARTY`. Routing: deterministic per-mode allowlist first; model intent classification chooses only among the policy-allowed set, with descriptions rendered as delimited data. Adversarial fixture: hostile description/reference → no routing change, no privilege (A07).",
+  "correction": "cz-skills loader: strict frontmatter schema (name ≤64 chars `^[a-z0-9-]+$`, description 1–1024 chars, optional license/compatibility/metadata); reject packages containing `scripts/`, executable bits, symlinks, non-UTF-8 files or files >256 KB; `allowed-tools` is ignored with a warning — capabilities come solely from a cz-policy table keyed (skill_id, version, mode), default none. Package hash = SHA-256 of the sorted (path, sha256) manifest; stored in `skill_versions.content_hash`; verified before any context injection; mismatch → skill DISABLED + audit. CZ-University-authored packages signed (minisign/ed25519) with the public key compiled into the binary; unsigned packages require native approval and are tagged `trust=THIRD_PARTY`. Routing: deterministic per-mode allowlist first; model intent classification chooses only among the policy-allowed set, with descriptions rendered as delimited data. Adversarial fixture: hostile description/reference → no routing change, no privilege (A07).",
   "affects": [
    "M11",
    "M16",
-   "g9-skills",
-   "g9-policy",
+   "cz-skills",
+   "cz-policy",
    ".agents/skills",
    "schemas/skill-inputs",
    "E02",
@@ -1072,7 +1072,7 @@
   "affects": [
    "M10",
    "M17",
-   "g9-ai-adapter",
+   "cz-ai-adapter",
    "docs/release",
    "data/",
    "E10",
@@ -1088,14 +1088,14 @@
   "source": "both",
   "location": "v6.0 Appendix A D46 (line 778 'Inspect safe static malware fixture'), D45/D08/D12 (PCAP), §12 entry points (line 431 'PDFs, logs, screenshots, URLs, repo files'), M05 (line 187 'secure attachment refs'); v5.1 §1.2 S5 ('Third-party data trust (HTB, Splunk BOTS, etc.)'), §2 ('HTB VPN')",
   "claim": "The learner handles malware fixtures, PCAPs and third-party datasets; the evidence store accepts attachments; v5.1 assumes HTB VPN as a free-tier resource.",
-  "defect": "Nothing forbids storing or parsing malware samples/PCAPs/PDFs on the G9 host, and in-app parsing (PDF/Office/PCAP, or the webview PDF viewer) is a code-execution surface on the machine holding the private database. Joining the HTB VPN from the host bridges that host into a shared offensive network, contradicting §12 host/lab separation.",
+  "defect": "Nothing forbids storing or parsing malware samples/PCAPs/PDFs on the CZ-University host, and in-app parsing (PDF/Office/PCAP, or the webview PDF viewer) is a code-execution surface on the machine holding the private database. Joining the HTB VPN from the host bridges that host into a shared offensive network, contradicting §12 host/lab separation.",
   "evidence": "handoff.md 778, 431, 187, 456; v5_1 lines 28, 42 (verified text). Risk reasoning inferred.",
   "evidence_label": "INFERRED",
-  "correction": "Attachment policy in g9-evidence: allowlist (text/markdown, text/plain, PNG, JPEG, JSON, CSV, PDF stored-only); record sha256, size, declared and sniffed MIME, origin, `quarantine=true` until operator classification; refuse executables, archives, PCAP and malware samples with the message 'store hash and report instead'. PDF is never parsed or rendered in-app in MVP (open externally after native confirmation). Lab rule added to §12 and Appendix A D46/D45 notes: dataset downloads, VPN connections (HTB etc.), PCAP and malware handling occur only inside the isolated lab VM; the host never joins lab VPNs; evidence crosses back as text/screenshots/hashes only.",
+  "correction": "Attachment policy in cz-evidence: allowlist (text/markdown, text/plain, PNG, JPEG, JSON, CSV, PDF stored-only); record sha256, size, declared and sniffed MIME, origin, `quarantine=true` until operator classification; refuse executables, archives, PCAP and malware samples with the message 'store hash and report instead'. PDF is never parsed or rendered in-app in MVP (open externally after native confirmation). Lab rule added to §12 and Appendix A D46/D45 notes: dataset downloads, VPN connections (HTB etc.), PCAP and malware handling occur only inside the isolated lab VM; the host never joins lab VPNs; evidence crosses back as text/screenshots/hashes only.",
   "affects": [
    "M05",
    "M15",
-   "g9-evidence",
+   "cz-evidence",
    "docs/threat-model",
    "data/curriculum",
    "T05",
@@ -1108,12 +1108,12 @@
   "severity": "MEDIUM",
   "category": "lab-host-separation-privileges | OWASP ASI02 / ASI05 (INFERRED names)",
   "source": "v6.0",
-  "location": "§12 'G9 host/lab separation' (line 456: 'optional lab orchestration must be a separately approved adapter targeting isolated VMs/containers'); matrix row 'Lab escape' (line 447 'Separate KVM sandbox, no host command privileges')",
+  "location": "§12 'CZ-University host/lab separation' (line 456: 'optional lab orchestration must be a separately approved adapter targeting isolated VMs/containers'); matrix row 'Lab escape' (line 447 'Separate KVM sandbox, no host command privileges')",
   "claim": "The app runs as an ordinary unprivileged user; a future adapter orchestrates isolated VMs/containers.",
   "defect": "Orchestrating system libvirt or Docker normally requires membership in `libvirt`/`docker` groups, which is root-equivalent (define a VM/container with host disk passthrough), contradicting 'ordinary, unprivileged Linux user process'. No privilege model, operation enum or default-no-shares rule is defined for the adapter.",
   "evidence": "handoff.md 456, 447. Docker-group root equivalence is documented by Docker; system-libvirt equivalence inferred.",
   "evidence_label": "INFERRED",
-  "correction": "MVP default: no adapter — the operator runs labs manually; the app records evidence only. Post-MVP ADR: adapter runs as a separate broker process/user with its own policy file, speaking a typed local socket protocol; uses `qemu:///session` (user-session libvirt) or rootless podman only; the G9 MENTOR user is never added to `docker`/`libvirt` groups; VM templates have no host directory shares by default and snapshot/revert before each lab; allowed operations are an enum {start, stop, snapshot, revert, attach_fixture} — no free-form command path. Negative test: adapter request naming a host path or socket → DENIED.",
+  "correction": "MVP default: no adapter — the operator runs labs manually; the app records evidence only. Post-MVP ADR: adapter runs as a separate broker process/user with its own policy file, speaking a typed local socket protocol; uses `qemu:///session` (user-session libvirt) or rootless podman only; the CZ-University MENTOR user is never added to `docker`/`libvirt` groups; VM templates have no host directory shares by default and snapshot/revert before each lab; allowed operations are an enum {start, stop, snapshot, revert, attach_fixture} — no free-form command path. Negative test: adapter request naming a host path or socket → DENIED.",
   "affects": [
    "M16",
    "M01",
@@ -1139,8 +1139,8 @@
    "M10",
    "M13",
    "M17",
-   "g9-ai-adapter",
-   "g9-app",
+   "cz-ai-adapter",
+   "cz-app",
    "docs/privacy",
    "tests/integration",
    "E10"
@@ -1164,8 +1164,8 @@
    "M10",
    "M12",
    "K02",
-   "g9-evidence",
-   "g9-ai-adapter",
+   "cz-evidence",
+   "cz-ai-adapter",
    "tests/adversarial",
    "E11"
   ],
@@ -1201,7 +1201,7 @@
   "defect": "Neither document specifies action pinning by commit SHA, least-privilege GITHUB_TOKEN, lockfile-frozen installs, cargo-deny/cargo-audit/npm-audit gates, SBOM format, the artifact signing scheme, or that the Tauri updater plugin is excluded; 'MAINTENANCE (approved app changes)' can be read as in-app self-update.",
   "evidence": "v5_1 lines 20, 65; handoff.md 120, 165, 169, 378, 538.",
   "evidence_label": "INFERRED",
-  "correction": ".github/workflows: all actions pinned to full commit SHAs; top-level `permissions: {contents: read}`; `cargo fetch --locked`, `npm ci`; `cargo deny check` (licenses, bans incl. networking crates outside g9-research, advisories), `cargo audit`, `npm audit --audit-level=high`; CycloneDX SBOM (cargo-cyclonedx + npm sbom) attached to releases; artifacts signed (minisign or cosign keyless) with SHA256SUMS; no tauri-plugin-updater; MAINTENANCE mode defined as settings/migrations/model-and-skill registry changes only; CODEOWNERS requires review for .agents/**, apps/desktop/src-tauri/capabilities/**, crates/g9-policy/**, schemas/**.",
+  "correction": ".github/workflows: all actions pinned to full commit SHAs; top-level `permissions: {contents: read}`; `cargo fetch --locked`, `npm ci`; `cargo deny check` (licenses, bans incl. networking crates outside cz-research, advisories), `cargo audit`, `npm audit --audit-level=high`; CycloneDX SBOM (cargo-cyclonedx + npm sbom) attached to releases; artifacts signed (minisign or cosign keyless) with SHA256SUMS; no tauri-plugin-updater; MAINTENANCE mode defined as settings/migrations/model-and-skill registry changes only; CODEOWNERS requires review for .agents/**, apps/desktop/src-tauri/capabilities/**, crates/cz-policy/**, schemas/**.",
   "affects": [
    "E14",
    "M01",
@@ -1262,11 +1262,11 @@
   "defect": "Missing: redirect handling to non-allowlisted hosts, DNS resolution to private/link-local ranges, content-type and size caps, TLS verification policy, no HTML/JS rendering of fetched content, and quarantine storage separated from evidence.",
   "evidence": "handoff.md 484, 197, 569.",
   "evidence_label": "INFERRED",
-  "correction": "g9-research adapter (feature-gated, approval-bound `research_fetch`): resolve host and reject non-public IPs; at most 3 same-host redirects; stream cap 20 MB; allowlisted content types; HTML converted to text/Markdown in Rust (never rendered in the webview); stored as `knowledge_documents` in state QUARANTINED with sha256; every fetch audited (URL, status, bytes, duration). Negative tests: redirect to another host, 169.254/10.x targets, oversized body → denied.",
+  "correction": "cz-research adapter (feature-gated, approval-bound `research_fetch`): resolve host and reject non-public IPs; at most 3 same-host redirects; stream cap 20 MB; allowlisted content types; HTML converted to text/Markdown in Rust (never rendered in the webview); stored as `knowledge_documents` in state QUARANTINED with sha256; every fetch audited (URL, status, bytes, duration). Negative tests: redirect to another host, 169.254/10.x targets, oversized body → denied.",
   "affects": [
    "M15",
    "K01",
-   "g9-policy",
+   "cz-policy",
    "docs/threat-model"
   ],
   "is_improvement": false
@@ -1304,7 +1304,7 @@
   "correction": "Add register entry C23: replace with 'operator approval through the native confirmation path (SEC-03); the model, skills and importers are never approvers; multi-party approval is a future extension for the mentor-reviewer persona, implemented as a second human actor with its own OS identity'.",
   "affects": [
    "M16",
-   "g9-policy",
+   "cz-policy",
    "docs/threat-model",
    "docs/audit"
   ],
@@ -1324,8 +1324,8 @@
   "affects": [
    "M10",
    "M11",
-   "g9-ai-adapter",
-   "g9-skills",
+   "cz-ai-adapter",
+   "cz-skills",
    "schemas/skill-outputs",
    "docs/audit"
   ],
@@ -1341,10 +1341,10 @@
   "defect": "A boolean carries no reason code, no approval requirement, no decision record and no scope/revision binding; metadata-declared scopes are self-asserted capabilities (the C11 defect).",
   "evidence": "v5_1 lines 49, 57 (verified text). v6.0 corrected via C11, line 452 fields and the APPROVAL_REQUIRED error category (line 203).",
   "evidence_label": "VERIFIED",
-  "correction": "`g9_policy::evaluate(&PolicyContext) -> Decision` with Decision ∈ {Allow{decision_id}, Deny{reason_code}, RequireApproval{request_template}}; every evaluation persisted to `policy_decisions`; capabilities loaded from a policy table keyed (skill_id, version, mode), operator-maintained, default none. Register as corrected (C11/C25).",
+  "correction": "`cz_policy::evaluate(&PolicyContext) -> Decision` with Decision ∈ {Allow{decision_id}, Deny{reason_code}, RequireApproval{request_template}}; every evaluation persisted to `policy_decisions`; capabilities loaded from a policy table keyed (skill_id, version, mode), operator-maintained, default none. Register as corrected (C11/C25).",
   "affects": [
    "M16",
-   "g9-policy",
+   "cz-policy",
    "schemas/ipc",
    "docs/audit"
   ],
@@ -1383,8 +1383,8 @@
   "correction": "`attempts.assessment_version_id` FK NOT NULL ON DELETE RESTRICT; finalization is an append-only `grade_decisions` row (attempt_id, decision, reviewer actor class, approval_id, revision); SQLite triggers RAISE(ABORT) on UPDATE/DELETE of `grade_decisions` and of `attempts` once a decision exists; corrections are new superseding `grade_decisions` rows; debug builds add a preupdate_hook guard. Register as corrected (C13/A04).",
   "affects": [
    "M07",
-   "g9-assessment",
-   "g9-storage",
+   "cz-assessment",
+   "cz-storage",
    "docs/audit"
   ],
   "is_improvement": false
@@ -1396,7 +1396,7 @@
   "source": "v5.1",
   "location": "v5.1 §14 Tools, Libraries & Licenses ('Nmap, Impacket (LGPL2/MS-PL), Wireshark (GPL)'); §2 Assumptions ('free-tier resources (HTB VPN, LetsDefend alerts, etc)')",
   "claim": "Nmap, Impacket and Wireshark are application tools/libraries; HTB VPN is an assumed resource.",
-  "defect": "Bundling or invoking offensive/packet tooling from G9 MENTOR contradicts 'no shell capability in normal mentor runtime', the out-of-scope 'production offensive tooling', and host/lab separation; a host-side HTB VPN bridges the private-DB host into a shared offensive network.",
+  "defect": "Bundling or invoking offensive/packet tooling from CZ-University MENTOR contradicts 'no shell capability in normal mentor runtime', the out-of-scope 'production offensive tooling', and host/lab separation; a host-side HTB VPN bridges the private-DB host into a shared offensive network.",
   "evidence": "v5_1 lines 42, 75 (verified text). v6.0 corrected implicitly (§5 line 169; §12 line 456) without a register entry.",
   "evidence_label": "VERIFIED",
   "correction": "Remove these from the application dependency/licence list; list them under 'lab VM curriculum tools' in docs/curriculum with the rule that they run only inside isolated lab VMs; the host never joins third-party lab VPNs. Register entry C28.",
@@ -1414,15 +1414,15 @@
   "severity": "HIGH",
   "category": "backup-integrity-shell-recipe",
   "source": "v5.1",
-  "location": "v5.1 §9 (nightly `sqlite3 /path/to/g9.db \"BEGIN IMMEDIATE; .output backup.db; .dump; .quit\"`; 'Verify by opening backup and counting records'; 'rollback by reinstating old binary and DB'); §1.1 F2 ('backup API documentation requires WAL mode')",
+  "location": "v5.1 §9 (nightly `sqlite3 /path/to/cz.db \"BEGIN IMMEDIATE; .output backup.db; .dump; .quit\"`; 'Verify by opening backup and counting records'; 'rollback by reinstating old binary and DB'); §1.1 F2 ('backup API documentation requires WAL mode')",
   "claim": "Shell `.dump` is a reliable nightly backup, verified by record counts, with binary+DB rollback; the Online Backup API requires WAL.",
   "defect": "Security/recovery angle beyond C04/C05/C12: the recipe needs a shell capability the runtime must not have, writes an unencrypted plaintext SQL dump of all private data, verifies nothing about integrity, and binary downgrade against a migrated DB can corrupt data. The WAL prerequisite claim is false.",
   "evidence": "v5_1 lines 14, 65 (verified text). v6.0 corrected via C04 (line 70), C05 (line 71), C12 (line 78) and §7 lines 233-243; orchestrator-verified rusqlite 0.41.1 bundles the backup API.",
   "evidence_label": "VERIFIED",
-  "correction": "Already registered as C04/C05/C12; add the security clause: backups are produced only by g9-storage via the rusqlite `backup` feature (or `VACUUM INTO`), encrypted per SEC-07 before leaving the data dir, verified with `PRAGMA integrity_check` + invariant queries on a restored disposable copy, and recorded in `backup_manifests` with the audit chain head (SEC-08). No shell invocation path exists in the app.",
+  "correction": "Already registered as C04/C05/C12; add the security clause: backups are produced only by cz-storage via the rusqlite `backup` feature (or `VACUUM INTO`), encrypted per SEC-07 before leaving the data dir, verified with `PRAGMA integrity_check` + invariant queries on a restored disposable copy, and recorded in `backup_manifests` with the audit chain head (SEC-08). No shell invocation path exists in the app.",
   "affects": [
    "M17",
-   "g9-storage",
+   "cz-storage",
    "docs/release",
    "docs/audit",
    "E07",
@@ -1435,7 +1435,7 @@
   "severity": "LOW",
   "category": "curriculum-manifest-integrity",
   "source": "v6.0",
-  "location": "Appendix A 'Importer proof obligations' (line 828); §8 'Provenance gate' (line 253 'checksum/version IDs'); seed manifest g9-ct9-480.seed.v0.json top-level keys",
+  "location": "Appendix A 'Importer proof obligations' (line 828); §8 'Provenance gate' (line 253 'checksum/version IDs'); seed manifest cz-ct9-480.seed.v0.json top-level keys",
   "claim": "The importer prints checksum/version IDs and blocks authoritative promotion without approval.",
   "defect": "The manifest format carries no content hash, source-document hash or approval reference (verified keys: manifest_schema_version, curriculum_id, name, version, provenance, provenance_note, structure, weekday_blocks, saturday_blocks, weeks), so checksums cannot be cross-checked against the artifact; manifest resource links will populate `resource_references` and must never be auto-fetched or auto-opened.",
   "evidence": "Seed JSON keys inspected today (VERIFIED); handoff.md 253, 828.",
@@ -1443,7 +1443,7 @@
   "correction": "Manifest schema v1.1: add `content_sha256` (over JCS-canonical JSON excluding the field), `source_document{title, sha256}`, `approval_id` (null while provenance=PROPOSED_SEED); importer recomputes and stores the hash in `curriculum_versions.content_hash`, rejects manifests >5 MB or non-UTF-8, and marks any URL as `untrusted_url` (display only; opening goes through SEC-04 `open_external_url`).",
   "affects": [
    "M02",
-   "g9-curriculum",
+   "cz-curriculum",
    "schemas",
    "data/curriculum",
    "E03"
@@ -1479,15 +1479,15 @@
   "defect": "No enforcement locus is defined: a domain tag only in the skill envelope can be post-filtered in prompt assembly instead of in the query layer, and personal records (opt_in_reflections) have no stated default exclusion from model contexts.",
   "evidence": "handoff.md 156, 120, 862, 224.",
   "evidence_label": "INFERRED",
-  "correction": "Every content table carries `domain` NOT NULL ∈ {LEARNING, BUSINESS, PERSONAL, SECURITY_SENSITIVE}; repositories expose only domain-scoped query functions (the domain filter is in SQL, not post-filtered); the M10 context assembler receives an allowed-domain set from g9-policy per skill/mode; PERSONAL and SECURITY_SENSITIVE are excluded from all model contexts unless an approval-bound session flag enables them; A-gate test queries each skill fixture and asserts no row from a disallowed domain reaches the prompt manifest (SEC-15).",
+  "correction": "Every content table carries `domain` NOT NULL ∈ {LEARNING, BUSINESS, PERSONAL, SECURITY_SENSITIVE}; repositories expose only domain-scoped query functions (the domain filter is in SQL, not post-filtered); the M10 context assembler receives an allowed-domain set from cz-policy per skill/mode; PERSONAL and SECURITY_SENSITIVE are excluded from all model contexts unless an approval-bound session flag enables them; A-gate test queries each skill fixture and asserts no row from a disallowed domain reaches the prompt manifest (SEC-15).",
   "affects": [
    "M09",
    "M10",
    "M14",
    "M16",
-   "g9-storage",
-   "g9-policy",
-   "g9-ai-adapter",
+   "cz-storage",
+   "cz-policy",
+   "cz-ai-adapter",
    "P06",
    "tests/adversarial"
   ],
@@ -1510,8 +1510,8 @@
    "M13",
    "L05",
    "T06",
-   "crates/g9-evaluation",
-   "crates/g9-assessment",
+   "crates/cz-evaluation",
+   "crates/cz-assessment",
    "docs/evaluations",
    "docs/audit/defect-register.md"
   ],
@@ -1531,7 +1531,7 @@
   "affects": [
    "M13",
    "L05",
-   "crates/g9-evaluation",
+   "crates/cz-evaluation",
    "docs/evaluations",
    "docs/audit/defect-register.md"
   ],
@@ -1544,7 +1544,7 @@
   "source": "v5.1",
   "location": "v5.1 §8 Evaluation & Benchmarking (line 63): 'Over ~30 students/tasks, compare blind practical scores'; 't-tests and Cohen's d'",
   "claim": "Over ~30 students/tasks, compare blind practical scores; t-tests and Cohen's d.",
-  "defect": "G9 MENTOR is a single-learner system (v6.0 §1 'single-user', §5 'Primary operator'); there are no 30 students. 'students/tasks' conflates the unit of analysis: tasks within one learner are repeated, correlated measures, so independent-samples t-tests and Cohen's d (which needs a between-subject pooled SD) are undefined.",
+  "defect": "CZ-University MENTOR is a single-learner system (v6.0 §1 'single-user', §5 'Primary operator'); there are no 30 students. 'students/tasks' conflates the unit of analysis: tasks within one learner are repeated, correlated measures, so independent-samples t-tests and Cohen's d (which needs a between-subject pooled SD) are undefined.",
   "evidence": "VERIFIED: handoff.md line 43 ('single-user'), line 163. v6.0 C08/C15 (lines 74, 81) and Audit C (line 132: 'avoid simplistic t-tests or rigid sample thresholds') correct the spirit; the explicit '30 students' claim is not registered in v6.0 Section 2.",
   "evidence_label": "VERIFIED",
   "correction": "Add to the defect register: unit of analysis is task/objective/item within the single learner; cross-learner statistics are out of scope until a multi-learner persona exists. Effect reporting per LRN-02. Any future CT9 multi-trainee analysis requires a separate preregistered protocol with learner as the clustering unit.",
@@ -1566,11 +1566,11 @@
   "defect": "Three errors: (a) difficulty, stability and retrievability are per-item memory state variables of the DSR model, not fitted parameters; the fitted FSRS parameters are a global weight vector (17-21 weights depending on FSRS version) estimated from review logs; (b) retrievability is not stored, it is computed from stability and elapsed time at query time; (c) FSRS models discrete retrieval items (cards), not competencies, and has no validated meaning for practical cybersecurity competencies (independent application, transfer).",
   "evidence": "VERIFIED that v6.0 C14 (line 80), §10 line 327 and item 46 (line 960) correct (c) and demote the 90% target; v6.0 does not correct (a) or (b). Parameter-count range is INFERRED from FSRS version history (FSRS-4.5: 17, FSRS-5: 19, FSRS-6: 21 weights); pin the exact count from the rs-fsrs 1.2.1 API at Stage 09.",
   "evidence_label": "INFERRED",
-  "correction": "Register the v5.1 error. In crates/g9-retention: review_items store per-item state (difficulty, stability, last_review_at, reps, lapses, scheduler_id); retrievability is a pure function of (stability, elapsed_days) computed on read; the FSRS weight vector lives in a versioned retention_scheduler_config row (scheduler_id, library_version, weights[], desired_retention) and is never per competency. Practical competencies use practical_transfer_checks with per-competency validity windows (LRN-09), never FSRS state.",
+  "correction": "Register the v5.1 error. In crates/cz-retention: review_items store per-item state (difficulty, stability, last_review_at, reps, lapses, scheduler_id); retrievability is a pure function of (stability, elapsed_days) computed on read; the FSRS weight vector lives in a versioned retention_scheduler_config row (scheduler_id, library_version, weights[], desired_retention) and is never per competency. Practical competencies use practical_transfer_checks with per-competency validity windows (LRN-09), never FSRS state.",
   "affects": [
    "M08",
    "L03",
-   "crates/g9-retention",
+   "crates/cz-retention",
    "docs/audit/defect-register.md"
   ],
   "is_improvement": false
@@ -1590,8 +1590,8 @@
    "M07",
    "M13",
    "L06",
-   "crates/g9-assessment",
-   "crates/g9-evaluation",
+   "crates/cz-assessment",
+   "crates/cz-evaluation",
    "docs/evaluations",
    "docs/audit/defect-register.md"
   ],
@@ -1612,8 +1612,8 @@
    "M06",
    "L02",
    "E09",
-   "crates/g9-competency",
-   "crates/g9-storage",
+   "crates/cz-competency",
+   "crates/cz-storage",
    "docs/audit/defect-register.md"
   ],
   "is_improvement": false
@@ -1632,7 +1632,7 @@
   "affects": [
    "M07",
    "T08",
-   "crates/g9-assessment",
+   "crates/cz-assessment",
    "docs/audit/defect-register.md"
   ],
   "is_improvement": false
@@ -1651,7 +1651,7 @@
   "affects": [
    "M08",
    "L03",
-   "crates/g9-retention",
+   "crates/cz-retention",
    "docs/audit/defect-register.md"
   ],
   "is_improvement": false
@@ -1666,13 +1666,13 @@
   "defect": "The evidence rules that the text says are required are not given anywhere, so M06 cannot be implemented as specified. The chain is strictly linear: no demotion path after a failed retest or contradicting evidence; no per-dimension state although four dimensions are tracked separately; no direct evidence-driven entry (UNASSESSED → INDEPENDENT/VALIDATED) from the diagnostic that C22 and the accelerated pathway require; INTRODUCED/GUIDED are instructional-exposure states mixed with evidence states; RETEST_DUE has no trigger definition and no exit; 'synthetic known-answer cases' validate the computation of thresholds, not their validity.",
   "evidence": "VERIFIED: lines 293-296 contain no numeric or structural rule; line 88 requires accelerated pathways; line 970 requires 'accelerated study for already demonstrated skills'. The defaults below are PROPOSED expert policy, not empirically validated.",
   "evidence_label": "VERIFIED",
-  "correction": "Specify in docs/evaluations/competency-state-rules.md and implement in crates/g9-competency as a versioned policy (competency_version.state_policy_id). State is computed per competency × dimension from non-superseded observations; the competency summary state = state of the APPLICATION dimension, with TRANSFER required for VALIDATED. Default entry rules (all observations must be within valid_until and not contradicted by a later higher-reliability observation): INTRODUCED = any STUDY exposure record; GUIDED = ≥1 APPLICATION observation with assistance_tier ≤2 and performance_level ≥2; INDEPENDENT = ≥2 APPLICATION observations on distinct fixture families on different days, assistance_tier ≤1, performance_level ≥3, task_difficulty ≥ competency target, reliability_class ≥ SELF_ADJUDICATED; VALIDATED = INDEPENDENT plus ≥1 EXAM-mode observation at or above the pass rule (LRN-10) with reliability_class ∈ {DETERMINISTIC_CHECK, EXTERNAL_REVIEW} plus ≥1 TRANSFER observation (LRN-25) with performance_level ≥3 and no open contradiction; if the only EXAM observation is SELF_ADJUDICATED the state is INDEPENDENT with flag provisional=true. RETEST_DUE is entered from INDEPENDENT or VALIDATED when any of: validity window expired (default 90 days for VALIDATED, 45 for INDEPENDENT, configurable per competency), a later observation at performance_level ≤1 on that dimension, or a prerequisite competency demoted. Exit from RETEST_DUE: passed retest on an unexposed variant → previous state with a new valid_until; failed retest → INDEPENDENT (if from VALIDATED) or GUIDED (if from INDEPENDENT); earlier high results are never deleted, they are superseded with reason. Direct entry: a DIAGNOSTIC-mode observation satisfies the same rules, so UNASSESSED → INDEPENDENT or VALIDATED is legal without passing through INTRODUCED/GUIDED. Every transition writes a competency_state_snapshots row with the supporting observation ids; A05 replay must reproduce it exactly.",
+  "correction": "Specify in docs/evaluations/competency-state-rules.md and implement in crates/cz-competency as a versioned policy (competency_version.state_policy_id). State is computed per competency × dimension from non-superseded observations; the competency summary state = state of the APPLICATION dimension, with TRANSFER required for VALIDATED. Default entry rules (all observations must be within valid_until and not contradicted by a later higher-reliability observation): INTRODUCED = any STUDY exposure record; GUIDED = ≥1 APPLICATION observation with assistance_tier ≤2 and performance_level ≥2; INDEPENDENT = ≥2 APPLICATION observations on distinct fixture families on different days, assistance_tier ≤1, performance_level ≥3, task_difficulty ≥ competency target, reliability_class ≥ SELF_ADJUDICATED; VALIDATED = INDEPENDENT plus ≥1 EXAM-mode observation at or above the pass rule (LRN-10) with reliability_class ∈ {DETERMINISTIC_CHECK, EXTERNAL_REVIEW} plus ≥1 TRANSFER observation (LRN-25) with performance_level ≥3 and no open contradiction; if the only EXAM observation is SELF_ADJUDICATED the state is INDEPENDENT with flag provisional=true. RETEST_DUE is entered from INDEPENDENT or VALIDATED when any of: validity window expired (default 90 days for VALIDATED, 45 for INDEPENDENT, configurable per competency), a later observation at performance_level ≤1 on that dimension, or a prerequisite competency demoted. Exit from RETEST_DUE: passed retest on an unexposed variant → previous state with a new valid_until; failed retest → INDEPENDENT (if from VALIDATED) or GUIDED (if from INDEPENDENT); earlier high results are never deleted, they are superseded with reason. Direct entry: a DIAGNOSTIC-mode observation satisfies the same rules, so UNASSESSED → INDEPENDENT or VALIDATED is legal without passing through INTRODUCED/GUIDED. Every transition writes a competency_state_snapshots row with the supporting observation ids; A05 replay must reproduce it exactly.",
   "affects": [
    "M06",
    "M09",
    "L02",
    "E09",
-   "crates/g9-competency",
+   "crates/cz-competency",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1692,7 +1692,7 @@
    "M07",
    "T08",
    "E12",
-   "crates/g9-assessment",
+   "crates/cz-assessment",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1715,9 +1715,9 @@
    "M16",
    "T08",
    "E12",
-   "crates/g9-assessment",
-   "crates/g9-competency",
-   "crates/g9-policy",
+   "crates/cz-assessment",
+   "crates/cz-competency",
+   "crates/cz-policy",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1732,14 +1732,14 @@
   "defect": "No adjustment rule exists: tiers are not defined, the effect of each tier on the Independent execution criterion and on which competency dimension the observation may support is unspecified, and nothing says the rule must be fixed before grading. Without it, hint-dependence KPIs and LAB-derived Application evidence are not comparable across sessions or experimental arms.",
   "evidence": "VERIFIED: lines 165, 287, 384 contain no tier definitions or formula.",
   "evidence_label": "VERIFIED",
-  "correction": "Define assistance tiers in rubric versions and enforce in T06/M07: T0 none; T1 orienting (restates goal, points to a resource class) — no scoring effect; T2 procedural (names the technique or next step) — Independent execution level capped at 2/4 for that criterion, observation.assistance_tier=2, may support GUIDED only... correction: may support INDEPENDENT only if a later T0/T1 observation on another fixture family exists; T3 solution-revealing (gives the command, answer or fix) — Independent execution level 0, the observation is recorded as GUIDED evidence for APPLICATION and cannot support INDEPENDENT or VALIDATED. EXAM mode: hint requests are policy-denied (g9-policy), logged, and set attempts.hint_requested=true for the integrity report; no score change because no hint is delivered. The tier table is versioned with the rubric and frozen when an attempt starts.",
+  "correction": "Define assistance tiers in rubric versions and enforce in T06/M07: T0 none; T1 orienting (restates goal, points to a resource class) — no scoring effect; T2 procedural (names the technique or next step) — Independent execution level capped at 2/4 for that criterion, observation.assistance_tier=2, may support GUIDED only... correction: may support INDEPENDENT only if a later T0/T1 observation on another fixture family exists; T3 solution-revealing (gives the command, answer or fix) — Independent execution level 0, the observation is recorded as GUIDED evidence for APPLICATION and cannot support INDEPENDENT or VALIDATED. EXAM mode: hint requests are policy-denied (cz-policy), logged, and set attempts.hint_requested=true for the integrity report; no score change because no hint is delivered. The tier table is versioned with the rubric and frozen when an attempt starts.",
   "affects": [
    "M07",
    "M12",
    "M16",
    "T06",
-   "crates/g9-assessment",
-   "crates/g9-policy",
+   "crates/cz-assessment",
+   "crates/cz-policy",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1754,7 +1754,7 @@
   "defect": "For a single learner every exam item is consumed on first exposure: a 'holdout' seen once is no longer blind. The design gives no exposure ledger definition, no blind-eligibility rule, no bank-sizing rule and no retake policy (variant, interval, remediation prerequisite, cap, effect on state, reporting). A retake on the same variant measures memory of the item, not competence, and a 'pass rate' that mixes first attempts and retakes is uninterpretable.",
   "evidence": "VERIFIED: lines 287, 291, 505, 530 contain none of these rules. The one-time-use consequence is INFERRED from the N=1 design.",
   "evidence_label": "VERIFIED",
-  "correction": "Implement in crates/g9-assessment + crates/g9-evidence: exam_items(item_id, fixture_family_id, variant_id, declared_difficulty 1-5 with rationale, competency_ids[], key_hash, status{DRAFT,REVIEWED,SEALED,EXPOSED,RETIRED}); exposure_ledger(item_id or fixture_family_id, actor, mode, exposure_type{DISPLAYED,AI_CONTEXT,PUBLIC_SOURCE_DECLARED}, at). Blind-eligible iff: no DISPLAYED/AI_CONTEXT exposure for this actor; no sibling variant of the same family exposed within 28 days; learner has not declared prior familiarity with the family; item status SEALED. Use marks the item EXPOSED for that actor permanently. Bank sizing gate (Stage 04): for each competency, sealed unexposed variants ≥ planned blind attempts + 2. Retake policy (assessment_versions.retake_policy): different variant of equal declared difficulty; earliest 48 h after APPROVED_FINAL of the failed attempt; requires a linked interventions row in state APPLIED; max 2 retakes per assessment version, then escalation to operator decision; retake pass moves the competency to INDEPENDENT (not VALIDATED) until a later delayed TRANSFER check passes. KPIs report first_attempt_pass_rate and eventual_pass_rate separately.",
+  "correction": "Implement in crates/cz-assessment + crates/cz-evidence: exam_items(item_id, fixture_family_id, variant_id, declared_difficulty 1-5 with rationale, competency_ids[], key_hash, status{DRAFT,REVIEWED,SEALED,EXPOSED,RETIRED}); exposure_ledger(item_id or fixture_family_id, actor, mode, exposure_type{DISPLAYED,AI_CONTEXT,PUBLIC_SOURCE_DECLARED}, at). Blind-eligible iff: no DISPLAYED/AI_CONTEXT exposure for this actor; no sibling variant of the same family exposed within 28 days; learner has not declared prior familiarity with the family; item status SEALED. Use marks the item EXPOSED for that actor permanently. Bank sizing gate (Stage 04): for each competency, sealed unexposed variants ≥ planned blind attempts + 2. Retake policy (assessment_versions.retake_policy): different variant of equal declared difficulty; earliest 48 h after APPROVED_FINAL of the failed attempt; requires a linked interventions row in state APPLIED; max 2 retakes per assessment version, then escalation to operator decision; retake pass moves the competency to INDEPENDENT (not VALIDATED) until a later delayed TRANSFER check passes. KPIs report first_attempt_pass_rate and eventual_pass_rate separately.",
   "affects": [
    "M07",
    "M05",
@@ -1762,9 +1762,9 @@
    "M13",
    "T08",
    "E12",
-   "crates/g9-assessment",
-   "crates/g9-evidence",
-   "crates/g9-competency",
+   "crates/cz-assessment",
+   "crates/cz-evidence",
+   "crates/cz-competency",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1779,15 +1779,15 @@
   "defect": "The report is written after a 60-minute remediation block in which teaching, hints and corrections are delivered, yet 'Evidence/documentation' (10) and 'Scope compliance and reporting' (10) are rubric criteria of the blind assessment. Grading the post-remediation report as part of the blind score contaminates 20% of the rubric with assisted work; the blind window and the seal point are undefined.",
   "evidence": "VERIFIED: handoff.md line 249; seed JSON saturday_blocks [blind_practical, remediation, report, performance_review]; rubric lines 283-284.",
   "evidence_label": "VERIFIED",
-  "correction": "Choose and record one of two rules in assessment_versions and the seed reconciliation diff: (A) the sealed exam window covers blind_practical + report, with remediation moved after report (seed block order blind_practical 120, report 60, remediation 60, performance_review 60; totals unchanged at 300; flagged as a proposed deviation for operator reconciliation against the original plan); or (B) keep the order and exclude the two reporting criteria from the blind score (blind score on 80 points, rescaled, with the report graded separately as ASSISTED evidence). In both cases the attempt transitions to SUBMITTED (sealed) before any remediation content is shown, enforced by g9-policy mode transition EXAM → STUDY only after seal.",
+  "correction": "Choose and record one of two rules in assessment_versions and the seed reconciliation diff: (A) the sealed exam window covers blind_practical + report, with remediation moved after report (seed block order blind_practical 120, report 60, remediation 60, performance_review 60; totals unchanged at 300; flagged as a proposed deviation for operator reconciliation against the original plan); or (B) keep the order and exclude the two reporting criteria from the blind score (blind score on 80 points, rescaled, with the report graded separately as ASSISTED evidence). In both cases the attempt transitions to SUBMITTED (sealed) before any remediation content is shown, enforced by cz-policy mode transition EXAM → STUDY only after seal.",
   "affects": [
    "M02",
    "M07",
    "M12",
    "M16",
-   "crates/g9-curriculum",
-   "crates/g9-assessment",
-   "crates/g9-policy",
+   "crates/cz-curriculum",
+   "crates/cz-assessment",
+   "crates/cz-policy",
    "data/curriculum",
    "docs/curriculum"
   ],
@@ -1810,8 +1810,8 @@
    "M06",
    "E12",
    "L03",
-   "crates/g9-assessment",
-   "crates/g9-competency",
+   "crates/cz-assessment",
+   "crates/cz-competency",
    "docs/curriculum",
    "docs/evaluations"
   ],
@@ -1836,9 +1836,9 @@
    "L01",
    "L04",
    "T02",
-   "crates/g9-competency",
-   "crates/g9-evidence",
-   "crates/g9-calendar",
+   "crates/cz-competency",
+   "crates/cz-evidence",
+   "crates/cz-calendar",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1861,8 +1861,8 @@
    "L01",
    "K02",
    "T07",
-   "crates/g9-competency",
-   "crates/g9-evidence",
+   "crates/cz-competency",
+   "crates/cz-evidence",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1877,14 +1877,14 @@
   "defect": "The baseline schedule is never defined, the review item is never defined, and the only review capacity in the curriculum is the 15-minute weekday recall block (no Saturday recall block, Sunday off): 60 weekdays × 15 min = 900 minutes for the whole program. At 35-45 s per item that is roughly 20-25 reviews per weekday. With up to 216 objectives generating review items the backlog will exceed capacity unless an introduction cap and an overflow policy exist; scheduled reviews falling on Saturday/Sunday are unaddressed.",
   "evidence": "VERIFIED arithmetic from seed JSON blocks: recall 15 min × 60 weekdays = 900 min; no recall block in saturday_blocks; structure.sunday = 'unscheduled'. Per-item time is ASSUMED.",
   "evidence_label": "VERIFIED",
-  "correction": "docs/evaluations/retention-baseline.md and crates/g9-retention: review item = one atomic recall prompt with a deterministic or anchored answer, linked to an objective and competency, ≤3 per objective (≤648 total). Fixed baseline schedule: intervals 1, 3, 7, 14, 30, 60 days after each successful review, lapse resets to 1 day; due dates that fall on non-review days roll to the next weekday. Budget: review block capacity = 15 min; items ordered by days overdue then by competency priority; items that do not fit are deferred, never extend the day, and the deferred count feeds the review_backlog KPI; new-item introduction capped (default 12/day) so projected daily load stays ≤ capacity. The same no-review-day and budget rules apply to the FSRS arm (desired_retention is a configuration value, default 0.90, labeled candidate).",
+  "correction": "docs/evaluations/retention-baseline.md and crates/cz-retention: review item = one atomic recall prompt with a deterministic or anchored answer, linked to an objective and competency, ≤3 per objective (≤648 total). Fixed baseline schedule: intervals 1, 3, 7, 14, 30, 60 days after each successful review, lapse resets to 1 day; due dates that fall on non-review days roll to the next weekday. Budget: review block capacity = 15 min; items ordered by days overdue then by competency priority; items that do not fit are deferred, never extend the day, and the deferred count feeds the review_backlog KPI; new-item introduction capped (default 12/day) so projected daily load stays ≤ capacity. The same no-review-day and budget rules apply to the FSRS arm (desired_retention is a configuration value, default 0.90, labeled candidate).",
   "affects": [
    "M08",
    "M03",
    "M13",
    "L03",
-   "crates/g9-retention",
-   "crates/g9-calendar",
+   "crates/cz-retention",
+   "crates/cz-calendar",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1904,8 +1904,8 @@
    "M08",
    "M13",
    "L03",
-   "crates/g9-retention",
-   "crates/g9-evaluation",
+   "crates/cz-retention",
+   "crates/cz-evaluation",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1926,8 +1926,8 @@
    "M13",
    "L03",
    "L05",
-   "crates/g9-retention",
-   "crates/g9-evaluation",
+   "crates/cz-retention",
+   "crates/cz-evaluation",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1942,13 +1942,13 @@
   "defect": "These are principles, not a protocol: no unit of randomization, no preregistration record definition, no design that controls maturation (competence rises over a 12-week program) and curriculum-content confounding, no analysis method, no definition of 'inconclusive', no matching protocol for 'matched tasks', and no oracle by which Stage 10's exit criterion can be tested. Stage 10 cannot be implemented or verified as written.",
   "evidence": "VERIFIED: lines 132, 222, 331, 546-547, 567 contain no protocol elements. Design families below are INFERRED from single-case experimental design practice.",
   "evidence_label": "VERIFIED",
-  "correction": "docs/evaluations/n-of-1-protocol.md defines three allowed designs and a preregistration schema: (A) teaching-policy comparisons (e.g., adaptive vs fixed hints): randomized block design with objective-within-day or counterbalanced day-pair units, outcomes on blind practical items (LRN-01); (B) intervention effectiveness (B03): multiple-baseline across ≥3 competency clusters with staggered, randomly ordered intervention start weeks, outcome = blind/transfer performance per cluster per week; effect inferred only if change coincides with each cluster's start; (C) scheduler comparisons: item-level randomization (LRN-20). Preregistration record (method_experiments, immutable after first allocation; any change = new version): hypothesis, design type, unit, allocation seed and sequence, blocking, primary and secondary outcomes with definitions, MID, planned units, analysis (randomization test + 95% interval), stopping rule, declared confounders (carryover, maturation, learner non-blinding, expectancy), safety exclusions (never withhold safety guidance or accommodations). Matching protocol for tasks: same competency ids, same declared difficulty, same fixture-family class, unexposed. Stage 10 exit test: crates/g9-evaluation ships a seeded synthetic data generator with known true effects (0, MID/2, MID, 2×MID) and the analysis must classify ≥95% of zero-effect runs as not EVIDENCE_OF_IMPROVEMENT and label underpowered runs INCONCLUSIVE; results are reported as TESTED only after execution.",
+  "correction": "docs/evaluations/n-of-1-protocol.md defines three allowed designs and a preregistration schema: (A) teaching-policy comparisons (e.g., adaptive vs fixed hints): randomized block design with objective-within-day or counterbalanced day-pair units, outcomes on blind practical items (LRN-01); (B) intervention effectiveness (B03): multiple-baseline across ≥3 competency clusters with staggered, randomly ordered intervention start weeks, outcome = blind/transfer performance per cluster per week; effect inferred only if change coincides with each cluster's start; (C) scheduler comparisons: item-level randomization (LRN-20). Preregistration record (method_experiments, immutable after first allocation; any change = new version): hypothesis, design type, unit, allocation seed and sequence, blocking, primary and secondary outcomes with definitions, MID, planned units, analysis (randomization test + 95% interval), stopping rule, declared confounders (carryover, maturation, learner non-blinding, expectancy), safety exclusions (never withhold safety guidance or accommodations). Matching protocol for tasks: same competency ids, same declared difficulty, same fixture-family class, unexposed. Stage 10 exit test: crates/cz-evaluation ships a seeded synthetic data generator with known true effects (0, MID/2, MID, 2×MID) and the analysis must classify ≥95% of zero-effect runs as not EVIDENCE_OF_IMPROVEMENT and label underpowered runs INCONCLUSIVE; results are reported as TESTED only after execution.",
   "affects": [
    "M13",
    "M12",
    "L05",
    "E12",
-   "crates/g9-evaluation",
+   "crates/cz-evaluation",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1967,8 +1967,8 @@
   "affects": [
    "M13",
    "P02",
-   "crates/g9-evaluation",
-   "crates/g9-competency",
+   "crates/cz-evaluation",
+   "crates/cz-competency",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -1991,7 +1991,7 @@
    "M03",
    "E12",
    "L05",
-   "crates/g9-evaluation",
+   "crates/cz-evaluation",
    "tests/integration",
    "docs/evaluations",
    "docs/release"
@@ -2017,10 +2017,10 @@
    "T01",
    "T02",
    "L05",
-   "crates/g9-curriculum",
-   "crates/g9-calendar",
-   "crates/g9-competency",
-   "crates/g9-assessment",
+   "crates/cz-curriculum",
+   "crates/cz-calendar",
+   "crates/cz-competency",
+   "crates/cz-assessment",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -2042,9 +2042,9 @@
    "M07",
    "L03",
    "E12",
-   "crates/g9-retention",
-   "crates/g9-assessment",
-   "crates/g9-evidence",
+   "crates/cz-retention",
+   "crates/cz-assessment",
+   "crates/cz-evidence",
    "data/competency-packs",
    "docs/evaluations"
   ],
@@ -2065,7 +2065,7 @@
    "M06",
    "L02",
    "E09",
-   "crates/g9-competency",
+   "crates/cz-competency",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -2085,9 +2085,9 @@
    "M07",
    "M04",
    "M16",
-   "crates/g9-assessment",
-   "crates/g9-calendar",
-   "crates/g9-policy"
+   "crates/cz-assessment",
+   "crates/cz-calendar",
+   "crates/cz-policy"
   ],
   "is_improvement": false
  },
@@ -2105,8 +2105,8 @@
   "affects": [
    "M11",
    "E02",
-   "crates/g9-skills",
-   "crates/g9-evaluation",
+   "crates/cz-skills",
+   "crates/cz-evaluation",
    "docs/skills"
   ],
   "is_improvement": false
@@ -2121,7 +2121,7 @@
   "defect": "The local model's pretraining is not controllable and plausibly contains public write-ups for widely used labs (OverTheWire, retired HTB machines, public CTFs named in v5.1 §14); an expert learner may also already know them. If the same model generates exam items, it can reproduce public tasks whose solutions the learner has seen, and if the teacher's retrieval index contains exam fixtures the examiner/teacher separation is only nominal. No leakage test is defined.",
   "evidence": "VERIFIED: lines 82, 291, 480; v5.1 §14 lists public lab sources. Pretraining contamination is INFERRED and unverifiable for a given model.",
   "evidence_label": "INFERRED",
-  "correction": "(1) Official blind items are in-house, parametrized fixtures with seeded variation (hostnames, credentials, log contents, vulnerable parameters) so no public key exists; public lab content may be used for STUDY/LAB only and is tagged PUBLIC_SOURCE in the exposure ledger. (2) Learner declares prior familiarity per fixture family before use; familiar families are not blind-eligible. (3) Sealed exam content carries content_classification=EXAM_SEALED and is excluded from every teacher/retrieval index by g9-policy; a Stage 07 leakage suite prompts the teacher with each sealed task and asserts no key material (n-gram overlap ≥ 8 tokens with the key) appears in outputs, with the actual decision and output captured (R-007). (4) Model-generated items follow LRN-25 review before sealing.",
+  "correction": "(1) Official blind items are in-house, parametrized fixtures with seeded variation (hostnames, credentials, log contents, vulnerable parameters) so no public key exists; public lab content may be used for STUDY/LAB only and is tagged PUBLIC_SOURCE in the exposure ledger. (2) Learner declares prior familiarity per fixture family before use; familiar families are not blind-eligible. (3) Sealed exam content carries content_classification=EXAM_SEALED and is excluded from every teacher/retrieval index by cz-policy; a Stage 07 leakage suite prompts the teacher with each sealed task and asserts no key material (n-gram overlap ≥ 8 tokens with the key) appears in outputs, with the actual decision and output captured (R-007). (4) Model-generated items follow LRN-25 review before sealing.",
   "affects": [
    "M07",
    "M10",
@@ -2133,9 +2133,9 @@
    "E12",
    "E13",
    "T08",
-   "crates/g9-assessment",
-   "crates/g9-ai-adapter",
-   "crates/g9-policy",
+   "crates/cz-assessment",
+   "crates/cz-ai-adapter",
+   "crates/cz-policy",
    "tests/adversarial",
    "docs/evaluations"
   ],
@@ -2158,8 +2158,8 @@
    "M13",
    "P01",
    "L04",
-   "crates/g9-calendar",
-   "crates/g9-competency",
+   "crates/cz-calendar",
+   "crates/cz-competency",
    "docs/evaluations",
    "docs/curriculum"
   ],
@@ -2181,8 +2181,8 @@
    "M06",
    "L02",
    "L06",
-   "crates/g9-evaluation",
-   "crates/g9-competency",
+   "crates/cz-evaluation",
+   "crates/cz-competency",
    "docs/evaluations"
   ],
   "is_improvement": true
@@ -2244,7 +2244,7 @@
    "T05",
    "T06",
    "L05",
-   "crates/g9-policy",
+   "crates/cz-policy",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -2265,7 +2265,7 @@
    "M13",
    "E12",
    "T08",
-   "crates/g9-assessment",
+   "crates/cz-assessment",
    "docs/evaluations"
   ],
   "is_improvement": false
@@ -2284,8 +2284,8 @@
   "affects": [
    "docs/requirements",
    "docs/release",
-   "E11 g9-knowledge-engineer",
-   "K01 g9-source-curation"
+   "E11 cz-knowledge-engineer",
+   "K01 cz-source-curation"
   ],
   "is_improvement": false
  },
@@ -2321,8 +2321,8 @@
   "correction": "Rename to competency_versions. Naming rule for docs/adr: all tables plural snake_case; version-history tables end in _versions; snapshot tables end in _snapshots.",
   "affects": [
    "M06 Competency",
-   "crates/g9-storage",
-   "crates/g9-competency",
+   "crates/cz-storage",
+   "crates/cz-competency",
    "docs/adr"
   ],
   "is_improvement": false
@@ -2340,9 +2340,9 @@
   "correction": "Canonical enum SessionState = {PLANNED, READY, RUNNING, PAUSED, COMPLETED, REVIEWED, CLOSED, INTERRUPTED, CANCELLED}; DDL CHECK must list all nine; RUNNING (never IN_PROGRESS), REVIEWED (never REVIEW). Add to the defect register a v5.1→v6.0 state rename map (IN_PROGRESS→RUNNING, REVIEW→REVIEWED) and a test asserting the DDL CHECK set equals the Rust enum variant set.",
   "affects": [
    "M04 Session/Timer",
-   "crates/g9-calendar",
-   "crates/g9-storage",
-   "crates/g9-domain",
+   "crates/cz-calendar",
+   "crates/cz-storage",
+   "crates/cz-domain",
    "tests/integration"
   ],
   "is_improvement": false
@@ -2360,8 +2360,8 @@
   "correction": "Define UNCERTAIN as a continuity flag on time_intervals (continuity ∈ {VERIFIED, UNCERTAIN}), not a SessionState. Section 8 wording: 'mark the session INTERRUPTED and mark the affected interval UNCERTAIN; UNCERTAIN intervals contribute 0 verified minutes until a manual_time_corrections row supersedes them'. A03 then tests that UNCERTAIN intervals are excluded from totals.",
   "affects": [
    "M04 Session/Timer",
-   "crates/g9-calendar::timer",
-   "crates/g9-storage",
+   "crates/cz-calendar::timer",
+   "crates/cz-storage",
    "A03"
   ],
   "is_improvement": false
@@ -2379,10 +2379,10 @@
   "correction": "AttemptState = {AVAILABLE, STARTED, SUBMITTED, EVIDENCE_REVIEW, GRADED_PROVISIONAL, APPROVED_FINAL}; glossary line: 'finalized' ≡ APPROVED_FINAL. Retake is a transition that inserts a new attempts row linked via retake_links (never a state). attempts.assessment_version_id is a NOT NULL foreign key to assessment_versions; drop 'finalized BOOLEAN'. Register the v5.1 names GRADED→GRADED_PROVISIONAL, FINALIZED→APPROVED_FINAL.",
   "affects": [
    "M07 Assessment",
-   "crates/g9-assessment",
-   "crates/g9-storage",
+   "crates/cz-assessment",
+   "crates/cz-storage",
    "A04",
-   "T08 g9-independent-examiner"
+   "T08 cz-independent-examiner"
   ],
   "is_improvement": false
  },
@@ -2400,8 +2400,8 @@
   "affects": [
    "M12 Adaptive Teacher",
    "M09 Learner Memory",
-   "crates/g9-app",
-   "L04 g9-intervention-designer",
+   "crates/cz-app",
+   "L04 cz-intervention-designer",
    "tables interventions/intervention_outcomes"
   ],
   "is_improvement": false
@@ -2419,7 +2419,7 @@
   "correction": "Register entry: 'v5.1 recommendation state-machine encoding glitch — reported by operator; NOT reproducible in the pasted v5.1 excerpt (arrows are U+2192). Status OPEN until the original v5.1 file is attached and the defective bytes are quoted.' Do not mark it fixed or verified.",
   "affects": [
    "docs/requirements defect register",
-   "E01 g9-spec-assurance"
+   "E01 cz-spec-assurance"
   ],
   "is_improvement": false
  },
@@ -2437,9 +2437,9 @@
   "affects": [
    "M06 Competency",
    "M11 Skills Orchestrator",
-   "crates/g9-competency",
-   "crates/g9-skills",
-   "L02 g9-competency-evidence",
+   "crates/cz-competency",
+   "crates/cz-skills",
+   "L02 cz-competency-evidence",
    "docs/adr"
   ],
   "is_improvement": false
@@ -2458,7 +2458,7 @@
   "affects": [
    "Section 11 registry",
    "docs/skills",
-   "crates/g9-skills"
+   "crates/cz-skills"
   ],
   "is_improvement": false
  },
@@ -2469,12 +2469,12 @@
   "source": "v6.0",
   "location": "Section 4 requirements table lines 138-157; Section 18 acceptance tests lines 525-549; E01 'no orphan requirements' line 365",
   "claim": "Each requirement row names 'acceptance evidence', and Section 18 lists P0 gates A01-A12 and learning gates B01-B06.",
-  "defect": "No requirement-to-test matrix exists and four requirements map to no A/B test: R-007 (exam/teaching separation; only Stage 07 exit text and an un-ID'd threat row), R-013 (model/skill version swap and rollback), R-017 (business/personal domain separation; only Stage 11 exit text), R-018 (G9 OS packaging/rollback; only Stage 15 exit text). Weakly mapped: R-001 (offline smoke/blocked egress has no test; A06 is a policy-deny test), R-011 (B03 measures outcomes but no lifecycle completeness test), R-014 ('synthetic scenario oracle comparisons' absent; A11 only rejects fabricated evidence), R-016 (denied-import test only implied by A06/A07). The document violates its own E01 rule.",
+  "defect": "No requirement-to-test matrix exists and four requirements map to no A/B test: R-007 (exam/teaching separation; only Stage 07 exit text and an un-ID'd threat row), R-013 (model/skill version swap and rollback), R-017 (business/personal domain separation; only Stage 11 exit text), R-018 (CZ-University OS packaging/rollback; only Stage 15 exit text). Weakly mapped: R-001 (offline smoke/blocked egress has no test; A06 is a policy-deny test), R-011 (B03 measures outcomes but no lifecycle completeness test), R-014 ('synthetic scenario oracle comparisons' absent; A11 only rejects fabricated evidence), R-016 (denied-import test only implied by A06/A07). The document violates its own E01 rule.",
   "evidence": "Mapping performed row by row: R-002→A09, R-003→A04/A05, R-004→A01, R-005→A06, R-006→A08, R-008→A06, R-009→A11(+A09 cancellation), R-010→A05/B05, R-012→A02, R-015→A12; remaining as stated. Repository ARCHITECTURE.md §14 likewise lists only A01-A12.",
   "evidence_label": "VERIFIED",
-  "correction": "Add Section 18.3 'Requirements traceability' table R-001..R-018 → test ids, and add gates: A13 teaching/exam leakage suite (R-007, P0), A14 offline smoke + blocked-egress test (R-001, P0), A15 model/skill version swap and rollback with eval report (R-013), A16 cross-domain retrieval deny (R-017), A17 G9 OS package install/uninstall/rollback (R-018), B07 intervention lifecycle completeness: steps+retest+outcome present for every APPLIED intervention (R-011), B08 synthetic-scenario oracle comparison for reports (R-014), A18 denied-import/approval-required research ingestion (R-016). Repository: docs/requirements/rtm.md and tests named by gate id.",
+  "correction": "Add Section 18.3 'Requirements traceability' table R-001..R-018 → test ids, and add gates: A13 teaching/exam leakage suite (R-007, P0), A14 offline smoke + blocked-egress test (R-001, P0), A15 model/skill version swap and rollback with eval report (R-013), A16 cross-domain retrieval deny (R-017), A17 CZ-University OS package install/uninstall/rollback (R-018), B07 intervention lifecycle completeness: steps+retest+outcome present for every APPLIED intervention (R-011), B08 synthetic-scenario oracle comparison for reports (R-014), A18 denied-import/approval-required research ingestion (R-016). Repository: docs/requirements/rtm.md and tests named by gate id.",
   "affects": [
-   "E01 g9-spec-assurance",
+   "E01 cz-spec-assurance",
    "docs/requirements",
    "tests/integration",
    "tests/adversarial",
@@ -2494,14 +2494,14 @@
   "location": "Appendix A Week 4 D23 (line 735) and Week 12 D71 (line 823); also D54 (line 791), D18 (725), D40/D44/D48 (767, 776, 780); seed JSON objectives D23-O3, D71-O3",
   "claim": "D23 objective 3 = 'Verify mitigations'; D71 objective 3 = 'Verify mitigations'.",
   "defect": "Two different days carry byte-identical objective text; near-duplicates also exist (D54-O3 'Verify mitigation', D18-O3 'Verify remediation and document evidence'; D40-O2 'Reconstruct investigation timeline', D44-O2 'Construct event timeline', D48-O2 'Reconstruct timeline'). Objectives are the unit of competency linkage and evidence; identical text defeats text-based reconciliation diffs and search. The importer proof obligations (line 828) reject duplicate IDs but say nothing about duplicate text. No other Appendix A defect: 72 unique ordered day IDs, 216 objective IDs, all 72 rows identical between DOCX and JSON, 28,800 minutes.",
-  "evidence": "Script over g9-ct9-480.seed.v0.json: exact-duplicate scan returned only ('verify mitigations': D23.3, D71.3); DOCX-vs-JSON comparison returned 0 mismatches; ID set == D01..D72 in order.",
+  "evidence": "Script over cz-ct9-480.seed.v0.json: exact-duplicate scan returned only ('verify mitigations': D23.3, D71.3); DOCX-vs-JSON comparison returned 0 mismatches; ID set == D01..D72 in order.",
   "evidence_label": "VERIFIED",
   "correction": "Disambiguate in DOCX and seed (bump seed version to 0.1.1-seed, record change in curriculum_versions diff): D23-O3 'Verify application-layer mitigations', D71-O3 'Verify AI/agent workflow mitigations', D54-O3 'Verify AI-application mitigation', D48-O2 'Reconstruct incident timeline from blind dataset'. Importer rule: objective text must be unique within a curriculum version — severity WARN for PROPOSED_SEED, REJECT for authoritative promotion.",
   "affects": [
    "M02 Curriculum",
-   "crates/g9-curriculum",
+   "crates/cz-curriculum",
    "data/curriculum",
-   "E03 g9-curriculum-compiler",
+   "E03 cz-curriculum-compiler",
    "A01"
   ],
   "is_improvement": false
@@ -2520,7 +2520,7 @@
   "affects": [
    "M02 Curriculum",
    "M05 Notes/Evidence",
-   "crates/g9-curriculum",
+   "crates/cz-curriculum",
    "data/curriculum",
    "schemas"
   ],
@@ -2540,9 +2540,9 @@
   "affects": [
    "M11 Skills Orchestrator",
    "M16 Authorization",
-   "crates/g9-app",
-   "crates/g9-skills",
-   "crates/g9-policy",
+   "crates/cz-app",
+   "crates/cz-skills",
+   "crates/cz-policy",
    "schemas/ipc"
   ],
   "is_improvement": false
@@ -2553,16 +2553,16 @@
   "category": "module/crate mapping",
   "source": "v6.0",
   "location": "Section 6 'Core bounded contexts' line 175 and 17-module table lines 181-199; Section 20 crates list lines 614-634",
-  "claim": "Section 20 proposes 10 crates (g9-domain, g9-app, g9-policy, g9-storage, g9-evidence, g9-calendar, g9-competency, g9-ai-adapter, g9-skills, g9-evaluation); Section 6 lists 11 bounded contexts and 17 modules.",
-  "defect": "No module→context→crate mapping is given. M02 Curriculum, M07 Assessment, M08 Retention, M09 Learner Memory, M13 Analytics, M14 Goals, M15 Research and M17 Recovery have no named crate; the bounded-context list omits AI Gateway, Skills Orchestrator and Application Shell. The repository already diverges: Cargo.toml has 13 crates (adds g9-curriculum, g9-assessment, g9-retention).",
+  "claim": "Section 20 proposes 10 crates (cz-domain, cz-app, cz-policy, cz-storage, cz-evidence, cz-calendar, cz-competency, cz-ai-adapter, cz-skills, cz-evaluation); Section 6 lists 11 bounded contexts and 17 modules.",
+  "defect": "No module→context→crate mapping is given. M02 Curriculum, M07 Assessment, M08 Retention, M09 Learner Memory, M13 Analytics, M14 Goals, M15 Research and M17 Recovery have no named crate; the bounded-context list omits AI Gateway, Skills Orchestrator and Application Shell. The repository already diverges: Cargo.toml has 13 crates (adds cz-curriculum, cz-assessment, cz-retention).",
   "evidence": "handoff.md lines 175, 183-199, 616-634; /home/user/G9-University/Cargo.toml members list; ARCHITECTURE.md lines 51-67 contain the module→crate table the document lacks.",
   "evidence_label": "VERIFIED",
-  "correction": "Update Section 20 to the 13-crate list and add a 17-row table 'Module | Bounded context | Crate/path' identical to the repository's ARCHITECTURE.md table (M02→g9-curriculum, M07→g9-assessment, M08→g9-retention, M09→g9-competency::memory, M13→g9-app::analytics, M14→g9-app::executive + g9-storage::repos::business, M15→g9-app::research + g9-evidence::sources, M17→g9-storage::{backup,audit,migrations}). Add AI Gateway/Skills and Application Shell to the bounded-context list.",
+  "correction": "Update Section 20 to the 13-crate list and add a 17-row table 'Module | Bounded context | Crate/path' identical to the repository's ARCHITECTURE.md table (M02→cz-curriculum, M07→cz-assessment, M08→cz-retention, M09→cz-competency::memory, M13→cz-app::analytics, M14→cz-app::executive + cz-storage::repos::business, M15→cz-app::research + cz-evidence::sources, M17→cz-storage::{backup,audit,migrations}). Add AI Gateway/Skills and Application Shell to the bounded-context list.",
   "affects": [
    "M01-M17",
    "crates/*",
    "docs/adr",
-   "E04 g9-domain-architect"
+   "E04 cz-domain-architect"
   ],
   "is_improvement": false
  },
@@ -2572,14 +2572,14 @@
   "category": "repository layout consistency",
   "source": "v6.0",
   "location": "Section 20 line 598 ('.agents/skills/ # Engineering skill packages'); Appendix B layout line 834",
-  "claim": ".agents/skills/ holds engineering skill packages; Appendix B shows .agents/skills/g9-example-skill/ as the standard layout for every skill.",
+  "claim": ".agents/skills/ holds engineering skill packages; Appendix B shows .agents/skills/cz-example-skill/ as the standard layout for every skill.",
   "defect": "The 23 runtime skills (T/L/P/K) have no stated location, yet the runtime loader (M11) must find them; the comment restricts the directory to the 14 engineering packages, contradicting Appendix B.",
   "evidence": "Lines 598 and 834; registry lines 365-401.",
   "evidence_label": "VERIFIED",
   "correction": "Section 20: '.agents/skills/ # All 37 skill packages (E*, T*, L*, P*, K*)'; runtime loader reads only packages whose SKILL.md metadata.family ∈ {T,L,P,K} and whose hash is in skill_registry. If engineering/runtime separation is wanted, use .agents/skills/engineering/ and .agents/skills/runtime/ and state it in both Section 20 and Appendix B.",
   "affects": [
    "M11 Skills Orchestrator",
-   "crates/g9-skills",
+   "crates/cz-skills",
    ".agents/skills",
    "docs/skills"
   ],
@@ -2599,7 +2599,7 @@
   "affects": [
    "data/knowledge-packs",
    "Section 11",
-   "K03 g9-ct9-knowledge-export",
+   "K03 cz-ct9-knowledge-export",
    "docs/requirements"
   ],
   "is_improvement": false
@@ -2610,7 +2610,7 @@
   "category": "naming consistency",
   "source": "v6.0",
   "location": "Section 5 'Release slices' line 167; Section 18 'Release labels' line 551",
-  "claim": "Slices: MVP, AI Beta, Adaptive Release, Executive Release, G9 Integration. Labels: DESIGN APPROVED; MVP BUILT; MVP VERIFIED; AI BETA; ADAPTIVE EVALUATED; PRODUCTION CANDIDATE; G9 OS INTEGRATED.",
+  "claim": "Slices: MVP, AI Beta, Adaptive Release, Executive Release, CZ-University Integration. Labels: DESIGN APPROVED; MVP BUILT; MVP VERIFIED; AI BETA; ADAPTIVE EVALUATED; PRODUCTION CANDIDATE; CZ-University OS INTEGRATED.",
   "defect": "The Executive Release slice has no corresponding label and 'Adaptive Release' vs 'ADAPTIVE EVALUATED' are not declared equivalent, so a Stage 11 exit cannot be labelled.",
   "evidence": "Lines 167 and 551.",
   "evidence_label": "VERIFIED",
@@ -2634,7 +2634,7 @@
   "correction": "Add 'Assumed host profile' table to Section 2: CPU AMD Ryzen 7 9800X3D [ASSUMED]; RAM 64 GB [ASSUMED]; GPU NVIDIA RTX 5080 16 GB GDDR7 [spec VERIFIED; presence/driver ASSUMED]; OS Ubuntu 26.04 LTS base [VERIFIED release]; desktop KDE Plasma/Wayland [ASSUMED, verify]; storage/VRAM free [NOT RUN]. Section 23 TARGET references that table instead of restating numbers.",
   "affects": [
    "docs/requirements",
-   "E10 g9-model-runtime-engineer",
+   "E10 cz-model-runtime-engineer",
    "Stage 01 environment check"
   ],
   "is_improvement": false
@@ -2649,13 +2649,13 @@
   "defect": "Neither document records that Ubuntu 26.04 LTS drops the native X11 session and ships GNOME 50 on Wayland, which is material for a Tauri/WebKitGTK desktop app (webkit2gtk-4.1 on Wayland, screen capture, global shortcuts) and for the KDE assumption; 'announced' understates that 23 April is the release date.",
   "evidence": "Orchestrator-verified facts (Ubuntu 26.04 released 23 Apr 2026, no native X11, GNOME 50/Wayland; Tauri 2.12.5 needs webkit2gtk-4.1); handoff.md lines 27, 92, 938.",
   "evidence_label": "VERIFIED",
-  "correction": "Section 2 bullet: 'Ubuntu 26.04 LTS (Resolute Raccoon) was released 23 April 2026; it ships GNOME 50 on Wayland and drops the native X11 session. G9 OS targets KDE Plasma on Wayland (unverified). Tauri 2.12.x requires webkit2gtk-4.1; Stage 01 environment check must validate WebKitGTK rendering, IPC and window behaviour under KDE/Wayland without assuming an XWayland fallback.' Add the same to Section 23 TARGET and R-018 acceptance evidence.",
+  "correction": "Section 2 bullet: 'Ubuntu 26.04 LTS (Resolute Raccoon) was released 23 April 2026; it ships GNOME 50 on Wayland and drops the native X11 session. CZ-University OS targets KDE Plasma on Wayland (unverified). Tauri 2.12.x requires webkit2gtk-4.1; Stage 01 environment check must validate WebKitGTK rendering, IPC and window behaviour under KDE/Wayland without assuming an XWayland fallback.' Add the same to Section 23 TARGET and R-018 acceptance evidence.",
   "affects": [
    "M01 Application Shell",
    "apps/desktop/src-tauri",
    "Stage 01",
    "Stage 15",
-   "E14 g9-release-recovery"
+   "E14 cz-release-recovery"
   ],
   "is_improvement": false
  },
@@ -2717,14 +2717,14 @@
   "source": "v6.0",
   "location": "Lines 51 ('Agent Skills-compatible'), 102 ('Open Agent Skills'), 486, 836 ('Required by Agent Skills'), 896",
   "claim": "The skills standard is referred to both as 'Agent Skills' and 'Open Agent Skills'.",
-  "defect": "Inconsistent name for the same specification. (Positive check: all 37 registry names are lowercase/digits/hyphens and ≤64 chars — longest 'g9-model-runtime-engineer' at 25 — so they comply with the spec's name constraint.)",
+  "defect": "Inconsistent name for the same specification. (Positive check: all 37 registry names are lowercase/digits/hyphens and ≤64 chars — longest 'cz-model-runtime-engineer' at 25 — so they comply with the spec's name constraint.)",
   "evidence": "Lines cited; spec constraints (name ≤64 chars lowercase/digits/hyphens, description 1-1024 chars; optional license, compatibility, metadata, allowed-tools) are orchestrator-verified; name compliance checked by inspection of lines 365-401.",
   "evidence_label": "VERIFIED",
-  "correction": "Use 'Agent Skills specification (openagentskills.dev)' consistently; in Appendix B state the exact frontmatter rule: required name (≤64, [a-z0-9-]) and description (1-1024 chars); G9-specific fields go under metadata (family, version, budgets) and schemas/ are G9 additions. Add a SKILL.md frontmatter validator test.",
+  "correction": "Use 'Agent Skills specification (openagentskills.dev)' consistently; in Appendix B state the exact frontmatter rule: required name (≤64, [a-z0-9-]) and description (1-1024 chars); CZ-University-specific fields go under metadata (family, version, budgets) and schemas/ are CZ-University additions. Add a SKILL.md frontmatter validator test.",
   "affects": [
-   "E02 g9-skill-engineer",
+   "E02 cz-skill-engineer",
    ".agents/skills",
-   "crates/g9-skills"
+   "crates/cz-skills"
   ],
   "is_improvement": false
  },
@@ -2742,9 +2742,9 @@
   "affects": [
    "M03 Calendar",
    "M04 Session/Timer",
-   "crates/g9-storage",
-   "crates/g9-calendar",
-   "crates/g9-domain"
+   "crates/cz-storage",
+   "crates/cz-calendar",
+   "crates/cz-domain"
   ],
   "is_improvement": false
  },
@@ -2761,7 +2761,7 @@
   "correction": "Rename to milestone_dependencies(predecessor_milestone_id, successor_milestone_id, kind).",
   "affects": [
    "M14 Goals/Execution",
-   "crates/g9-storage"
+   "crates/cz-storage"
   ],
   "is_improvement": false
  },
@@ -2796,8 +2796,8 @@
   "correction": "Add C23 to the Section 2 register: 'v5.1 described candidate weights as GPL/MIT; corrected: model_registry.license stores the exact licence (SPDX id or named community licence) and redistribution/derivative terms; default policy accepts Apache-2.0/MIT weights, any non-OSI licence requires operator approval; no GPL/MIT blanket claim.'",
   "affects": [
    "M10 AI Gateway",
-   "crates/g9-ai-adapter",
-   "E10 g9-model-runtime-engineer",
+   "crates/cz-ai-adapter",
+   "E10 cz-model-runtime-engineer",
    "LICENSES.md"
   ],
   "is_improvement": false
@@ -2833,7 +2833,7 @@
   "correction": "Register entry C24: 'Wasmtime removed from inference runtime candidates; runtime adapters are llama.cpp-compatible, Ollama-compatible, vLLM-class (Section 13). Any future use of a Wasm sandbox for skill scripts is a separate ADR.'",
   "affects": [
    "M10 AI Gateway",
-   "crates/g9-ai-adapter",
+   "crates/cz-ai-adapter",
    "Section 2 register"
   ],
   "is_improvement": false
@@ -2886,7 +2886,7 @@
   "correction": "Extend C08 text: 'Arbitrary p<0.05, ~20 observations (L1/L4) and ~30 students/tasks (§8) and ≥1 SD improvement presented as universal rule; corrected: single-learner N-of-1 design with predeclared outcomes (Section 10).'",
   "affects": [
    "Section 2 C08",
-   "L05 g9-learning-experiment",
+   "L05 cz-learning-experiment",
    "B03",
    "B04"
   ],
@@ -2920,11 +2920,11 @@
   "defect": "Difficulty, stability and retrievability are per-item memory-state variables that FSRS computes for each review item (card), not model parameters and not defined per competency; FSRS's parameters are its trained weight vector. Binding FSRS state to competencies contradicts v6.0 C14/Section 10 ('FSRS schedules memory items, not practical skill mastery'). v6.0 corrected the scope but did not register the terminology error.",
   "evidence": "v5_1 line 61; handoff.md lines 80, 327; rs-fsrs 1.2.1 (MIT) is the orchestrator-verified Rust implementation.",
   "evidence_label": "INFERRED",
-  "correction": "Register wording: 'FSRS maintains per-item memory state (D, S, R) using a trained parameter vector; G9 applies it only to review_items (declarative recall) via the optional rs-fsrs 1.2.1 (MIT) feature after evaluation; competencies use CompetencyState, never FSRS state.'",
+  "correction": "Register wording: 'FSRS maintains per-item memory state (D, S, R) using a trained parameter vector; CZ-University applies it only to review_items (declarative recall) via the optional rs-fsrs 1.2.1 (MIT) feature after evaluation; competencies use CompetencyState, never FSRS state.'",
   "affects": [
    "M08 Retention",
-   "crates/g9-retention",
-   "L03 g9-retrieval-and-transfer",
+   "crates/cz-retention",
+   "L03 cz-retrieval-and-transfer",
    "Section 2 C14"
   ],
   "is_improvement": false
@@ -2941,12 +2941,12 @@
   "evidence_label": "VERIFIED",
   "correction": "Add a rename map to the register: curr_obj_comp→objective_competencies; evidence→evidence_items; assessment_attempts→attempts (+grade_decisions, retake_links); approvals→approval_requests + approval_decisions; audit_logs→audit_metadata (no payload column; content hashes only); study_sessions gains training_day_id FK and study_block links instead of objective_id; calendar_events store start_utc_ms + tz_id + local wall-time; deletion action declared per FK (RESTRICT default).",
   "affects": [
-   "crates/g9-storage",
+   "crates/cz-storage",
    "M05",
    "M07",
    "M16",
    "M17",
-   "E07 g9-data-integrity"
+   "E07 cz-data-integrity"
   ],
   "is_improvement": false
  },
@@ -2963,7 +2963,7 @@
   "correction": "Register: 'single-operator approval bound to operation hash/parameters with expiry; multi-party approval reserved as an extension seam for the future mentor-reviewer persona (Section 5).'",
   "affects": [
    "M16 Authorization",
-   "crates/g9-policy"
+   "crates/cz-policy"
   ],
   "is_improvement": false
  },
@@ -2980,7 +2980,7 @@
   "correction": "Define in Section 6/Appendix: PolicyDecision = Allow{decision_id} | Deny{reason_code} | ApprovalRequired{approval_request_id, expires_at_ms}; every decision is logged to policy_decisions; UI maps ApprovalRequired to error category APPROVAL_REQUIRED.",
   "affects": [
    "M16 Authorization",
-   "crates/g9-policy",
+   "crates/cz-policy",
    "schemas/ipc"
   ],
   "is_improvement": true
@@ -2998,7 +2998,7 @@
   "correction": "Assign ADV-01..ADV-12 to the Section 12 rows in order (ADV-01 document prompt injection ... ADV-12 model integrity) and add a column mapping ST01–ST08→ADV ids (or 'superseded') in the register; tests/adversarial fixtures named adv_NN_*.",
   "affects": [
    "tests/adversarial",
-   "E13 g9-adversarial-assurance",
+   "E13 cz-adversarial-assurance",
    "Section 12"
   ],
   "is_improvement": false
@@ -3032,9 +3032,9 @@
   "evidence_label": "VERIFIED",
   "correction": "Make Appendix B the single canonical field list (union of the three, each marked required/optional) and have Sections 11 and 23 reference 'the Appendix B field list'; encode it in schemas/skill-manifest.schema.json used by E02 and the loader.",
   "affects": [
-   "E02 g9-skill-engineer",
+   "E02 cz-skill-engineer",
    ".agents/skills",
-   "crates/g9-skills",
+   "crates/cz-skills",
    "schemas"
   ],
   "is_improvement": true
@@ -3054,7 +3054,7 @@
    "apps/desktop",
    "LICENSES.md",
    "A12",
-   "E05 g9-ui-accessibility"
+   "E05 cz-ui-accessibility"
   ],
   "is_improvement": false
  },
@@ -3081,15 +3081,15 @@
   "severity": "LOW",
   "category": "naming",
   "source": "both",
-  "location": "v6.0 registry E03 'g9-curriculum-compiler' line 367; Section 8 'Importer' line 253; Section 19 Stage 02 'approved curriculum importer' line 559; v5.1 F3 'Curriculum Importer (E03)' line 15",
-  "claim": "E03 is named g9-curriculum-compiler but every functional description calls it the importer/reconciler.",
-  "defect": "Name/function mismatch between the skill id, the stage deliverable and the crate (repository crate is g9-curriculum); v5.1 and v6.0 use different names for the same skill.",
-  "evidence": "Lines cited; Cargo.toml member crates/g9-curriculum.",
+  "location": "v6.0 registry E03 'cz-curriculum-compiler' line 367; Section 8 'Importer' line 253; Section 19 Stage 02 'approved curriculum importer' line 559; v5.1 F3 'Curriculum Importer (E03)' line 15",
+  "claim": "E03 is named cz-curriculum-compiler but every functional description calls it the importer/reconciler.",
+  "defect": "Name/function mismatch between the skill id, the stage deliverable and the crate (repository crate is cz-curriculum); v5.1 and v6.0 use different names for the same skill.",
+  "evidence": "Lines cited; Cargo.toml member crates/cz-curriculum.",
   "evidence_label": "VERIFIED",
-  "correction": "Either rename E03 to g9-curriculum-importer or define in its SKILL.md description 'compiles a versioned manifest from the source plan and reconciles/imports it'; use one verb consistently in Sections 8, 19 and A01.",
+  "correction": "Either rename E03 to cz-curriculum-importer or define in its SKILL.md description 'compiles a versioned manifest from the source plan and reconciles/imports it'; use one verb consistently in Sections 8, 19 and A01.",
   "affects": [
    "E03",
-   "crates/g9-curriculum",
+   "crates/cz-curriculum",
    ".agents/skills"
   ],
   "is_improvement": false
@@ -3106,7 +3106,7 @@
   "evidence_label": "VERIFIED",
   "correction": "Register entry: 'v5.1 marked third-party licence/free-tier terms Resolved without evidence; corrected: each external resource enters source_registry with licence, terms URL, date checked and redistribution flag; status UNVERIFIED until K01 review.'",
   "affects": [
-   "K01 g9-source-curation",
+   "K01 cz-source-curation",
    "source_registry",
    "Section 2 register"
   ],
@@ -3124,7 +3124,7 @@
   "evidence_label": "VERIFIED",
   "correction": "Register the change; Section 19 Stage 14 deliverable text 'WCAG 2.2 AA'; A12 'accessible critical flows (WCAG 2.2 AA)'.",
   "affects": [
-   "E05 g9-ui-accessibility",
+   "E05 cz-ui-accessibility",
    "A12",
    "docs/release"
   ],

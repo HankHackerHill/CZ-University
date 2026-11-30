@@ -1,4 +1,4 @@
-Sample (synthetic): outputs of Stage 00 read-only rows on an invented host. Not an observation of the G9 host.
+Sample (synthetic): outputs of Stage 00 read-only rows on an invented host. Not an observation of the CZ-University host.
 Host label: host-01. Capture time (invented): 2099-01-01T10:00:00Z. Logged-in user (invented): learner.
 Failed client command (invented): virsh list --all
 Failed client output (invented):

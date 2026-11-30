@@ -14,7 +14,7 @@ What it is for. It lets one person decide what to do about the risk without read
 
 Business context. The lab has no real business, so "business terms" need a stated context. Write the modelled context once, in one sentence, and label it ASSUMED (for example the kind of service the lab asset stands for and what an outage or a disclosure would cost the sponsor). Every business statement afterwards is an inference from that context, and is labelled INFERRED. Do not invent costs, losses, user counts or regulatory outcomes.
 
-Sanitizing. A report made from a platform-designated active target is never published: no flags, credentials found, step orders or screenshots (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 8.1). Replace asset names with the target ids of the scope line, use synthetic names only, and keep the lab addresses of the plan (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.g9.test`). No real host, person or organization appears.
+Sanitizing. A report made from a platform-designated active target is never published: no flags, credentials found, step orders or screenshots (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md` section 8.1). Replace asset names with the target ids of the scope line, use synthetic names only, and keep the lab addresses of the plan (`10.77.10.0/24` RED, `10.77.20.0/24` DMZ, `10.77.30.0/24` CORP, domain `corp.cz.test`). No real host, person or organization appears.
 
 Done when the quality checks below are ticked, the findings table matches the technical report row for row, and the evidence bundle of the engagement carries a recorded SHA-256 hash that the report names.
 

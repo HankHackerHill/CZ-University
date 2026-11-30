@@ -2,9 +2,9 @@
 //! Owner decision 2026-11-13 (TEC-12): the application's database runs with
 //! `synchronous = FULL`, so a power cut loses no committed command. The CLI
 //! opens the backend exactly as the desktop bridge does (`bootstrap::open`),
-//! and both take their storage options from `g9_app::database_options`.
+//! and both take their storage options from `cz_app::database_options`.
 
-use g9_cli::bootstrap::{open, BootOptions};
+use cz_cli::bootstrap::{open, BootOptions};
 
 #[test]
 fn the_backend_opens_its_database_with_synchronous_full() {

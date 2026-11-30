@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/competency.import_pack.response",
+  "$id": "https://cz.local/schemas/ipc/competency.import_pack.response",
   "title": "competency.import_pack response (v1.0)",
   "description": "`result` of CommandOutcome for `competency.import_pack` (payload_schema_version 1.0).",
   "type": "object",

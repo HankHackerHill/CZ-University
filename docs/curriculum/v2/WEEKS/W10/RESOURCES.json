@@ -28,7 +28,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-thm-enumerating-ad",
-      "notes": "Hosted guided alternative for D46 block B when the local BloodHound CE deployment is blocked. Select the sections on collection and on path queries; the module may use legacy BloodHound rather than CE (not seen): record which tool and version the module used, because edge names and queries differ. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided alternative for D46 block B when the local BloodHound CE deployment is blocked. Select the sections on collection and on path queries; the module may use legacy BloodHound rather than CE (not seen): record which tool and version the module used, because edge names and queries differ. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-htb-ad-enum-attacks",
@@ -59,7 +59,7 @@
       "estimate_minutes": 150,
       "difficulty": null,
       "fallback": "w10-thm-attacktive-directory",
-      "notes": "Hosted independent practice for the D46, D47 and D49 challenges (and the D50 unassisted lab) when the local synthetic domain is blocked. Do not assign the whole module (the plan forbids promising a full path in 480 hours): choose the sections that match the day after reading the module's section list, and stop at the plan's scope, which is assessing exposure and verifying a fix, not persistence or lateral movement. Offensive steps run only against the module's own lab. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted independent practice for the D46, D47 and D49 challenges (and the D50 unassisted lab) when the local synthetic domain is blocked. Do not assign the whole module (the plan forbids promising a full path in 480 hours): choose the sections that match the day after reading the module's section list, and stop at the plan's scope, which is assessing exposure and verifying a fix, not persistence or lateral movement. Offensive steps run only against the module's own lab. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-htb-windows-attacks-defense",
@@ -88,7 +88,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-ms-best-practices-securing-ad",
-      "notes": "Hosted source for the defence half of D47, D48 and D49 (what to prefer, what to correlate, what to harden) if it matches its recalled description; otherwise use the Microsoft documents of this file. Choose the defence sections only. No absolute claims: record each detection with its assumptions and its false-positive causes (plan expansion point of week 10). Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted source for the defence half of D47, D48 and D49 (what to prefer, what to correlate, what to harden) if it matches its recalled description; otherwise use the Microsoft documents of this file. Choose the defence sections only. No absolute claims: record each detection with its assumptions and its false-positive causes (plan expansion point of week 10). Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. HTB rule (w08-htb-platform-rules, SEARCH_CHECKED by the W08 author): solutions, flags, hints or spoilers of ACTIVE content must not be published; write-ups are allowed only for retired content, Starting Point machines and Tier 0 Academy modules. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-htb-machine-forest",
@@ -143,7 +143,7 @@
       "estimate_minutes": 240,
       "difficulty": "Easy",
       "fallback": "w10-thm-attacktive-directory",
-      "notes": "Use in W10: optional hosted independent challenge for D47 (assess the conditions that permit ticket or credential exposure for a service account) when the local lab is blocked, and a pool candidate for the D50 unassisted lab only if the learner has read no write-up. W03 reserved the full attack chain for this week; here the deliverable is the exposure assessment, the evidence and the remediation, not a walkthrough. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w03-htb-machine-active; its own notes: RETIRED machine: a write-up is allowed, but keep it out of the exam answer key. Optional stretch target for the D15 unknown identity-misconfiguration assessment; the full attack chain belongs to week 10, so in week 3 the deliverable is the access matrix and the remediation, not an exploitation walkthrough. Spoiler policy: the HTB Acceptable Use Policy (effective 2026-04-01) and help article 5188925 allow published solutions only for Retired Content (retired Machines, Sherlocks and Challenges, Starting Point machines, Tier 0 Academy modules and the named Mini Pro Labs). Solutions, flags, hints or spoilers of ACTIVE content must not be published. Confirm the 'retired' status on the platform before a write-up enters the portfolio. The estimate is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Use in W10: optional hosted independent challenge for D47 (assess the conditions that permit ticket or credential exposure for a service account) when the local lab is blocked, and a pool candidate for the D50 unassisted lab only if the learner has read no write-up. W03 reserved the full attack chain for this week; here the deliverable is the exposure assessment, the evidence and the remediation, not a walkthrough. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w03-htb-machine-active; its own notes: RETIRED machine: a write-up is allowed, but keep it out of the exam answer key. Optional stretch target for the D15 unknown identity-misconfiguration assessment; the full attack chain belongs to week 10, so in week 3 the deliverable is the access matrix and the remediation, not an exploitation walkthrough. Spoiler policy: the HTB Acceptable Use Policy (effective 2026-04-01) and help article 5188925 allow published solutions only for Retired Content (retired Machines, Sherlocks and Challenges, Starting Point machines, Tier 0 Academy modules and the named Mini Pro Labs). Solutions, flags, hints or spoilers of ACTIVE content must not be published. Confirm the 'retired' status on the platform before a write-up enters the portfolio. The estimate is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-htb-platform-rules",
@@ -200,7 +200,7 @@
       "estimate_minutes": 150,
       "difficulty": null,
       "fallback": "w10-ms-best-practices-securing-ad",
-      "notes": "Hosted guided exercise on an intentionally vulnerable domain controller that the room provides (platform-designated target). It is guided, so it weakens the no-spoiler rule: use it as a second exercise or as the D47 substitute when the local lab is blocked, and pair it with the defensive question of what the domain controller would have logged and which setting would have prevented the exposure. Do not publish answers or flags. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided exercise on an intentionally vulnerable domain controller that the room provides (platform-designated target). It is guided, so it weakens the no-spoiler rule: use it as a second exercise or as the D47 substitute when the local lab is blocked, and pair it with the defensive question of what the domain controller would have logged and which setting would have prevented the exposure. Do not publish answers or flags. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-thm-enumerating-ad",
@@ -226,7 +226,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-htb-ad-bloodhound",
-      "notes": "Hosted guided practice for D46 block B. Confirm the address, the tier and whether the room uses BloodHound CE or the legacy tool before assigning. The domain collected is the room's own, not the G9 domain. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided practice for D46 block B. Confirm the address, the tier and whether the room uses BloodHound CE or the legacy tool before assigning. The domain collected is the room's own, not the CZ-University domain. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-thm-exploiting-ad",
@@ -254,7 +254,7 @@
       "estimate_minutes": 150,
       "difficulty": null,
       "fallback": "w10-htb-ad-enum-attacks",
-      "notes": "Hosted guided practice for the ACL part of D46 and the delegation part of D49. The room is offence-oriented: for each step the learner also records the telemetry and the correction (plan: do not treat collection or logging as proof of compromise). Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided practice for the ACL part of D46 and the delegation part of D49. The room is offence-oriented: for each step the learner also records the telemetry and the correction (plan: do not treat collection or logging as proof of compromise). Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-thm-persisting-ad",
@@ -280,7 +280,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-ms-appendix-l-events",
-      "notes": "Optional hosted material for the D49 concepts (directory replication rights, identity persistence). The plan's boundary for this week is conceptual treatment plus assessment of a planted excessive permission: use the room to understand the mechanism, then do the D49 work on the local lab. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Optional hosted material for the D49 concepts (directory replication rights, identity persistence). The plan's boundary for this week is conceptual treatment plus assessment of a planted excessive permission: use the room to understand the mechanism, then do the D49 work on the local lab. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-thm-attacking-kerberos",
@@ -307,7 +307,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-ms-kerberos-overview",
-      "notes": "Hosted guided practice for D47 block B. The plan treats these techniques conceptually and through synthetic evidence; use the room's VM only for the guided steps and keep the offensive tooling out of the G9 guest. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided practice for D47 block B. The plan treats these techniques conceptually and through synthetic evidence; use the room's VM only for the guided steps and keep the offensive tooling out of the CZ-University guest. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-thm-credentials-harvesting",
@@ -334,7 +334,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-ms-credential-guard",
-      "notes": "Optional hosted reading for the D48 concepts (credential reuse, token abuse, hash and ticket risks). Concepts only: the plan's D48 lab uses test identities on the local Windows guest, and no credential material from a real system is handled. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The G9 local domain (corp.g9.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Optional hosted reading for the D48 concepts (credential reuse, token abuse, hash and ticket risks). Concepts only: the plan's D48 lab uses test identities on the local Windows guest, and no credential material from a real system is handled. Confirm the address and the tier before assigning. Scope: only the machines, rooms or lab networks that the platform itself provides for this exercise; nothing else is touched. The CZ-University local domain (corp.cz.test, 10.77.30.0/24) stays the primary lab of the week. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-cd-kerberoasted",
@@ -414,7 +414,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": "w10-htb-ad-bloodhound",
-      "notes": "Source of the BloodHound CE release used in D46 block B. Recalled (ASSUMED, verify in the project's quickstart): CE is run as containers, so the lab guest needs a container runtime and the owner's approval of the install commands. Import only data collected from the synthetic corp.g9.test domain: collected data describes the whole directory and is sensitive even in a lab. Record the release tag and, if possible, the image digests. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Source of the BloodHound CE release used in D46 block B. Recalled (ASSUMED, verify in the project's quickstart): CE is run as containers, so the lab guest needs a container runtime and the owner's approval of the install commands. Import only data collected from the synthetic corp.cz.test domain: collected data describes the whole directory and is sensitive even in a lab. Record the release tag and, if possible, the image digests. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-sharphound-github",
@@ -441,7 +441,7 @@
       "estimate_minutes": 60,
       "difficulty": null,
       "fallback": "w10-ms-activedirectory-module",
-      "notes": "Collector for D46 block B. Run only against the synthetic corp.g9.test domain, from the lab guest, after the owner approves the exact command. Its collection creates directory and host-enumeration traffic that is itself something a defender can see (INFERRED): note that in the D46 block D record next to the graph. A collector release has to match the BloodHound CE release (recalled, verify on the project page). Keep the collection archive inside the lab and delete it at rollback. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Collector for D46 block B. Run only against the synthetic corp.cz.test domain, from the lab guest, after the owner approves the exact command. Its collection creates directory and host-enumeration traffic that is itself something a defender can see (INFERRED): note that in the D46 block D record next to the graph. A collector release has to match the BloodHound CE release (recalled, verify on the project page). Keep the collection archive inside the lab and delete it at rollback. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-ms-best-practices-securing-ad",
@@ -471,7 +471,7 @@
       "estimate_minutes": 60,
       "difficulty": null,
       "fallback": null,
-      "notes": "Backbone of the defensive AD audit checklist that the plan asks week 10 to add (checklist, service-account policy, replication-access assessment, event-correlation example). Cite the section for each checklist item. Microsoft's guidance is generic: a control on the checklist is a recommendation to evaluate in the G9 lab, not proof that the lab is safe. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Backbone of the defensive AD audit checklist that the plan asks week 10 to add (checklist, service-account policy, replication-access assessment, event-correlation example). Cite the section for each checklist item. Microsoft's guidance is generic: a control on the checklist is a recommendation to evaluate in the CZ-University lab, not proof that the lab is safe. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w10-ms-appendix-l-events",
@@ -501,7 +501,7 @@
       "estimate_minutes": 60,
       "difficulty": null,
       "fallback": "w10-ms-event-4769",
-      "notes": "Use in W10: pick the events that matter for each day (Kerberos ticket events on D47, directory service access and changes on D49) and write which audit subcategory produces them; an event that is not audited is a finding of block D, not a tool failure. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w07-ms-appendix-l-events; its own notes: One page for the whole synthetic ID set of the plan (4624, 4625, 4688, 4720, 4698) plus the log-cleared and audit-policy-changed events. Single-event references returned by search: 4698 (previous-versions/.../auditing/event-4698, 'A scheduled task was created', Audit Other Object Access Events), 4720 (previous-versions/.../auditing/event-4720, Audit User Account Management), 1102 and 4719 (same folder and learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4719). They are not registered separately; an author adds an entry if needed. The criticality ratings are Microsoft's, not a G9 priority policy. The estimate is the author's, not a provider figure."
+      "notes": "Use in W10: pick the events that matter for each day (Kerberos ticket events on D47, directory service access and changes on D49) and write which audit subcategory produces them; an event that is not audited is a finding of block D, not a tool failure. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w07-ms-appendix-l-events; its own notes: One page for the whole synthetic ID set of the plan (4624, 4625, 4688, 4720, 4698) plus the log-cleared and audit-policy-changed events. Single-event references returned by search: 4698 (previous-versions/.../auditing/event-4698, 'A scheduled task was created', Audit Other Object Access Events), 4720 (previous-versions/.../auditing/event-4720, Audit User Account Management), 1102 and 4719 (same folder and learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4719). They are not registered separately; an author adds an entry if needed. The criticality ratings are Microsoft's, not a CZ-University priority policy. The estimate is the author's, not a provider figure."
     },
     {
       "id": "w10-ms-event-4769",

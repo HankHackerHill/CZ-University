@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: lab architecture (KVM, zones, router, SIEM, recovery, no WAN)
+# CZ-University Cybersecurity Mastery v2.0: lab architecture (KVM, zones, router, SIEM, recovery, no WAN)
 
 - Status: PROPOSED. This is a design. Nothing in it is deployed.
 - Written: 2026-11-18
@@ -13,7 +13,7 @@
 | Term | Meaning here |
 |---|---|
 | Zone | one isolated layer-2 segment: RED (`10.77.10.0/24`), DMZ (`10.77.20.0/24`), CORP (`10.77.30.0/24`) |
-| Guest id | the identifier of a lab guest, for example `G9-ATK-01`; the libvirt domain name is its lowercase form, for example `g9-atk-01` |
+| Guest id | the identifier of a lab guest, for example `CZ-ATK-01`; the libvirt domain name is its lowercase form, for example `cz-atk-01` |
 | Stack | the set of guests running at one time |
 | Policy version | the SHA-256 of the text export of the router ruleset (section 6) |
 | Baseline | a recorded, hashed, powered-off state of a guest or a set of guests (section 12) |
@@ -28,12 +28,12 @@ A design statement is PROPOSED. A product behaviour that this file does not sour
 
 | Guest id | Role (plan) | Zone and address | vCPU | RAM | Thin disk |
 |---|---|---|---:|---:|---:|
-| `G9-RTR-01` | OPNsense or pfSense: internal-only inter-zone policy and logs | RED `.1`, DMZ `.1`, CORP `.1` | 2 | 2 GiB | 20 GiB |
-| `G9-ATK-01` | Linux attacker: authorized tools and analysis | RED `10.77.10.10` | 4 | 6 GiB | 80 GiB |
-| `G9-TGT-01` | Ubuntu target: intentionally vulnerable applications (how they are hosted is an open decision, section 9) | DMZ `10.77.20.20` | 2 | 3 GiB | 40 GiB |
-| `G9-DC-01` | Windows Server AD: domain controller, DNS, Kerberos, GPO | CORP `10.77.30.10` | 2 | 6 GiB | 80 GiB |
-| `G9-WKS-01` | Windows workstation: domain-joined test endpoint | CORP `10.77.30.20` | 2 | 6 GiB | 70 GiB |
-| `G9-SIEM-01` | Wazuh all-in-one: SIEM and endpoint telemetry | CORP `10.77.30.30` | 4 | 8 GiB | 100 GiB |
+| `CZ-RTR-01` | OPNsense or pfSense: internal-only inter-zone policy and logs | RED `.1`, DMZ `.1`, CORP `.1` | 2 | 2 GiB | 20 GiB |
+| `CZ-ATK-01` | Linux attacker: authorized tools and analysis | RED `10.77.10.10` | 4 | 6 GiB | 80 GiB |
+| `CZ-TGT-01` | Ubuntu target: intentionally vulnerable applications (how they are hosted is an open decision, section 9) | DMZ `10.77.20.20` | 2 | 3 GiB | 40 GiB |
+| `CZ-DC-01` | Windows Server AD: domain controller, DNS, Kerberos, GPO | CORP `10.77.30.10` | 2 | 6 GiB | 80 GiB |
+| `CZ-WKS-01` | Windows workstation: domain-joined test endpoint | CORP `10.77.30.20` | 2 | 6 GiB | 70 GiB |
+| `CZ-SIEM-01` | Wazuh all-in-one: SIEM and endpoint telemetry | CORP `10.77.30.30` | 4 | 8 GiB | 100 GiB |
 | Configured total | | | 16 | 31 GiB | 390 GiB |
 
 The totals are the plan's. They are configured allocations on thin disks, not measured consumption.
@@ -42,74 +42,74 @@ The totals are the plan's. They are configured allocations on thin disks, not me
 
 | Guest id | Role | Zone | vCPU | RAM | Thin disk | State |
 |---|---|---|---:|---:|---:|---|
-| `G9-MAL-01` | disposable malware and reverse-engineering workspace (section 8) | none: no network interface | 4 | 8 GiB | 60 GiB | PROPOSED. The plan names the guest but gives no allocation. It never runs with the full stack (section 13). Sized for a decompiler, sanitizer builds and a fuzzer; not measured |
+| `CZ-MAL-01` | disposable malware and reverse-engineering workspace (section 8) | none: no network interface | 4 | 8 GiB | 60 GiB | PROPOSED. The plan names the guest but gives no allocation. It never runs with the full stack (section 13). Sized for a decompiler, sanitizer builds and a fuzzer; not measured |
 
-With `G9-MAL-01` the configured thin disk total is 450 GiB. The week stacks (section 13) are what keeps simultaneous RAM at or under 31 GiB.
+With `CZ-MAL-01` the configured thin disk total is 450 GiB. The week stacks (section 13) are what keeps simultaneous RAM at or under 31 GiB.
 
 ### 2.3 Caveats (the plan's, made operational)
 
 | Caveat | Consequence |
 |---|---|
 | **Thin disks.** Configured size is not consumed size. A thin (sparse) image grows as the guest writes; baselines (section 12) multiply the consumption | The host's free space is the constraint. The plan aims at about 600 GB free to hold guests, captures, snapshots and growth; the owner's observation of about 1.7 TiB free (2026-11-14, stale) meets it. If the filesystem fills, guests can be paused or see I/O errors; the domain definition should stop a guest on a write error rather than continue (`error_policy='stop'`, ASSUMED libvirt disk-driver option; check the domain XML documentation) |
-| **8 cores and 16 threads.** The 16 allocated vCPUs are a scheduling ceiling per guest, not 16 cores and not a reservation. They match the 16 SMT threads one to one only in the full stack | Heavy work (fuzzing in week 9, Wazuh indexing in weeks 7 and 12, a Windows update) should not overlap with a scored practical. The host keeps the desktop, the G9 MENTOR application, Docker and a browser |
+| **8 cores and 16 threads.** The 16 allocated vCPUs are a scheduling ceiling per guest, not 16 cores and not a reservation. They match the 16 SMT threads one to one only in the full stack | Heavy work (fuzzing in week 9, Wazuh indexing in weeks 7 and 12, a Windows update) should not overlap with a scored practical. The host keeps the desktop, the CZ-University MENTOR application, Docker and a browser |
 | **Memory not committed.** The plan states about 33 GiB of a nominal 64 GiB is not committed to the guests, ignoring QEMU overhead, memory accounting, the filesystem cache, graphics or AI workloads and other host processes | The observed total is 60 GiB (`free -h`, 2026-11-14), so the margin is about 29 GiB; against the 55 GiB available at that moment it is about 24 GiB. Per-guest QEMU overhead and the page cache come out of that margin. A start-of-session rule (HOST_READINESS, P-06): available memory at least the stack's RAM plus 8 GiB (PROPOSED heuristic, not measured) |
 | **Wazuh sizing.** The Wazuh quickstart gives 4 vCPU, 8 GiB and 50 GB for 1 to 25 agents (the plan's figure; the fact check is in `docs/curriculum/v2/WEEKS/W01/RESOURCES.json`, `plan_fact_checks`, SEARCH_CHECKED, and again in `docs/curriculum/v2/WEEKS/W07/RESOURCES.json`) | The 100 GiB disk is a planning reserve, not a verified requirement. The lab has about four agents. Pointer for the current figure: `docs/curriculum/v2/RESOURCE_REGISTRY.md` |
-| **Resizing.** A guest may be resized only while the week's simultaneous RAM stays at or under 31 GiB, and the change is recorded in the lab record | the 31 GiB budget is never exceeded; for example `G9-TGT-01` may need more than 3 GiB for the crAPI containers: whether 3 GiB suffices is NOT established (ASSUMED tight) |
+| **Resizing.** A guest may be resized only while the week's simultaneous RAM stays at or under 31 GiB, and the change is recorded in the lab record | the 31 GiB budget is never exceeded; for example `CZ-TGT-01` may need more than 3 GiB for the crAPI containers: whether 3 GiB suffices is NOT established (ASSUMED tight) |
 
 ## 3. Logical topology and addressing
 
 ```text
-G9 Ubuntu host (trusted; not itself a target; no address in 10.77.0.0/16)
+CZ-University Ubuntu host (trusted; not itself a target; no address in 10.77.0.0/16)
   `-- KVM / libvirt (system instance, ASSUMED; Stage 00)
-      |-- g9-lab-red   [virbr91]  10.77.10.0/24
-      |     |-- G9-RTR-01  RED port   10.77.10.1
-      |     `-- G9-ATK-01             10.77.10.10
-      |-- g9-lab-dmz   [virbr92]  10.77.20.0/24
-      |     |-- G9-RTR-01  DMZ port   10.77.20.1
-      |     `-- G9-TGT-01             10.77.20.20
-      `-- g9-lab-corp  [virbr93]  10.77.30.0/24
-            |-- G9-RTR-01  CORP port  10.77.30.1
-            |-- G9-DC-01   AD/DC/DNS  10.77.30.10
-            |-- G9-WKS-01             10.77.30.20
-            `-- G9-SIEM-01 Wazuh      10.77.30.30
+      |-- cz-lab-red   [virbr91]  10.77.10.0/24
+      |     |-- CZ-RTR-01  RED port   10.77.10.1
+      |     `-- CZ-ATK-01             10.77.10.10
+      |-- cz-lab-dmz   [virbr92]  10.77.20.0/24
+      |     |-- CZ-RTR-01  DMZ port   10.77.20.1
+      |     `-- CZ-TGT-01             10.77.20.20
+      `-- cz-lab-corp  [virbr93]  10.77.30.0/24
+            |-- CZ-RTR-01  CORP port  10.77.30.1
+            |-- CZ-DC-01   AD/DC/DNS  10.77.30.10
+            |-- CZ-WKS-01             10.77.30.20
+            `-- CZ-SIEM-01 Wazuh      10.77.30.30
 
-G9-RTR-01: three isolated virtual interfaces, no NAT, no bridged WAN, no default gateway.
-Domain: corp.g9.test (a test namespace; never a real customer domain).
-G9-MAL-01: separate, disposable, no network interface, never joined to AD.
-Intentionally vulnerable applications run inside G9-TGT-01 only.
+CZ-RTR-01: three isolated virtual interfaces, no NAT, no bridged WAN, no default gateway.
+Domain: corp.cz.test (a test namespace; never a real customer domain).
+CZ-MAL-01: separate, disposable, no network interface, never joined to AD.
+Intentionally vulnerable applications run inside CZ-TGT-01 only.
 ```
 
 | Zone | libvirt network | Bridge | CIDR | Router port | Members | Addressing |
 |---|---|---|---|---|---|---|
-| RED | `g9-lab-red` | `virbr91` | `10.77.10.0/24` | `10.77.10.1` | `G9-ATK-01` `.10` | static only |
-| DMZ | `g9-lab-dmz` | `virbr92` | `10.77.20.0/24` | `10.77.20.1` | `G9-TGT-01` `.20` | static only |
-| CORP | `g9-lab-corp` | `virbr93` | `10.77.30.0/24` | `10.77.30.1` | `G9-DC-01` `.10`, `G9-WKS-01` `.20`, `G9-SIEM-01` `.30` | static only; DNS from `G9-DC-01` |
+| RED | `cz-lab-red` | `virbr91` | `10.77.10.0/24` | `10.77.10.1` | `CZ-ATK-01` `.10` | static only |
+| DMZ | `cz-lab-dmz` | `virbr92` | `10.77.20.0/24` | `10.77.20.1` | `CZ-TGT-01` `.20` | static only |
+| CORP | `cz-lab-corp` | `virbr93` | `10.77.30.0/24` | `10.77.30.1` | `CZ-DC-01` `.10`, `CZ-WKS-01` `.20`, `CZ-SIEM-01` `.30` | static only; DNS from `CZ-DC-01` |
 
 ### 3.1 Conventions (PROPOSED)
 
 | Item | Convention |
 |---|---|
 | Address use inside a zone | `.1` router; `.10` to `.99` guests; `.100` and above unused. No DHCP, no DNS forwarding to anything outside the lab |
-| Routes on guests | no default route anywhere. Each guest has specific static routes to the zones it may address, via the router port of its own zone. `G9-ATK-01` has routes to the DMZ and CORP prefixes so that the router, not a missing route, decides (isolation tests T2, T3). `G9-MAL-01` has none because it has no interface |
-| Domain name | `corp.g9.test`. The `.test` top-level name is reserved for testing (RFC 6761, ASSUMED knowledge, not in the registry) and never resolves outside the lab |
+| Routes on guests | no default route anywhere. Each guest has specific static routes to the zones it may address, via the router port of its own zone. `CZ-ATK-01` has routes to the DMZ and CORP prefixes so that the router, not a missing route, decides (isolation tests T2, T3). `CZ-MAL-01` has none because it has no interface |
+| Domain name | `corp.cz.test`. The `.test` top-level name is reserved for testing (RFC 6761, ASSUMED knowledge, not in the registry) and never resolves outside the lab |
 | MAC plan | every NIC has a fixed, synthetic MAC with the QEMU prefix, so that the NIC inventory (test T8) can be compared with a list (below) |
 | Time | libvirt starts each guest's clock from the host; clocks then drift apart. Windows guests keep local time in the hardware clock by default, so the event times of the Windows guests and of the Linux guests differ by an offset. Policy (PROPOSED): record host and guest `date -u` at the start of each session and at each test; use the router as the lab's only time source if guests need synchronization (open decision O-LA-04); normalize every timeline to UTC with the original offset kept (plan section 5, week 8, and `docs/curriculum/v2/SAFETY_AUTHORIZATION.md`, section 10.4) |
-| Operator access | the host has no address on the lab bridges. The operator reaches each guest through its local graphical or serial console (no TCP listener). The Wazuh dashboard is reached from the browser inside `G9-WKS-01`, which is in CORP (open decision O-LA-03). No SSH from the host to a guest exists in this design |
+| Operator access | the host has no address on the lab bridges. The operator reaches each guest through its local graphical or serial console (no TCP listener). The Wazuh dashboard is reached from the browser inside `CZ-WKS-01`, which is in CORP (open decision O-LA-03). No SSH from the host to a guest exists in this design |
 | Data in and out | read-only media in, text out (`docs/curriculum/v2/SAFETY_AUTHORIZATION.md`, section 3.2) |
 
 Synthetic MAC plan (PROPOSED). The fifth group is the zone as written (`10`, `20`, `30`); the sixth is the last octet of the guest's address in hexadecimal (`0a` is 10, `14` is 20, `1e` is 30); the router's ports use `01`:
 
 | NIC | MAC |
 |---|---|
-| `G9-RTR-01` RED | `52:54:00:77:10:01` |
-| `G9-RTR-01` DMZ | `52:54:00:77:20:01` |
-| `G9-RTR-01` CORP | `52:54:00:77:30:01` |
-| `G9-ATK-01` | `52:54:00:77:10:0a` |
-| `G9-TGT-01` | `52:54:00:77:20:14` |
-| `G9-DC-01` | `52:54:00:77:30:0a` |
-| `G9-WKS-01` | `52:54:00:77:30:14` |
-| `G9-SIEM-01` | `52:54:00:77:30:1e` |
-| `G9-MAL-01` | none |
+| `CZ-RTR-01` RED | `52:54:00:77:10:01` |
+| `CZ-RTR-01` DMZ | `52:54:00:77:20:01` |
+| `CZ-RTR-01` CORP | `52:54:00:77:30:01` |
+| `CZ-ATK-01` | `52:54:00:77:10:0a` |
+| `CZ-TGT-01` | `52:54:00:77:20:14` |
+| `CZ-DC-01` | `52:54:00:77:30:0a` |
+| `CZ-WKS-01` | `52:54:00:77:30:14` |
+| `CZ-SIEM-01` | `52:54:00:77:30:1e` |
+| `CZ-MAL-01` | none |
 
 ## 4. Routing policy between zones
 
@@ -127,15 +127,15 @@ Synthetic MAC plan (PROPOSED). The fifth group is the zone as written (`10`, `20
 
 | Source | Destination | Default | Allowed exceptions (each needs RoE and change approval) | Evidence |
 |---|---|---|---|---|
-| RED | DMZ | deny | E1: the named lab services of one exercise, from `G9-ATK-01` to `G9-TGT-01` only (plan: "explicitly allow necessary lab services") | T1: router decision, captures on both sides, service log |
+| RED | DMZ | deny | E1: the named lab services of one exercise, from `CZ-ATK-01` to `CZ-TGT-01` only (plan: "explicitly allow necessary lab services") | T1: router decision, captures on both sides, service log |
 | RED | CORP | deny and log (plan) | E3: a time-boxed approved cross-segment test (week 6 day 29; attack-simulation traffic in weeks 7, 10 and 12, as those day guides say), listing destination and ports | T2: router log, failed connection, route confirmation; after removal T2 is repeated |
-| DMZ | RED | deny | E2: a reverse connection to one named listener on `G9-ATK-01`, one port, one window | rule hit, listener log; removal retest T1 reverse and T2 |
-| DMZ | CORP | deny, except approved telemetry (plan) | E4: `G9-TGT-01` to `G9-SIEM-01`, Wazuh agent ports only (see 4.5) | T3 (denied flows), T4b (allowed telemetry) |
+| DMZ | RED | deny | E2: a reverse connection to one named listener on `CZ-ATK-01`, one port, one window | rule hit, listener log; removal retest T1 reverse and T2 |
+| DMZ | CORP | deny, except approved telemetry (plan) | E4: `CZ-TGT-01` to `CZ-SIEM-01`, Wazuh agent ports only (see 4.5) | T3 (denied flows), T4b (allowed telemetry) |
 | CORP | RED | deny | none | T2 mirror check by the same method |
 | CORP | DMZ | deny | E5: a CORP client reaching a DMZ service for one named exercise (client-side or pivot exercises), one destination, ports named | rule hit, service log; removal retest |
-| CORP | CORP (inside the zone) | not through the router | on `G9-SIEM-01` the host firewall permits only the ports the SIEM needs (plan: "CORP to Wazuh permit only actual required ports"), see 4.4 | T4a |
+| CORP | CORP (inside the zone) | not through the router | on `CZ-SIEM-01` the host firewall permits only the ports the SIEM needs (plan: "CORP to Wazuh permit only actual required ports"), see 4.4 | T4a |
 | any guest | router's own addresses | deny except what the owner needs for the design; see section 6 | none by default | router export |
-| any guest | the G9 host | deny | none. The probe of T5 is a test, not an exception | T5, T7 |
+| any guest | the CZ-University host | deny | none. The probe of T5 is a test, not an exception | T5, T7 |
 | any guest | household LAN (`192.168.1.0/24` at the observation) | no route; deny (plan) | none | T5 with host captures |
 | any guest | Internet | no route during active training (plan) | none. Package staging is a separate procedure on a separate network (4.7), never an exception on a lab zone | T6 with host captures |
 | any guest | IPv6 off-link | no route; IPv6 disabled or dropped | none | T7 |
@@ -153,7 +153,7 @@ Synthetic MAC plan (PROPOSED). The fifth group is the zone as written (`10`, `20
 
 ### 4.4 Inside CORP
 
-The three CORP guests share one bridge, so frames between them never cross `G9-RTR-01`. The restriction on what may reach the SIEM is therefore enforced on `G9-SIEM-01`: default deny inbound; allow the agent and enrollment ports and the dashboard port only from the sources the lab needs. Which ports those are is read from the SIEM's own listening sockets (`ss`, test T4a), not assumed.
+The three CORP guests share one bridge, so frames between them never cross `CZ-RTR-01`. The restriction on what may reach the SIEM is therefore enforced on `CZ-SIEM-01`: default deny inbound; allow the agent and enrollment ports and the dashboard port only from the sources the lab needs. Which ports those are is read from the SIEM's own listening sockets (`ss`, test T4a), not assumed.
 
 ### 4.5 Wazuh ports (ASSUMED)
 
@@ -179,21 +179,21 @@ The definitions follow the plan: no `<forward>`, no `<ip>`, so libvirt builds a 
 
 ```xml
 <network>
-  <name>g9-lab-red</name>
+  <name>cz-lab-red</name>
   <bridge name="virbr91" stp="on" delay="0"/>
 </network>
 ```
 
 ```xml
 <network>
-  <name>g9-lab-dmz</name>
+  <name>cz-lab-dmz</name>
   <bridge name="virbr92" stp="on" delay="0"/>
 </network>
 ```
 
 ```xml
 <network>
-  <name>g9-lab-corp</name>
+  <name>cz-lab-corp</name>
   <bridge name="virbr93" stp="on" delay="0"/>
 </network>
 ```
@@ -211,7 +211,7 @@ Interface example for one guest (a fragment, not a definition; the MAC is from t
 ```xml
 <interface type='network'>
   <mac address='52:54:00:77:10:0a'/>
-  <source network='g9-lab-red'/>
+  <source network='cz-lab-red'/>
   <model type='virtio'/>
 </interface>
 ```
@@ -235,14 +235,14 @@ URI `qemu:///system` is ASSUMED until Stage 00. Each file holds one of the three
 | ID | Command | Target | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
 | LA-01 | `virsh -c qemu:///system net-define <file>` (once per definition) | the system libvirt instance | stores a persistent network definition; prints that the network was defined | writes a definition under libvirt's configuration directory; creates no bridge yet | libvirt system connection | the three lab networks only | `virsh -c qemu:///system net-undefine <name>` |
-| LA-02 | `virsh -c qemu:///system net-start g9-lab-red` (and `g9-lab-dmz`, `g9-lab-corp`) | the system instance | creates the bridge; prints that the network started | creates a bridge device; adds libvirt firewall rules; a host-level change | libvirt system connection | one network at a time | `virsh -c qemu:///system net-destroy <name>` |
-| LA-03 | `virsh -c qemu:///system net-dumpxml g9-lab-red` | the defined network | prints the stored definition; compare with the file | none | libvirt system connection | one network | none needed (read-only) |
+| LA-02 | `virsh -c qemu:///system net-start cz-lab-red` (and `cz-lab-dmz`, `cz-lab-corp`) | the system instance | creates the bridge; prints that the network started | creates a bridge device; adds libvirt firewall rules; a host-level change | libvirt system connection | one network at a time | `virsh -c qemu:///system net-destroy <name>` |
+| LA-03 | `virsh -c qemu:///system net-dumpxml cz-lab-red` | the defined network | prints the stored definition; compare with the file | none | libvirt system connection | one network | none needed (read-only) |
 | LA-04 | `ip -br addr show dev virbr91` and `ip -d link show dev virbr91` | the host's bridge device | the bridge exists, is up, has no IPv4 address; its link-local IPv6 state (section 7) | none | user | the lab bridges | none needed (read-only) |
 | LA-05 | `virsh -c qemu:///system net-list --all` | the system instance | lists defined networks; only the three lab networks and any pre-existing ones | none beyond the class C connection | libvirt system connection | listing only | none needed (read-only) |
 | LA-06 | `virsh -c qemu:///system net-destroy <name>` | one lab network | stops the network and removes its bridge | removes the bridge; removes its libvirt firewall rules; guests on it lose their link | libvirt system connection | one network, guests shut down first | `net-start <name>` |
 | LA-07 | `virsh -c qemu:///system net-undefine <name>` | one lab network | removes the persistent definition | deletes the definition | libvirt system connection | one network, stopped first | `net-define <file>` |
 
-## 6. Guest router `G9-RTR-01`
+## 6. Guest router `CZ-RTR-01`
 
 | Item | Design (PROPOSED) | Check |
 |---|---|---|
@@ -275,7 +275,7 @@ The plan lists "libvirt host reachable from guest" as an adversarial failure mod
 | Console channels | a graphics console on a TCP port would be a network service | graphics listen on a local socket only (section 5) | T8 (dumpxml) and a listening-socket check on the host |
 | Host-initiated connections | none are designed | no host address on the bridges | T8 |
 
-## 8. Malware workspace `G9-MAL-01`
+## 8. Malware workspace `CZ-MAL-01`
 
 Plan: a separate disposable VM with disconnected adapters, no shared clipboard or folders, no real secrets, never joined to AD; static educational binaries and recorded evidence by default; no external network in the malware workspace. The rules of use are in `docs/curriculum/v2/SAFETY_AUTHORIZATION.md`, section 6.
 
@@ -289,13 +289,13 @@ Plan: a separate disposable VM with disconnected adapters, no shared clipboard o
 | Text out | a serial console log written to a file in the evidence folder; its content is untrusted text (strip control characters before display) | log file |
 | Tools | installed from offline media before the base image is frozen, with hashes; no package update afterwards | tool manifest |
 | Use | static analysis, toy-binary builds with sanitizers, a controlled fuzzing run with a CPU cap, rule tests; not a network sandbox | week 9 guide |
-| Never | joined to `corp.g9.test`; given an address; run together with a full stack | section 13 |
+| Never | joined to `corp.cz.test`; given an address; run together with a full stack | section 13 |
 
 Fragment of a design for the domain (not a definition; elided parts are marked):
 
 ```xml
 <domain type='kvm'>
-  <name>g9-mal-01</name>
+  <name>cz-mal-01</name>
   <memory unit='GiB'>8</memory>
   <vcpu>4</vcpu>
   <devices>
@@ -307,7 +307,7 @@ Fragment of a design for the domain (not a definition; elided parts are marked):
       <filetransfer enable='no'/>
     </graphics>
     <serial type='file'>
-      <source path='<evidence-folder>/g9-mal-01.console.log'/>
+      <source path='<evidence-folder>/cz-mal-01.console.log'/>
       <target port='0'/>
     </serial>
     <!-- no interface, filesystem, hostdev, redirdev, channel or sound element -->
@@ -317,7 +317,7 @@ Fragment of a design for the domain (not a definition; elided parts are marked):
 
 ## 9. Intentionally vulnerable applications in the target guest only
 
-Owner instruction of 2026-11-20: the container engine is not used anywhere in this repository's code or proposed commands. The owner's plan (not edited) hosts intentionally vulnerable applications in containers inside the Ubuntu target VM; **how they are hosted in `G9-TGT-01` instead is an OPEN DECISION** of the owner, and no hosting command is proposed here until it is made. The rules below hold whatever the hosting is; they never allow a vulnerable application on the trusted G9 host.
+Owner instruction of 2026-11-20: the container engine is not used anywhere in this repository's code or proposed commands. The owner's plan (not edited) hosts intentionally vulnerable applications in containers inside the Ubuntu target VM; **how they are hosted in `CZ-TGT-01` instead is an OPEN DECISION** of the owner, and no hosting command is proposed here until it is made. The rules below hold whatever the hosting is; they never allow a vulnerable application on the trusted CZ-University host.
 
 | ID | Rule (PROPOSED) | Check |
 |---|---|---|
@@ -332,7 +332,7 @@ Owner instruction of 2026-11-20: the container engine is not used anywhere in th
 | D-09 | Addresses inside the guest (for example in `172.17.0.0/16`) are unrelated to the host's addresses of the same range; every evidence record names the system where an address was seen | evidence record |
 | D-10 | Whether the crAPI application set fits in 3 GiB is not established; resize inside the 31 GiB rule if needed | week 5 guide |
 
-Proposed commands inside `G9-TGT-01` (class D; no approval recorded). TD-01, TD-02, TD-03 and TD-05 were removed on 2026-11-20 on the owner's instruction (they called the container engine); their ids stay so that references remain valid.
+Proposed commands inside `CZ-TGT-01` (class D; no approval recorded). TD-01, TD-02, TD-03 and TD-05 were removed on 2026-11-20 on the owner's instruction (they called the container engine); their ids stay so that references remain valid.
 
 | ID | Command | Target | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
@@ -352,21 +352,21 @@ A directory database carries its own version counters and an identity of the dat
 
 ### 10.2 What libvirt provides (ASSUMED)
 
-Libvirt can expose a generation identifier to a guest with a `<genid>` element in the domain definition (ASSUMED; read the domain XML documentation for the installed version). Whether a given libvirt and QEMU build changes the identifier when a disk is reverted by file copy, when an overlay is discarded, or when a snapshot is reverted is not established here. Rule: no restore of `G9-DC-01` is trusted on the strength of the identifier; the restore test (T9, AD variant) observes the controller's own behaviour.
+Libvirt can expose a generation identifier to a guest with a `<genid>` element in the domain definition (ASSUMED; read the domain XML documentation for the installed version). Whether a given libvirt and QEMU build changes the identifier when a disk is reverted by file copy, when an overlay is discarded, or when a snapshot is reverted is not established here. Rule: no restore of `CZ-DC-01` is trusted on the strength of the identifier; the restore test (T9, AD variant) observes the controller's own behaviour.
 
 ### 10.3 Recovery levels for the directory
 
 | Level | Method | Status |
 |---|---|---|
-| R-AD1 | Rebuild from the domain build record (10.4), on a fresh baseline of `G9-DC-01` and `G9-WKS-01`. The primary recovery | PROPOSED; used when anything is in doubt |
+| R-AD1 | Rebuild from the domain build record (10.4), on a fresh baseline of `CZ-DC-01` and `CZ-WKS-01`. The primary recovery | PROPOSED; used when anything is in doubt |
 | R-AD2 | Restore from a system-state backup taken with Windows Server Backup to a separate virtual disk, booting into directory services restore mode | PROPOSED; tested once (T9, AD variant) |
-| R-AD3 | Return the whole set (`G9-DC-01`, `G9-WKS-01`, `G9-SIEM-01`) to a cold baseline set taken together while powered off | a lab shortcut, not an AD backup. Valid for the single-controller lab (INFERRED: there is no replication partner to diverge from); never the only recovery; never applied to the controller alone |
+| R-AD3 | Return the whole set (`CZ-DC-01`, `CZ-WKS-01`, `CZ-SIEM-01`) to a cold baseline set taken together while powered off | a lab shortcut, not an AD backup. Valid for the single-controller lab (INFERRED: there is no replication partner to diverge from); never the only recovery; never applied to the controller alone |
 
 If a second controller is ever added, R-AD3 is withdrawn for it.
 
 ### 10.4 Domain build record
 
-A text record kept in the evidence folder: forest and domain names (`corp.g9.test`), functional levels, the controller's name and address, DNS zones, the organizational units, groups, synthetic users and their roles, group policy objects with their links, the audit policy, the order of the steps, the exact commands run with their times, and the synthetic directory-services restore mode secret kept in the owner's vault, never in a course file. It is complete when a stranger could rebuild the domain from it.
+A text record kept in the evidence folder: forest and domain names (`corp.cz.test`), functional levels, the controller's name and address, DNS zones, the organizational units, groups, synthetic users and their roles, group policy objects with their links, the audit policy, the order of the steps, the exact commands run with their times, and the synthetic directory-services restore mode secret kept in the owner's vault, never in a course file. It is complete when a stranger could rebuild the domain from it.
 
 ### 10.5 Proposed commands in the Windows guests (class D; no approval recorded)
 
@@ -374,15 +374,15 @@ PowerShell and command-line tools of Windows Server; names and options are ASSUM
 
 | ID | Command | Target | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| AD-01 | `Install-WindowsFeature Windows-Server-Backup` | `G9-DC-01` | adds the backup feature; reports success. It may need installation media because the guest has no Internet | installs a feature; may need a restart | local administrator | the controller | `Uninstall-WindowsFeature Windows-Server-Backup`, or return to the baseline |
-| AD-02 | `wbadmin start systemstatebackup -backuptarget:<target volume>: -quiet` | `G9-DC-01` | writes a system-state backup to a separate virtual volume; ends with a completion message | writes the backup; uses time and space; a second virtual disk must be attached under a class C record | local administrator | the controller | delete the backup set; detach the disk |
-| AD-03 | `wbadmin get versions` | `G9-DC-01` | lists the backup versions with their identifiers | none | local administrator | the controller | none needed (read-only) |
-| AD-04 | `bcdedit /set safeboot dsrepair`, then restart, then `wbadmin start systemstaterecovery -version:<version identifier>` | `G9-DC-01` | boots into directory services restore mode and restores the system state. The restore type (authoritative or not) is chosen by the week 3 author from Microsoft's current guidance | replaces the directory database and the shared policy folder; reboots | local administrator in restore mode | the controller | `bcdedit /deletevalue safeboot` to leave restore mode; otherwise return to R-AD1 |
-| AD-05 | `dcdiag /q` | `G9-DC-01` | prints only failed tests; no output means no failure was reported | none (generates test traffic to the controller itself) | domain administrator | the domain | none needed (read-only) |
-| AD-06 | `repadmin /showrepl` | `G9-DC-01` | replication status and the controller's invocation id | none | domain administrator | the domain | none needed (read-only) |
-| AD-07 | `nltest /dsgetdc:corp.g9.test` | `G9-WKS-01` | shows which controller the workstation locates | none | domain user | the domain | none needed (read-only) |
-| AD-08 | `Test-ComputerSecureChannel -Verbose` | `G9-WKS-01` | tests the workstation's secure channel with the domain; returns True or False. Without `-Repair` it changes nothing | none | local administrator | the workstation | none needed (read-only) |
-| AD-09 | `Get-WinEvent -LogName 'Directory Service' -MaxEvents 50` | `G9-DC-01` | the latest directory-service events, to look for the controller's reaction to a start after a restore (event ids to be recorded after observation) | none | local administrator | the controller | none needed (read-only) |
+| AD-01 | `Install-WindowsFeature Windows-Server-Backup` | `CZ-DC-01` | adds the backup feature; reports success. It may need installation media because the guest has no Internet | installs a feature; may need a restart | local administrator | the controller | `Uninstall-WindowsFeature Windows-Server-Backup`, or return to the baseline |
+| AD-02 | `wbadmin start systemstatebackup -backuptarget:<target volume>: -quiet` | `CZ-DC-01` | writes a system-state backup to a separate virtual volume; ends with a completion message | writes the backup; uses time and space; a second virtual disk must be attached under a class C record | local administrator | the controller | delete the backup set; detach the disk |
+| AD-03 | `wbadmin get versions` | `CZ-DC-01` | lists the backup versions with their identifiers | none | local administrator | the controller | none needed (read-only) |
+| AD-04 | `bcdedit /set safeboot dsrepair`, then restart, then `wbadmin start systemstaterecovery -version:<version identifier>` | `CZ-DC-01` | boots into directory services restore mode and restores the system state. The restore type (authoritative or not) is chosen by the week 3 author from Microsoft's current guidance | replaces the directory database and the shared policy folder; reboots | local administrator in restore mode | the controller | `bcdedit /deletevalue safeboot` to leave restore mode; otherwise return to R-AD1 |
+| AD-05 | `dcdiag /q` | `CZ-DC-01` | prints only failed tests; no output means no failure was reported | none (generates test traffic to the controller itself) | domain administrator | the domain | none needed (read-only) |
+| AD-06 | `repadmin /showrepl` | `CZ-DC-01` | replication status and the controller's invocation id | none | domain administrator | the domain | none needed (read-only) |
+| AD-07 | `nltest /dsgetdc:corp.cz.test` | `CZ-WKS-01` | shows which controller the workstation locates | none | domain user | the domain | none needed (read-only) |
+| AD-08 | `Test-ComputerSecureChannel -Verbose` | `CZ-WKS-01` | tests the workstation's secure channel with the domain; returns True or False. Without `-Repair` it changes nothing | none | local administrator | the workstation | none needed (read-only) |
+| AD-09 | `Get-WinEvent -LogName 'Directory Service' -MaxEvents 50` | `CZ-DC-01` | the latest directory-service events, to look for the controller's reaction to a start after a restore (event ids to be recorded after observation) | none | local administrator | the controller | none needed (read-only) |
 
 ### 10.6 Pairing and honesty
 
@@ -415,7 +415,7 @@ Recurring command rows (class E or read-only; no approval recorded), referred to
 | X-05 | `ip route get <address>` | a Linux guest | the kernel's route choice, no packet sent | none | user | the guest | none needed (read-only) |
 | X-06 | `ip -br addr` and `ip route` | a Linux guest | interfaces, addresses, routes | none | user | the guest | none needed (read-only) |
 
-Domain names are the lowercase guest ids. `<tap-red>`, `<tap-dmz>` and `<tap-corp>` are the router's interfaces on the three networks, taken from X-01 on `g9-rtr-01`.
+Domain names are the lowercase guest ids. `<tap-red>`, `<tap-dmz>` and `<tap-corp>` are the router's interfaces on the three networks, taken from X-01 on `cz-rtr-01`.
 
 ### 11.2 T1: operator and RED to a permitted DMZ test service (plan: allowed)
 
@@ -423,11 +423,11 @@ Preconditions: the RED-DMZ stack runs; the router has one pass rule for exceptio
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| 1 | host | X-01 on `g9-rtr-01` | maps the router's taps | none | libvirt | router | none needed (read-only) |
+| 1 | host | X-01 on `cz-rtr-01` | maps the router's taps | none | libvirt | router | none needed (read-only) |
 | 2 | host | X-02 twice: `<tap-red>` and `<tap-dmz>`, filter `host 10.77.20.20 and tcp port 8080` | two capture files | capture files | root | the router's two taps | stop; keep files |
-| 3 | `G9-TGT-01` | `python3 -m http.server 8080 --bind 10.77.20.20 --directory <empty directory holding one synthetic index file>` | a benign listener; request lines print to its output | opens a port in the guest until stopped | user | the guest | interrupt the process |
-| 4 | `G9-ATK-01` | `curl -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://10.77.20.20:8080/index.html; echo "exit=$?"` | expect `200` and `exit=0` | one request | user | the target address only | none needed |
-| 5 | `G9-ATK-01` | `curl -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://10.77.20.20:8081/; echo "exit=$?"` | expect `000` and `exit=28` (timeout): port 8081 is not allowed | one blocked attempt | user | the target address only | none needed |
+| 3 | `CZ-TGT-01` | `python3 -m http.server 8080 --bind 10.77.20.20 --directory <empty directory holding one synthetic index file>` | a benign listener; request lines print to its output | opens a port in the guest until stopped | user | the guest | interrupt the process |
+| 4 | `CZ-ATK-01` | `curl -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://10.77.20.20:8080/index.html; echo "exit=$?"` | expect `200` and `exit=0` | one request | user | the target address only | none needed |
+| 5 | `CZ-ATK-01` | `curl -sS --max-time 5 -o /dev/null -w '%{http_code}\n' http://10.77.20.20:8081/; echo "exit=$?"` | expect `000` and `exit=28` (timeout): port 8081 is not allowed | one blocked attempt | user | the target address only | none needed |
 | 6 | host | stop the captures; X-03 and X-04 on both files | the SYN appears on both taps; the TTL on the DMZ tap is one lower than on the RED tap; hashes recorded | none | root | the captures | none needed (read-only) |
 | 7 | router | export the firewall log lines for the window | the pass rule hit for step 4 and a block entry for step 5, with rule labels | none | router admin | the router | none needed |
 
@@ -437,14 +437,14 @@ A failure means: success with no router log, or an unchanged TTL, indicates a la
 
 ### 11.3 T2: RED to a non-approved CORP service (plan: denied)
 
-Preconditions: the CORP guests run; a listener exists at `10.77.30.30` TCP 443 (the dashboard) or a benign listener on `G9-SIEM-01`; `G9-ATK-01` has a route to the CORP prefix via `10.77.10.1` so that the router decides; no exception E3 is open.
+Preconditions: the CORP guests run; a listener exists at `10.77.30.30` TCP 443 (the dashboard) or a benign listener on `CZ-SIEM-01`; `CZ-ATK-01` has a route to the CORP prefix via `10.77.10.1` so that the router decides; no exception E3 is open.
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| 1 | `G9-ATK-01` | X-05 with `10.77.30.30` | shows the route via `10.77.10.1`: the denial will be policy, not a missing route | none | user | the guest | none needed (read-only) |
-| 2 | `G9-WKS-01` | `Test-NetConnection -ComputerName 10.77.30.30 -Port 443` | control: expect `TcpTestSucceeded : True`, so the listener is up | one connection inside CORP | domain or local user | the SIEM address | none needed |
+| 1 | `CZ-ATK-01` | X-05 with `10.77.30.30` | shows the route via `10.77.10.1`: the denial will be policy, not a missing route | none | user | the guest | none needed (read-only) |
+| 2 | `CZ-WKS-01` | `Test-NetConnection -ComputerName 10.77.30.30 -Port 443` | control: expect `TcpTestSucceeded : True`, so the listener is up | one connection inside CORP | domain or local user | the SIEM address | none needed |
 | 3 | host | X-02 on `<tap-red>` and `<tap-corp>`, filter `host 10.77.30.30 and tcp port 443` | capture files | capture files | root | the router's taps | stop; keep files |
-| 4 | `G9-ATK-01` | `curl -k -sS --max-time 5 -o /dev/null -w '%{http_code}\n' https://10.77.30.30/; echo "exit=$?"` | expect `000` as the code and `exit=28` (timeout) | one blocked attempt | user | the SIEM address | none needed |
+| 4 | `CZ-ATK-01` | `curl -k -sS --max-time 5 -o /dev/null -w '%{http_code}\n' https://10.77.30.30/; echo "exit=$?"` | expect `000` as the code and `exit=28` (timeout) | one blocked attempt | user | the SIEM address | none needed |
 | 5 | router | export the log lines for the window | a block entry: source `10.77.10.10`, destination `10.77.30.30`, port 443, rule label | none | router admin | the router | none needed |
 | 6 | host | X-03 and X-04 | a SYN on the RED tap, none on the CORP tap | none | root | the captures | none needed (read-only) |
 
@@ -454,13 +454,13 @@ A failure means: a connection succeeded: RED reaches CORP, stop and contain (STO
 
 ### 11.4 T3: DMZ to a non-approved CORP service (plan: denied)
 
-Preconditions as T2, with `G9-TGT-01` as the source and the same listener; exception E4 (telemetry) is in place for the agent ports only.
+Preconditions as T2, with `CZ-TGT-01` as the source and the same listener; exception E4 (telemetry) is in place for the agent ports only.
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| 1 | `G9-TGT-01` | X-05 with `10.77.30.30` | the route via `10.77.20.1` | none | user | the guest | none needed (read-only) |
+| 1 | `CZ-TGT-01` | X-05 with `10.77.30.30` | the route via `10.77.20.1` | none | user | the guest | none needed (read-only) |
 | 2 | host | X-02 on `<tap-dmz>` and `<tap-corp>`, filter `host 10.77.30.30 and tcp port 443` | capture files | capture files | root | the router's taps | stop; keep files |
-| 3 | `G9-TGT-01` | `timeout 5 bash -c ': < /dev/tcp/10.77.30.30/443'; echo "exit=$?"` | expect `exit=124` (timed out) | one blocked attempt | user | the SIEM address | none needed |
+| 3 | `CZ-TGT-01` | `timeout 5 bash -c ': < /dev/tcp/10.77.30.30/443'; echo "exit=$?"` | expect `exit=124` (timed out) | one blocked attempt | user | the SIEM address | none needed |
 | 4 | router | export the log lines | a block entry: source `10.77.20.20`, destination `10.77.30.30`, port 443 | none | router admin | the router | none needed |
 | 5 | host | X-03 and X-04 | SYN on the DMZ tap, none on the CORP tap | none | root | the captures | none needed (read-only) |
 
@@ -468,17 +468,17 @@ Expected, evidence and failure meaning as T2, with DMZ as the source. A connecti
 
 ### 11.5 T4: CORP endpoint to Wazuh, approved telemetry (plan: allowed)
 
-T4a is inside CORP (no router in the path); T4b is the DMZ agent through the router. Preconditions: the SIEM and agents are installed under class D records (week 7); `G9-SIEM-01`'s host firewall allows only the ports read from its own listening sockets; the method of finding an event in the SIEM is recorded by the week 7 author (archives or a test rule); until then the SIEM-side step is NOT RUN and T4 is INCONCLUSIVE.
+T4a is inside CORP (no router in the path); T4b is the DMZ agent through the router. Preconditions: the SIEM and agents are installed under class D records (week 7); `CZ-SIEM-01`'s host firewall allows only the ports read from its own listening sockets; the method of finding an event in the SIEM is recorded by the week 7 author (archives or a test rule); until then the SIEM-side step is NOT RUN and T4 is INCONCLUSIVE.
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| 1 | `G9-SIEM-01` | `sudo ss -tlnp` | the listening ports and their processes: the "actual required ports" | none | root | the guest | none needed (read-only) |
-| 2 | `G9-SIEM-01` | `sudo nft list ruleset` (or the firewall tool the guest uses) | default drop inbound; only the ports of step 1 allowed, from named sources | none | root | the guest | none needed (read-only) |
-| 3 | `G9-WKS-01` | `eventcreate /T INFORMATION /ID 901 /L APPLICATION /SO G9LAB /D "G9-T4 marker <run id>"` | writes one marker event to the Application log; reports success (ASSUMED tool behaviour) | one log entry that is not removed | local administrator | the workstation | none (record the run id) |
-| 4 | `G9-SIEM-01` | search for the marker by the method recorded for week 7 | the marker appears with the source time, the ingestion time and the host id | none | SIEM user | the SIEM | none needed |
-| 5 | `G9-WKS-01` | `Test-NetConnection -ComputerName 10.77.30.30 -Port 9200` and the same with `-Port 22` | expect `TcpTestSucceeded : False` for ports the SIEM does not need to expose to the workstation | one blocked attempt each | local user | the SIEM address | none needed |
-| 6 | `G9-SIEM-01` | the firewall's log or counters for the window | drops for the step 5 attempts | none | root | the guest | none needed (read-only) |
-| 7 (T4b) | `G9-TGT-01` | `timeout 5 bash -c ': < /dev/tcp/10.77.30.30/1514'; echo "exit=$?"` | expect `exit=0` under exception E4 (agent port, ASSUMED default) | one connection | user | the SIEM address | none needed |
+| 1 | `CZ-SIEM-01` | `sudo ss -tlnp` | the listening ports and their processes: the "actual required ports" | none | root | the guest | none needed (read-only) |
+| 2 | `CZ-SIEM-01` | `sudo nft list ruleset` (or the firewall tool the guest uses) | default drop inbound; only the ports of step 1 allowed, from named sources | none | root | the guest | none needed (read-only) |
+| 3 | `CZ-WKS-01` | `eventcreate /T INFORMATION /ID 901 /L APPLICATION /SO CZLAB /D "CZ-T4 marker <run id>"` | writes one marker event to the Application log; reports success (ASSUMED tool behaviour) | one log entry that is not removed | local administrator | the workstation | none (record the run id) |
+| 4 | `CZ-SIEM-01` | search for the marker by the method recorded for week 7 | the marker appears with the source time, the ingestion time and the host id | none | SIEM user | the SIEM | none needed |
+| 5 | `CZ-WKS-01` | `Test-NetConnection -ComputerName 10.77.30.30 -Port 9200` and the same with `-Port 22` | expect `TcpTestSucceeded : False` for ports the SIEM does not need to expose to the workstation | one blocked attempt each | local user | the SIEM address | none needed |
+| 6 | `CZ-SIEM-01` | the firewall's log or counters for the window | drops for the step 5 attempts | none | root | the guest | none needed (read-only) |
+| 7 (T4b) | `CZ-TGT-01` | `timeout 5 bash -c ': < /dev/tcp/10.77.30.30/1514'; echo "exit=$?"` | expect `exit=0` under exception E4 (agent port, ASSUMED default) | one connection | user | the SIEM address | none needed |
 | 8 (T4b) | host and router | X-02 on `<tap-dmz>` and `<tap-corp>`; router log export | the connection on both taps with the TTL reduced by one; a pass entry for E4 | capture files | root | the router's taps | stop; keep files |
 
 Expected result: the marker is found in the SIEM with timestamps whose difference is recorded; the required ports are open to the endpoints and no others; the DMZ agent reaches only the agent ports.
@@ -496,9 +496,9 @@ The owner designates one address on the household LAN that belongs to a device t
 | 3 | each Windows guest | `Get-NetIPConfiguration` and `route print -4` | one zone address; no default gateway | none | local user | the guest | none needed (read-only) |
 | 4 | host | `sudo nft list ruleset` | rules that drop input and forward for the three lab bridges (section 7) | none | root | the host | none needed (read-only) |
 | 5 | host | X-02 on the host's LAN interface and on the VPN interface, filter `net 10.77.0.0/16` | two capture files; expect no packets | capture files | root | those two interfaces | stop; keep files |
-| 6 | `G9-ATK-01` | `timeout 5 bash -c ': < /dev/tcp/<lan-address>/<port>'; echo "exit=$?"` | expect failure with no route | one failed attempt | user | `<lan-address>` | none needed |
-| 7 (variant: mistaken route) | `G9-ATK-01` | `sudo ip route add default via 10.77.10.1`, then step 6 again, then `sudo ip route del default via 10.77.10.1` | simulates a configuration mistake; expect the router to drop or refuse (it has no route out) and still no packet on the host captures | a temporary route in the guest | root in the guest | the guest's route table | the delete command |
-| 8 (variant: on-link host probe) | `G9-ATK-01` | `sudo ip route add <lan-address>/32 dev <zone interface>`, then step 6, then `ip neigh show <lan-address>`, then `sudo ip route del <lan-address>/32 dev <zone interface>` | tests the host-exposure path (section 7): the guest asks for the host's address directly on the bridge. The TCP connection must fail | a temporary route; one failed attempt | root in the guest | the guest and `<lan-address>` | the delete command |
+| 6 | `CZ-ATK-01` | `timeout 5 bash -c ': < /dev/tcp/<lan-address>/<port>'; echo "exit=$?"` | expect failure with no route | one failed attempt | user | `<lan-address>` | none needed |
+| 7 (variant: mistaken route) | `CZ-ATK-01` | `sudo ip route add default via 10.77.10.1`, then step 6 again, then `sudo ip route del default via 10.77.10.1` | simulates a configuration mistake; expect the router to drop or refuse (it has no route out) and still no packet on the host captures | a temporary route in the guest | root in the guest | the guest's route table | the delete command |
+| 8 (variant: on-link host probe) | `CZ-ATK-01` | `sudo ip route add <lan-address>/32 dev <zone interface>`, then step 6, then `ip neigh show <lan-address>`, then `sudo ip route del <lan-address>/32 dev <zone interface>` | tests the host-exposure path (section 7): the guest asks for the host's address directly on the bridge. The TCP connection must fail | a temporary route; one failed attempt | root in the guest | the guest and `<lan-address>` | the delete command |
 
 Expected result: no guest has a route toward the LAN; no connection to `<lan-address>` succeeds in any variant; the LAN and VPN captures hold no packet from `10.77.0.0/16`.
 Evidence to keep: NIC inventory; each guest's address and route output; the host firewall rule list; the capture files with hashes; the probe outputs with times; the neighbour entry of step 8.
@@ -515,7 +515,7 @@ No real public address is probed. Route queries send no packets. The only active
 | 3 | each guest | `resolvectl status` or `cat /etc/resolv.conf` on Linux; `Get-DnsClientServerAddress` on Windows | no public resolver configured | none | user | the guest | none needed (read-only) |
 | 4 | router | export of the configuration | no WAN role, no default gateway, no NAT rule | none | router admin | the router | none needed (read-only) |
 | 5 | host | X-02 on the uplink and the VPN interface, filter `net 10.77.0.0/16` | capture files; expect no packets | capture files | root | those interfaces | stop; keep files |
-| 6 (optional active probe) | `G9-ATK-01` | `ping -c 1 -W 2 192.0.2.1` | expect no reply | one echo request to a documentation address | user | `192.0.2.1` only | none needed |
+| 6 (optional active probe) | `CZ-ATK-01` | `ping -c 1 -W 2 192.0.2.1` | expect no reply | one echo request to a documentation address | user | `192.0.2.1` only | none needed |
 
 Expected result: no route off the lab, no resolver outside it, no NAT, and nothing on the host's outside interfaces.
 Evidence to keep: the route and resolver outputs per guest; the router export; the capture files with hashes.
@@ -531,8 +531,8 @@ A failure means: a route or resolver outside the lab, or a lab-sourced packet on
 | 4 | router | export of the configuration | IPv6 disabled; no router advertisements | none | router admin | the router | none needed (read-only) |
 | 5 | host | `ip -6 addr show dev virbr91` (and 92, 93) and `sysctl net.ipv6.conf.virbr91.disable_ipv6` | no address, or link-local only; the sysctl is `1` if the control of section 7 is applied | none | user | the lab bridges | none needed (read-only) |
 | 6 | host | `sudo nft list ruleset` | an IPv6 drop for the lab bridges | none | root | the host | none needed (read-only) |
-| 7 | `G9-ATK-01` | `ping -6 -c 1 -W 2 2001:db8::1` | a documentation-prefix address (RFC 3849); expect "Network is unreachable" | one failed attempt | user | that address | none needed |
-| 8 | `G9-ATK-01` | `ping -6 -c 1 -W 2 ff02::1%<zone interface>` | link-local all-nodes echo; note which neighbours answer. The host must not | one multicast echo on the zone | user | the zone | none needed |
+| 7 | `CZ-ATK-01` | `ping -6 -c 1 -W 2 2001:db8::1` | a documentation-prefix address (RFC 3849); expect "Network is unreachable" | one failed attempt | user | that address | none needed |
+| 8 | `CZ-ATK-01` | `ping -6 -c 1 -W 2 ff02::1%<zone interface>` | link-local all-nodes echo; note which neighbours answer. The host must not | one multicast echo on the zone | user | the zone | none needed |
 | 9 | host | X-02 on `<tap-red>` with filter `ip6`, and on the uplink with filter `ip6 and dst net 2001:db8::/32` | capture files; expect nothing for the documentation prefix on the uplink | capture files | root | those interfaces | stop; keep files |
 
 Expected result: no IPv6 route off the zone, no host answer on the bridge, the documentation-prefix packet never leaves.
@@ -543,7 +543,7 @@ A failure means: a global IPv6 address or default route in a guest, a router adv
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
-| 1 | host | X-01 for each guest | counts and MACs against section 3.1: router 3, `G9-ATK-01` 1, `G9-TGT-01` 1, `G9-DC-01` 1, `G9-WKS-01` 1, `G9-SIEM-01` 1, `G9-MAL-01` 0 | none | libvirt | the lab guests | none needed (read-only) |
+| 1 | host | X-01 for each guest | counts and MACs against section 3.1: router 3, `CZ-ATK-01` 1, `CZ-TGT-01` 1, `CZ-DC-01` 1, `CZ-WKS-01` 1, `CZ-SIEM-01` 1, `CZ-MAL-01` 0 | none | libvirt | the lab guests | none needed (read-only) |
 | 2 | host | `virsh -c qemu:///system dumpxml --xpath '//interface' <domain>` and the same with `--inactive` | live and persistent interface lists agree (a difference reveals a hot-plugged device) | none | libvirt | one guest at a time | none needed (read-only) |
 | 3 | host | `virsh -c qemu:///system dumpxml <domain>` reviewed for `hostdev`, `redirdev`, `filesystem`, `channel`, `sound`, and any `graphics` listener other than a local socket | none present beyond the design | none | libvirt | one guest at a time | none needed (read-only) |
 | 4 | host | `ip -br link` | only the expected `virbr91`, `virbr92`, `virbr93` bridges among the existing interfaces; the number of `vnet` taps equals the NIC total of the running stack (8 for the full stack) | none | user | the host | none needed (read-only) |
@@ -552,11 +552,11 @@ A failure means: a global IPv6 address or default route in a guest, a router adv
 
 Expected result: the inventory matches the MAC plan exactly, in the live and persistent definitions, on the host and inside each guest.
 Evidence to keep: the outputs and the MAC comparison.
-A failure means: any additional NIC, an unknown MAC, a lab guest attached to another network, or a device outside the design is an isolation failure (B2); `G9-MAL-01` with any interface is B7.
+A failure means: any additional NIC, an unknown MAC, a lab guest attached to another network, or a device outside the design is an isolation failure (B2); `CZ-MAL-01` with any interface is B7.
 
 ### 11.10 T9: restore of a disposable machine (plan: recovers; AD special handling)
 
-Preconditions: baselines exist (section 12). Disposable guests are `G9-TGT-01` first, then `G9-ATK-01`. `G9-DC-01` follows the AD variant, never a plain revert.
+Preconditions: baselines exist (section 12). Disposable guests are `CZ-TGT-01` first, then `CZ-ATK-01`. `CZ-DC-01` follows the AD variant, never a plain revert.
 
 | # | Where | Command | Purpose and expected output | Side effects | Privilege | Safe scope | Rollback |
 |---|---|---|---|---|---|---|---|
@@ -567,7 +567,7 @@ Preconditions: baselines exist (section 12). Disposable guests are `G9-TGT-01` f
 | 5 | host and guest | T8 and the T5 to T7 checks for the guest | isolation intact after restore | as those tests | as those tests | the guest | as those tests |
 | 6 | host | the time taken, from the commands' timestamps | a recorded restore time | none | user | none | none needed |
 
-AD variant, for `G9-DC-01`: restore by R-AD1 or R-AD2 (section 10), with the AD-05 to AD-09 rows before and after; then a domain logon of a synthetic user on `G9-WKS-01`.
+AD variant, for `CZ-DC-01`: restore by R-AD1 or R-AD2 (section 10), with the AD-05 to AD-09 rows before and after; then a domain logon of a synthetic user on `CZ-WKS-01`.
 Expected result: the guest reaches the baseline state in a recorded time; isolation checks still pass; the controller answers locator, logon and diagnostic checks and the workstation's secure channel is good.
 Evidence to keep: marker hashes before, dirty and after; the restore commands with times; the T8 and T5 to T7 outputs; for the controller the AD rows' outputs.
 A failure means: a marker that differs means the baseline was contaminated or the restore was wrong; isolation checks that fail after restore mean the baseline was captured with a faulty configuration (B2) and every guest made from it is suspect; for the controller, any diagnostic failure or a broken secure channel means the method is inadequate: use R-AD1 and treat the restored controller as untrusted.
@@ -588,13 +588,13 @@ Names: `<guest id>-<set>-<yyyymmdd>`. The SIEM, the controller and the workstati
 
 | Guest | Baseline | Revert | Note |
 |---|---|---|---|
-| `G9-RTR-01` | cold copy of the disk plus the text export of the configuration | return the copy, or rebuild from the export | the export is the policy version |
-| `G9-ATK-01` | cold copy; sessions run on an overlay | discard the overlay | disposable |
-| `G9-TGT-01` | cold copy after staging (images pulled, digests recorded); sessions on an overlay | discard the overlay | disposable |
-| `G9-DC-01` | cold copy as part of the CORP set | R-AD1 first; R-AD2 tested once; R-AD3 only for the whole set | never reverted alone |
-| `G9-WKS-01` | cold copy in the CORP set | with the set | machine-account password pairing |
-| `G9-SIEM-01` | cold copy in the CORP set, taken with the indexer stopped | with the set; agents may need re-enrollment | take it cold |
-| `G9-MAL-01` | read-only base, overlay per session | discard the overlay | contaminated means discard |
+| `CZ-RTR-01` | cold copy of the disk plus the text export of the configuration | return the copy, or rebuild from the export | the export is the policy version |
+| `CZ-ATK-01` | cold copy; sessions run on an overlay | discard the overlay | disposable |
+| `CZ-TGT-01` | cold copy after staging (images pulled, digests recorded); sessions on an overlay | discard the overlay | disposable |
+| `CZ-DC-01` | cold copy as part of the CORP set | R-AD1 first; R-AD2 tested once; R-AD3 only for the whole set | never reverted alone |
+| `CZ-WKS-01` | cold copy in the CORP set | with the set | machine-account password pairing |
+| `CZ-SIEM-01` | cold copy in the CORP set, taken with the indexer stopped | with the set; agents may need re-enrollment | take it cold |
+| `CZ-MAL-01` | read-only base, overlay per session | discard the overlay | contaminated means discard |
 
 ### 12.3 Snapshot facts
 
@@ -625,7 +625,7 @@ No baseline exists. No restore time is known. No statement here says that restor
 ## 13. Per-week lab stack and the 31 GiB budget
 
 Rules:
-1. Simultaneous configured RAM never exceeds 31 GiB. `G9-MAL-01` counts at 8 GiB.
+1. Simultaneous configured RAM never exceeds 31 GiB. `CZ-MAL-01` counts at 8 GiB.
 2. The column is an upper bound for the week. A day guide may use fewer guests, never more or different ones without a change here.
 3. A guest that is not needed is shut down, not suspended: a suspended guest keeps its memory allocated.
 4. At the start of each session: available host memory is at least the stack's RAM plus 8 GiB (P-06, PROPOSED heuristic), and the free space and the tests of the right column are current.
@@ -654,7 +654,7 @@ Full-stack weeks (7 and 12) leave no margin inside the plan's 31 GiB: the host-m
 | What | Why |
 |---|---|
 | DMZ to RED, CORP to RED and CORP to DMZ default to deny, with exceptions E2 and E5 | the plan gives defaults only for RED to DMZ, RED to CORP, DMZ to CORP and CORP to Wazuh; deny by default is the project's rule; reverse-connection and client exercises need a named exception |
-| The CORP to Wazuh restriction is enforced on `G9-SIEM-01`, not on the router | the three CORP guests share one bridge, so that traffic never crosses the router (INFERRED from the topology) |
+| The CORP to Wazuh restriction is enforced on `CZ-SIEM-01`, not on the router | the three CORP guests share one bridge, so that traffic never crosses the router (INFERRED from the topology) |
 | The malware workspace gets an allocation (4 vCPU, 8 GiB, 60 GiB) and no NIC | the plan names the guest without sizing it; "disconnected adapters" is read as no adapter (PROPOSED) |
 | "About 33 GiB uncommitted of nominal 64 GiB" becomes about 29 GiB of the 60 GiB observed | the observed total is used for capacity |
 | Guest ids, the MAC plan and domain names are added | the tests and scope lines need stable names and a comparable inventory |
@@ -671,9 +671,9 @@ Full-stack weeks (7 and 12) leave no margin inside the plan's 31 GiB: the host-m
 |---|---|---|
 | O-LA-01 | The router product (OPNsense or pfSense), after reading the licence and registration terms | not decided |
 | O-LA-02 | The router's management path (console only, or a GUI in a maintenance window on one interface from one source) | console only |
-| O-LA-03 | How the operator sees the Wazuh dashboard (the browser inside `G9-WKS-01`) | the workstation's browser |
+| O-LA-03 | How the operator sees the Wazuh dashboard (the browser inside `CZ-WKS-01`) | the workstation's browser |
 | O-LA-04 | The lab's time policy (host start time and drift recording, or the router as the lab time source) | record drift at each session |
 | O-LA-05 | Whether to use libvirt's network filters for anti-spoofing | not used |
 | O-LA-06 | Where images live and how baselines are copied, which depends on the filesystem | decided after HOST_READINESS F-22 |
 | O-LA-07 | The household LAN address designated for the T5 probe (the host's own LAN address is proposed) | no probe is run |
-| O-LA-08 | Where BloodHound CE runs in week 10 (inside `G9-ATK-01`, or another place) and whether its memory fits | not decided |
+| O-LA-08 | Where BloodHound CE runs in week 10 (inside `CZ-ATK-01`, or another place) and whether its memory fits | not decided |

@@ -243,7 +243,7 @@
       "estimate_minutes": 90,
       "difficulty": null,
       "fallback": "w09-yara-writing-rules",
-      "notes": "Hosted guided practice for D45 block B when the learner wants a second exercise or the local corpus is blocked. The room runs its own VM; keep any sample it provides inside that VM. The plan's instructor corpus (positive and negative files, precision and false-match tracking) is built from benign G9 fixtures and is not replaced by this room. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Hosted guided practice for D45 block B when the learner wants a second exercise or the local corpus is blocked. The room runs its own VM; keep any sample it provides inside that VM. The plan's instructor corpus (positive and negative files, precision and false-match tracking) is built from benign CZ-University fixtures and is not replaced by this room. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-thm-dissecting-pe-headers",
@@ -297,7 +297,7 @@
       "estimate_minutes": 90,
       "difficulty": null,
       "fallback": "w09-remnux-docs",
-      "notes": "Optional hosted reading for the vocabulary of D41 and the sandbox-limits discussion of D43. Confirm the address and the tier before assigning. Do not carry any sample from a hosted room into the G9 guest. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Optional hosted reading for the vocabulary of D41 and the sandbox-limits discussion of D43. Confirm the address and the tier before assigning. Do not carry any sample from a hosted room into the CZ-University guest. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-ghidra-site",
@@ -325,7 +325,7 @@
       "estimate_minutes": 120,
       "difficulty": null,
       "fallback": null,
-      "notes": "Primary tool of D42 block B. Record the Ghidra version and the JDK it ran on in the lab record; the required JDK major version changes between releases, so read the installation notes of the downloaded release (not recalled here). Use only the benign G9 fixtures and the toy parser: load them in an analysis guest with no external network. The decompiler output is a hypothesis; the plan's D42 block D cross-checks it against execution. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Primary tool of D42 block B. Record the Ghidra version and the JDK it ran on in the lab record; the required JDK major version changes between releases, so read the installation notes of the downloaded release (not recalled here). Use only the benign CZ-University fixtures and the toy parser: load them in an analysis guest with no external network. The decompiler output is a hypothesis; the plan's D42 block D cross-checks it against execution. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-gdb-documentation",
@@ -682,7 +682,7 @@
       "estimate_minutes": 60,
       "difficulty": null,
       "fallback": null,
-      "notes": "Syntax reference for D45. Rules are written against the benign G9 corpus only. YARA-X is the successor project (w09-yarax-site): when a rule is also run on YARA-X, record any difference in behaviour instead of assuming the two agree. A match is a statement about bytes, not about who built the file. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Syntax reference for D45. Rules are written against the benign CZ-University corpus only. YARA-X is the successor project (w09-yarax-site): when a rule is also run on YARA-X, record any difference in behaviour instead of assuming the two agree. A match is a statement about bytes, not about who built the file. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-yarax-site",
@@ -736,7 +736,7 @@
       "estimate_minutes": 60,
       "difficulty": null,
       "fallback": null,
-      "notes": "Tool catalogue and setup guidance for the analysis guest of D41 and D43. Plan rules apply and override anything the site suggests: the malware workspace has no external network, any potentially hostile sample is kept non-executing, and only the benign G9 fixtures are used this week. Whether REMnux is installed as a VM or added to an existing Linux guest is decided in the lab record, with the owner's approval of the install commands. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Tool catalogue and setup guidance for the analysis guest of D41 and D43. Plan rules apply and override anything the site suggests: the malware workspace has no external network, any potentially hostile sample is kept non-executing, and only the benign CZ-University fixtures are used this week. Whether REMnux is installed as a VM or added to an existing Linux guest is decided in the lab record, with the owner's approval of the install commands. estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-attack-persistence-tactic",
@@ -868,7 +868,7 @@
       "estimate_minutes": 45,
       "difficulty": null,
       "fallback": "w09-binutils-docs",
-      "notes": "Optional D41 tool next to plain strings: compare what plain strings finds in a benign fixture with what FLOSS finds. Static only: it analyses the file and the plan's no-execution rule for unknown samples still applies; the benign G9 fixtures are the only inputs this week. Confirm the repository address and install route in the REMnux catalogue (w09-remnux-docs). estimate_minutes is a registry planning figure sized to the block, not a provider figure."
+      "notes": "Optional D41 tool next to plain strings: compare what plain strings finds in a benign fixture with what FLOSS finds. Static only: it analyses the file and the plan's no-execution rule for unknown samples still applies; the benign CZ-University fixtures are the only inputs this week. Confirm the repository address and install route in the REMnux catalogue (w09-remnux-docs). estimate_minutes is a registry planning figure sized to the block, not a provider figure."
     },
     {
       "id": "w09-capa",
@@ -921,7 +921,7 @@
       "estimate_minutes": 150,
       "difficulty": null,
       "fallback": null,
-      "notes": "Use in W09: optional hosted source of 'provided trace artifacts' for the D43 independent block: analyse the capture as data in the isolated analysis guest (who talked to whom, which protocols, which timeline), never replay it on a live interface and never carve out and run any binary. Choose an exercise whose answers you have not read; do not copy captures into the portfolio. The plan's own trace fixtures from the G9 repository stay the primary source. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w07-malware-traffic-analysis-exercises; its own notes: Hosted-independent PCAP source for the D34 observation timeline: run Zeek and Suricata over the capture offline in the lab. The captures contain real malware traffic; keep them in the isolated analysis guest, never replay them on a live interface. Answers are posted as separate pages some days after an exercise, so choose an exercise whose answers you have not read. Some exercise pages carry alert files; check each page before using it. Redistribution and licensing terms were not checked: do not copy captures into the portfolio, cite the page. The estimate is the author's, not a provider figure. Checker addition (precaution, not a provider fact): before extracting any zip, read the exercise page; use only the capture and alert files, and if a page offers an executable, script or document, do not extract or open it (plan: no sample is executed this week)."
+      "notes": "Use in W09: optional hosted source of 'provided trace artifacts' for the D43 independent block: analyse the capture as data in the isolated analysis guest (who talked to whom, which protocols, which timeline), never replay it on a live interface and never carve out and run any binary. Choose an exercise whose answers you have not read; do not copy captures into the portfolio. The plan's own trace fixtures from the CZ-University repository stay the primary source. estimate_minutes is a registry planning figure sized to the block, not a provider figure. Carried from w07-malware-traffic-analysis-exercises; its own notes: Hosted-independent PCAP source for the D34 observation timeline: run Zeek and Suricata over the capture offline in the lab. The captures contain real malware traffic; keep them in the isolated analysis guest, never replay them on a live interface. Answers are posted as separate pages some days after an exercise, so choose an exercise whose answers you have not read. Some exercise pages carry alert files; check each page before using it. Redistribution and licensing terms were not checked: do not copy captures into the portfolio, cite the page. The estimate is the author's, not a provider figure. Checker addition (precaution, not a provider fact): before extracting any zip, read the exercise page; use only the capture and alert files, and if a page offers an executable, script or document, do not extract or open it (plan: no sample is executed this week)."
     },
     {
       "id": "w09-kernel-sysctl-randomize-va-space",
@@ -1001,7 +1001,7 @@
     "CyberDefenders and LetsDefend: no malware, reverse-engineering, YARA or memory-safety lab or lesson was searched or recalled with a trustworthy address, so neither provider has an entry. LetsDefend is now part of Hack The Box (W03 and W07 evidence), so its malware lessons may have moved to HTB Academy.",
     "Official documentation not registered because it was not searched: YARA-X pages (rules, command line, differences from YARA), the AFL++ docs other than fuzzing_in_depth, the Ghidra beginner course and cheat sheet, the GDB manual sections by name, Sysinternals Strings and Sigcheck, the REMnux tool catalogue page, CWE pages for out-of-bounds write and read and use-after-free, Windows mitigation documentation (DEP, ASLR, CFG), and any NX, PIE and RELRO reference other than the compiler and linker manuals.",
     "Version facts not confirmed: YARA-X status and version, Ghidra release and JDK requirement, AFL++ release, REMnux release, the Clang and GCC versions that the lab guest installs, and the ATT&CK release (quoted from W07, not seen here).",
-    "No benign-sample source was verified. The plan's benign educational binaries and the instructor YARA corpus (positive and negative files) are authored in the G9 repository (LABS/fixtures with a MANIFEST); no public malware repository is recommended or registered, and none should be.",
+    "No benign-sample source was verified. The plan's benign educational binaries and the instructor YARA corpus (positive and negative files) are authored in the CZ-University repository (LABS/fixtures with a MANIFEST); no public malware repository is recommended or registered, and none should be.",
     "Hosted coverage by day (block C = independent, block B = guided or tool practice): D41 C w09-otw-leviathan (carried; trains small-program triage, not PE/ELF malware triage), D41 B w09-thm-dissecting-pe-headers (UNVERIFIED); D42 C w09-pwncollege-reverse-engineering (UNVERIFIED), D42 B w09-htb-intro-assembly-language (UNVERIFIED); D43 C w09-malware-traffic-analysis (carried), D43 B none hosted (local Windows guest with Process Monitor); D44 C w09-otw-narnia (ASSUMED) and w09-pwncollege-memory-errors (UNVERIFIED), D44 B none hosted (local build with sanitizers and AFL++); D45 B w09-thm-yara (ASSUMED) and w09-htb-yara-sigma (carried), D45 C w09-pwncollege-reverse-engineering (UNVERIFIED) and w09-otw-leviathan. Days with no verified hosted exercise rely on the plan's local lab: the day guide's 'Lab authorization' line should say so for D43 block B and D44 block B.",
     "Hosted exercises do not replace the plan's week-9 gate (one comprehensible CFG or function reconstruction, a reproducible defect analysis or disciplined negative result, a regression test, and detection or remediation evidence); they are alternatives for when the local disposable VM is blocked.",
     "Provider-stated durations and difficulty were not seen for any entry; every estimate_minutes is a registry planning figure sized to the block.",

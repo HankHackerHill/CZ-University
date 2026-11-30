@@ -1,8 +1,8 @@
 /**
  * Operator-facing text for the closed 13-category error set. Exhaustive: adding a category
- * in `g9-domain` fails the typecheck here until the mapping is extended.
+ * in `cz-domain` fails the typecheck here until the mapping is extended.
  */
-import type { ErrorCategory, G9Error } from '../ipc/types';
+import type { ErrorCategory, CZError } from '../ipc/types';
 import { ERROR_CATEGORIES } from '../ipc/types';
 
 export interface ErrorPresentation {
@@ -100,7 +100,7 @@ export const ERROR_PRESENTATION: Readonly<Record<ErrorCategory, ErrorPresentatio
   },
 };
 
-export function presentError(error: G9Error): ErrorPresentation {
+export function presentError(error: CZError): ErrorPresentation {
   return ERROR_PRESENTATION[error.category];
 }
 

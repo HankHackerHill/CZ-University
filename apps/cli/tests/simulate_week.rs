@@ -1,14 +1,14 @@
 //! Integration tests: the scripted week against a disposable data directory
-//! with a fixed clock, and the two-step crash drill through the `g9` binary.
+//! with a fixed clock, and the two-step crash drill through the `cz` binary.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
-use common::{assert_no_key_material, g9};
-use g9_cli::bootstrap::{self, BootOptions};
-use g9_cli::commands::simulate::{self, SimulateOptions};
-use g9_cli::seed;
-use g9_domain::IanaZone;
+use common::{assert_no_key_material, cz};
+use cz_cli::bootstrap::{self, BootOptions};
+use cz_cli::commands::simulate::{self, SimulateOptions};
+use cz_cli::seed;
+use cz_domain::IanaZone;
 use serde_json::Value;
 use std::path::Path;
 
@@ -199,7 +199,7 @@ fn rerunning_the_same_week_in_the_same_data_dir_fails_with_a_hint() {
     simulate::run(options(dir.path(), Some(FIXED_ORIGIN_MS))).unwrap();
     let err = simulate::run(options(dir.path(), Some(FIXED_ORIGIN_MS))).unwrap_err();
     match err {
-        g9_cli::CliError::Scenario(report) => {
+        cz_cli::CliError::Scenario(report) => {
             assert_eq!(report["result"], "FAIL");
             let failures = report["failures"].as_array().unwrap();
             assert!(
@@ -234,7 +234,7 @@ fn rerunning_the_same_week_in_the_same_data_dir_fails_with_a_hint() {
     }
 }
 
-/// When the seed was imported by another process (as `g9 import-seed` does),
+/// When the seed was imported by another process (as `cz import-seed` does),
 /// two fixed-clock runs on the same directory issue identical sequential
 /// idempotency keys. The backend then replays the stored outcomes instead of
 /// executing anything; the scenario must report that as a failure at the first
@@ -246,20 +246,20 @@ fn rerunning_with_aligned_ids_is_a_replay_failure_not_a_pass() {
         let mut boot = BootOptions::new(dir.path().to_path_buf());
         boot.skills_dir = None;
         let booted = bootstrap::open(&boot).unwrap();
-        let mut client = g9_cli::client::Client::new(booted.ctx);
+        let mut client = cz_cli::client::Client::new(booted.ctx);
         let manifest =
-            g9_cli::commands::import_seed::load_manifest(&bootstrap::default_seed_manifest())
+            cz_cli::commands::import_seed::load_manifest(&bootstrap::default_seed_manifest())
                 .unwrap();
-        let mut noop = |_: &str, _: &Result<Value, g9_domain::G9Error>| {};
+        let mut noop = |_: &str, _: &Result<Value, cz_domain::CZError>| {};
         let imported =
-            g9_cli::commands::import_seed::import(&mut client, &manifest, &mut noop).unwrap();
+            cz_cli::commands::import_seed::import(&mut client, &manifest, &mut noop).unwrap();
         assert_eq!(imported["already_imported"], false);
     }
     let first = simulate::run(options(dir.path(), Some(FIXED_ORIGIN_MS))).unwrap();
     assert_eq!(first["result"], "PASS", "{first}");
     assert_eq!(first["steps"][1]["decision"], "PRESENT");
     let err = simulate::run(options(dir.path(), Some(FIXED_ORIGIN_MS))).unwrap_err();
-    let g9_cli::CliError::Scenario(report) = err else {
+    let cz_cli::CliError::Scenario(report) = err else {
         panic!("expected a scenario report");
     };
     assert_eq!(report["result"], "FAIL");
@@ -313,7 +313,7 @@ fn crash_drill_then_init_reports_the_interrupted_session_through_the_binary() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let data_str = data.to_str().unwrap();
-    let (code, drill, drill_err) = g9(&[
+    let (code, drill, drill_err) = cz(&[
         "crash-drill",
         "--scratch",
         "--data-dir",
@@ -331,7 +331,7 @@ fn crash_drill_then_init_reports_the_interrupted_session_through_the_binary() {
     assert!(intervals[0]["end_utc"].is_null(), "{drill}");
     let interval_id = intervals[0]["interval_id"].as_str().unwrap().to_string();
 
-    let (code, init, init_err) = g9(&["init", "--data-dir", data_str, "--no-skills"]);
+    let (code, init, init_err) = cz(&["init", "--data-dir", data_str, "--no-skills"]);
     assert_eq!(code, 0, "{init}");
     assert_eq!(
         init["recovery"]["interrupted_sessions"],
@@ -368,7 +368,7 @@ fn crash_drill_then_init_reports_the_interrupted_session_through_the_binary() {
     );
 
     // A second init finds nothing left to recover.
-    let (code, again, _) = g9(&["init", "--data-dir", data_str, "--no-skills"]);
+    let (code, again, _) = cz(&["init", "--data-dir", data_str, "--no-skills"]);
     assert_eq!(code, 0);
     assert_eq!(
         again["recovery"]["interrupted_sessions"],
@@ -381,14 +381,14 @@ fn exit_codes_follow_the_contract_through_the_binary() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let data_str = data.to_str().unwrap();
-    // 2: a G9Error, printed serialized on stdout.
-    let (code, err, stderr) = g9(&["call", "nope.op", "--data-dir", data_str, "--no-skills"]);
+    // 2: a CZError, printed serialized on stdout.
+    let (code, err, stderr) = cz(&["call", "nope.op", "--data-dir", data_str, "--no-skills"]);
     assert_eq!(code, 2);
     assert_eq!(err["category"], "INVALID_INPUT");
     assert_eq!(err["code"], "ipc.unknown_operation");
     assert!(stderr.is_empty());
     // 2: a PROPOSED operation answers PRECONDITION_FAILED <area>.not_implemented.
-    let (code, err, _) = g9(&[
+    let (code, err, _) = cz(&[
         "call",
         "teaching.propose_hint",
         "--data-dir",
@@ -399,7 +399,7 @@ fn exit_codes_follow_the_contract_through_the_binary() {
     assert_eq!(err["category"], "PRECONDITION_FAILED");
     assert_eq!(err["code"], "teaching.not_implemented");
     // 1: usage errors.
-    let (code, _, _) = g9(&[
+    let (code, _, _) = cz(&[
         "call",
         "system.status",
         "--payload",
@@ -408,7 +408,7 @@ fn exit_codes_follow_the_contract_through_the_binary() {
         data_str,
     ]);
     assert_eq!(code, 1);
-    let (code, _, stderr) = g9(&[
+    let (code, _, stderr) = cz(&[
         "simulate-week",
         "--start-date",
         "2026-11-17",
@@ -417,7 +417,7 @@ fn exit_codes_follow_the_contract_through_the_binary() {
     ]);
     assert_eq!(code, 1, "without --scratch the command is refused");
     assert!(stderr.contains("--scratch"), "{stderr}");
-    let (code, _, stderr) = g9(&[
+    let (code, _, stderr) = cz(&[
         "simulate-week",
         "--scratch",
         "--start-date",
@@ -427,12 +427,12 @@ fn exit_codes_follow_the_contract_through_the_binary() {
     ]);
     assert_eq!(code, 1, "a Tuesday is refused");
     assert!(stderr.contains("Monday"), "{stderr}");
-    let (code, _, _) = g9(&["definitely-not-a-command"]);
+    let (code, _, _) = cz(&["definitely-not-a-command"]);
     assert_eq!(code, 1);
     // 0: success; ops needs no data directory.
-    let (code, ops, _) = g9(&["ops", "--schemas"]);
+    let (code, ops, _) = cz(&["ops", "--schemas"]);
     assert_eq!(code, 0);
     assert_eq!(ops["count"], 53);
-    let (code, _, _) = g9(&["--help"]);
+    let (code, _, _) = cz(&["--help"]);
     assert_eq!(code, 0);
 }

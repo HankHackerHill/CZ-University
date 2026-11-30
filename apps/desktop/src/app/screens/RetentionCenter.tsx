@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { ReviewItem, ReviewOutcome, ReviewRecord } from '../../ipc/operations';
-import type { G9Error, IanaZone } from '../../ipc/types';
+import type { CZError, IanaZone } from '../../ipc/types';
 import { formatDateTime, formatMinutes, sentenceCase } from '../../lib/format';
 import { mergeWarnings, warningsOf } from '../../lib/warnings';
 import { ProvenanceBadge } from '../components/Badge';
@@ -46,7 +46,7 @@ export function RetentionCenter() {
   const [prompt, setPrompt] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<G9Error | null>(null);
+  const [error, setError] = useState<CZError | null>(null);
   const [actionWarnings, setActionWarnings] = useState<readonly string[]>([]);
   const [added, setAdded] = useState<ReviewItem | null>(null);
   const [recorded, setRecorded] = useState<{ prompt: string; record: ReviewRecord } | null>(null);
@@ -66,7 +66,7 @@ export function RetentionCenter() {
     const trimmedAnswer = answer.trim();
     const r = await client.invoke('retention.create_item', { prompt: prompt.trim(), ...(trimmedAnswer === '' ? {} : { answer: trimmedAnswer }) });
     setActionWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
       setAdded(null);
     } else {
@@ -84,7 +84,7 @@ export function RetentionCenter() {
     setBusy(true);
     const r = await client.invoke('retention.record_review', { review_item_id: item.review_item_id, outcome });
     setActionWarnings(warningsOf(r));
-    if (isG9Error(r)) {
+    if (isCZError(r)) {
       setError(r);
       setRecorded(null);
     } else {

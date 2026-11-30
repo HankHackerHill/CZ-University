@@ -1,4 +1,4 @@
-# G9 MENTOR desktop — UX copy (2026-11-13)
+# CZ-University MENTOR desktop — UX copy (2026-11-13)
 
 How the window speaks. Applies to every label, button, hint, empty state, warning, error and confirmation in `apps/desktop`. The vocabulary lives in code (`src/lib/copy.ts`, `src/lib/error-text.ts`) so the same thing has the same name everywhere.
 

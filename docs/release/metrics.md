@@ -7,11 +7,11 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 | Metric | Value | Counted from |
 |---|---|---|
 | Workspace members (crates) | 15 (13 under `crates/`; 14 default members) | `Cargo.toml` |
-| Rust lines | 135,459 (src 95,901, tests 38,834, other 724) | the members' `.rs` files and `[[test]]` paths |
+| Rust lines | 135,476 (src 95,906, tests 38,846, other 724) | the members' `.rs` files and `[[test]]` paths |
 | `#[test]` attributes | 1,239 | the same files |
-| Routed IPC operations | 53 | `OPERATIONS` in `crates/g9-app/src/ops.rs` |
-| PROPOSED IPC operations | 15 (analytics 3, executive 4, research 4, teaching 4) | `PROPOSED_OPERATIONS` of the modules `crates/g9-app/src/dispatch.rs` names |
-| Migrations | 15 (0001 to 0015) | `crates/g9-storage/src/migrations/` |
+| Routed IPC operations | 53 | `OPERATIONS` in `crates/cz-app/src/ops.rs` |
+| PROPOSED IPC operations | 15 (analytics 3, executive 4, research 4, teaching 4) | `PROPOSED_OPERATIONS` of the modules `crates/cz-app/src/dispatch.rs` names |
+| Migrations | 15 (0001 to 0015) | `crates/cz-storage/src/migrations/` |
 | `CREATE TABLE` statements in the migrations | 81 | the same files |
 | Tables after the last migration | 81 (0 `DROP TABLE`, 0 renames) | the same files |
 | ADRs | 23 | `docs/adr/` |
@@ -26,22 +26,22 @@ Generated from the files of the tree by `scripts/gen_metrics.py --write`. `pytho
 
 | Crate | Path | Default member | Files | src lines | tests lines | other lines | `#[test]` |
 |---|---|---|---|---|---|---|---|
-| g9-domain | `crates/g9-domain` | yes | 19 | 3,589 | 225 | 0 | 46 |
-| g9-policy | `crates/g9-policy` | yes | 11 | 4,892 | 3,211 | 0 | 87 |
-| g9-storage | `crates/g9-storage` | yes | 34 | 28,771 | 3,761 | 0 | 218 |
-| g9-curriculum | `crates/g9-curriculum` | yes | 12 | 2,911 | 2,396 | 0 | 47 |
-| g9-calendar | `crates/g9-calendar` | yes | 10 | 3,951 | 916 | 0 | 56 |
-| g9-evidence | `crates/g9-evidence` | yes | 9 | 3,756 | 369 | 0 | 40 |
-| g9-competency | `crates/g9-competency` | yes | 9 | 4,006 | 0 | 0 | 38 |
-| g9-assessment | `crates/g9-assessment` | yes | 14 | 3,655 | 2,051 | 0 | 54 |
-| g9-retention | `crates/g9-retention` | yes | 7 | 952 | 0 | 0 | 11 |
-| g9-ai-adapter | `crates/g9-ai-adapter` | yes | 11 | 2,613 | 614 | 0 | 40 |
-| g9-skills | `crates/g9-skills` | yes | 15 | 4,499 | 1,423 | 0 | 63 |
-| g9-app | `crates/g9-app` | yes | 83 | 14,749 | 17,853 | 46 | 332 |
-| g9-evaluation | `crates/g9-evaluation` | yes | 18 | 6,714 | 1,910 | 0 | 61 |
-| g9-cli | `apps/cli` | yes | 39 | 9,251 | 4,105 | 660 | 123 |
-| g9-mentor-desktop | `apps/desktop/src-tauri` | no | 4 | 1,592 | 0 | 18 | 23 |
-| Total | | | 295 | 95,901 | 38,834 | 724 | 1,239 |
+| cz-domain | `crates/cz-domain` | yes | 19 | 3,589 | 225 | 0 | 46 |
+| cz-policy | `crates/cz-policy` | yes | 11 | 4,897 | 3,210 | 0 | 87 |
+| cz-storage | `crates/cz-storage` | yes | 34 | 28,771 | 3,761 | 0 | 218 |
+| cz-curriculum | `crates/cz-curriculum` | yes | 12 | 2,911 | 2,401 | 0 | 47 |
+| cz-calendar | `crates/cz-calendar` | yes | 10 | 3,951 | 916 | 0 | 56 |
+| cz-evidence | `crates/cz-evidence` | yes | 9 | 3,756 | 369 | 0 | 40 |
+| cz-competency | `crates/cz-competency` | yes | 9 | 4,006 | 0 | 0 | 38 |
+| cz-assessment | `crates/cz-assessment` | yes | 14 | 3,655 | 2,051 | 0 | 54 |
+| cz-retention | `crates/cz-retention` | yes | 7 | 952 | 0 | 0 | 11 |
+| cz-ai-adapter | `crates/cz-ai-adapter` | yes | 11 | 2,613 | 614 | 0 | 40 |
+| cz-skills | `crates/cz-skills` | yes | 15 | 4,499 | 1,423 | 0 | 63 |
+| cz-app | `crates/cz-app` | yes | 83 | 14,749 | 17,861 | 46 | 332 |
+| cz-evaluation | `crates/cz-evaluation` | yes | 18 | 6,714 | 1,910 | 0 | 61 |
+| cz-cli | `apps/cli` | yes | 39 | 9,251 | 4,105 | 660 | 123 |
+| cz-mentor-desktop | `apps/desktop/src-tauri` | no | 4 | 1,592 | 0 | 18 | 23 |
+| Total | | | 295 | 95,906 | 38,846 | 724 | 1,239 |
 
 Rust files that no member builds: none.
 
@@ -80,7 +80,7 @@ Cross-checks passed: operations.parse, operations.unique, operations.disjoint, o
 | Metric | Value |
 |---|---|
 | Migration files | 15 |
-| Migrations embedded by `crates/g9-storage/src/migrations.rs` | 15 |
+| Migrations embedded by `crates/cz-storage/src/migrations.rs` | 15 |
 | `CREATE TABLE` statements | 81 |
 | `DROP TABLE` statements | 0 |
 | `ALTER TABLE ... RENAME TO` statements | 0 |

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/session.create.request",
+  "$id": "https://cz.local/schemas/ipc/session.create.request",
   "title": "session.create request (v1.0)",
   "description": "Request payload for `session.create`: a PLANNED study session the operator schedules (optionally linked to a curriculum objective by code).",
   "type": "object",

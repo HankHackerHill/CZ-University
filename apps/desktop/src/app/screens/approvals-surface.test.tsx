@@ -8,7 +8,7 @@
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { isG9Error } from '../../ipc/client';
+import { isCZError } from '../../ipc/client';
 import type { ResponseOf } from '../../ipc/operations';
 import { STORAGE_BUSY, addWarnings, createInterceptHarness } from '../../test/intercept';
 import { createHarness, renderWithIpc, type Harness } from '../../test/render';
@@ -16,7 +16,7 @@ import { ApprovalsAudit } from './ApprovalsAudit';
 
 async function pendingApproval(harness: Harness) {
   const r = await harness.client.invoke('assessment.approve_final', { attempt_id: 'mock-attempt-prev' });
-  expect(isG9Error(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
+  expect(isCZError(r) && r.category === 'APPROVAL_REQUIRED').toBe(true);
 }
 
 /** The stat tile with the given label (the label also names a panel and a stamp, so the tile is found by its class). */
@@ -65,8 +65,8 @@ describe('Approvals/Audit native confirmation', () => {
     fireEvent.click(within(card).getByRole('button', { name: /approve/i }));
     expect(await screen.findByTestId('confirmation-cancelled')).toHaveTextContent('Nothing was approved');
     const listed = await harness.client.invoke('approvals.list', { state: 'PENDING' });
-    expect(isG9Error(listed)).toBe(false);
-    if (!isG9Error(listed)) {
+    expect(isCZError(listed)).toBe(false);
+    if (!isCZError(listed)) {
       expect(listed.result.approvals.length).toBe(1);
     }
     // The cancellation is not an error and not a decision: no alert, no receipt, and the voucher still waits.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/notes.get.response",
+  "$id": "https://cz.local/schemas/ipc/notes.get.response",
   "title": "notes.get response (v1.0)",
   "description": "`result` of CommandOutcome for `notes.get` (payload_schema_version 1.0): the note as `notes.create` answers it.",
   "type": "object",

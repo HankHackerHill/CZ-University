@@ -1,11 +1,11 @@
 //! Gate A01 (ARCHITECTURE.md §14): curriculum invariants and provenance,
-//! driven end to end through `g9_app::dispatch` by `g9-evaluation`.
+//! driven end to end through `cz_app::dispatch` by `cz-evaluation`.
 //!
-//! Registered as `[[test]] a01_gate` of `crates/g9-evaluation`; run with
-//! `cargo test -p g9-evaluation --test a01_gate`.
+//! Registered as `[[test]] a01_gate` of `crates/cz-evaluation`; run with
+//! `cargo test -p cz-evaluation --test a01_gate`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use g9_evaluation::{scenarios, ScenarioReport, ScenarioStep};
+use cz_evaluation::{scenarios, ScenarioReport, ScenarioStep};
 use serde_json::json;
 
 fn passed(r: &ScenarioReport) {

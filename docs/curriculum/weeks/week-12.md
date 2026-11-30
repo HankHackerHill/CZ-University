@@ -1,4 +1,4 @@
-# Week 12 — Integrated G9/CT9 capstone
+# Week 12 — Integrated CZ-University/CT9 capstone
 
 **Purpose.** Eleven weeks of separate skills now have to work together on one system the way a real engagement works: a written scope, a threat model across layers, an assessment that follows an access chain from the outside to something that matters, detection and response reasoning, an assessment of the AI components, and a report that defends every claim with evidence. The week is a rehearsal of an engagement from authorization to report, ending with a blind integrated practical and the portfolio that records what you can do and what you cannot yet.
 

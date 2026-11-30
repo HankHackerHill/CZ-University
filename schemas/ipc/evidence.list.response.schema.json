@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://g9.local/schemas/ipc/evidence.list.response",
+  "$id": "https://cz.local/schemas/ipc/evidence.list.response",
   "title": "evidence.list response (v1.0)",
   "description": "`result` of CommandOutcome for `evidence.list` (payload_schema_version 1.0).",
   "type": "object",

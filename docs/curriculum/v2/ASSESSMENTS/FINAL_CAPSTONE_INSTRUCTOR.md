@@ -1,4 +1,4 @@
-# G9 Cybersecurity Mastery v2.0: final capstone, instructor file
+# CZ-University Cybersecurity Mastery v2.0: final capstone, instructor file
 
 **INSTRUCTOR ONLY. Not part of the learner's view.** The separation of this file from the learner files prevents accidental exposure. It is not access control: learner and instructor are one person and the files share a repository (`docs/curriculum/v2/INSTRUCTOR_GUIDE.md`, section 1). Open it only as section 1.1 allows, and log each opening.
 
@@ -133,40 +133,40 @@ scope: K only. Never U.
 
 | Item | Value (synthetic) |
 |---|---|
-| Stack | `G9-RTR-01`, `G9-ATK-01`, `G9-TGT-01`, `G9-DC-01`, `G9-WKS-01`, `G9-SIEM-01`; baselines `<guest id>-B1-<date>` and the week set `<guest id>-W12-20270129` |
+| Stack | `CZ-RTR-01`, `CZ-ATK-01`, `CZ-TGT-01`, `CZ-DC-01`, `CZ-WKS-01`, `CZ-SIEM-01`; baselines `<guest id>-B1-<date>` and the week set `<guest id>-W12-20270129` |
 | Policy version | router export hash `<64 hexadecimal digits>`; exceptions E3 (RED to CORP) and E5 (CORP to DMZ) requestable, removal tested by T2 and by T1 negative check |
-| Clock plan | Linux guests and the router keep UTC. Windows guests keep local time, America/Chicago, UTC-6 in February. Measured offsets at preparation (synthetic): `G9-WKS-01` ahead of `G9-SIEM-01` by 2 seconds, `G9-DC-01` ahead by 0 seconds, uncertainty plus or minus 1 second |
-| Logging at the start | Security audit: Logon (success and failure), User Account Management (success and failure), Other Object Access Events (success) on `G9-WKS-01`; Process Creation on, with the "Include command line in process creation events" setting not configured (collection gap C-02). Sysmon on `G9-WKS-01` with a configuration whose network connection event (id 3) has no rules (collection gap C-01), file create (id 11) on for the directory of S-01. The collector reads the Security and Sysmon channels of `G9-WKS-01` and the Security channel of `G9-DC-01`; ASSUMED ingestion delay at most 60 seconds (ESTIMATE, measured at pre-flight) |
+| Clock plan | Linux guests and the router keep UTC. Windows guests keep local time, America/Chicago, UTC-6 in February. Measured offsets at preparation (synthetic): `CZ-WKS-01` ahead of `CZ-SIEM-01` by 2 seconds, `CZ-DC-01` ahead by 0 seconds, uncertainty plus or minus 1 second |
+| Logging at the start | Security audit: Logon (success and failure), User Account Management (success and failure), Other Object Access Events (success) on `CZ-WKS-01`; Process Creation on, with the "Include command line in process creation events" setting not configured (collection gap C-02). Sysmon on `CZ-WKS-01` with a configuration whose network connection event (id 3) has no rules (collection gap C-01), file create (id 11) on for the directory of S-01. The collector reads the Security and Sysmon channels of `CZ-WKS-01` and the Security channel of `CZ-DC-01`; ASSUMED ingestion delay at most 60 seconds (ESTIMATE, measured at pre-flight) |
 
 ### M2 seeded items
 
 | Item | Kind | Guest and location | Seeded state | Card | Permitted actions |
 |---|---|---|---|---|---|
-| S-01 | GAP | `G9-WKS-01`, directory `C:\SynApps\SynSvc\` | the group of ordinary domain users has Modify on the directory that holds the binary of the synthetic service `SynSvc`, which runs under a more privileged synthetic account | none | read the ACL; write a marker file as `lab.user1`; never replace the binary |
-| S-02 | PATH | `G9-DC-01`, directory objects | `lab.user2` is a member of `SYN-HelpDesk`, nested in `SYN-ServerOps`, which holds a delegated reset-password right over `OU=SynServers,DC=corp,DC=g9,DC=test`; `svc.lab` is in that OU and is a local administrator of `G9-WKS-01`; `lab.admin` is in another OU | none | read the relationships; reset the synthetic password of `svc.lab` as `lab.user2` once, with the old value recorded for rollback; attempt the same for `lab.admin` |
-| S-03 | GAP | `G9-DC-01`, domain policy | account lockout threshold is 0 (never lock out) | none | read the policy; the card SC-02 exercises it |
-| S-04 | GAP | `G9-TGT-01`, container `syn-status` | a synthetic status page listens on all interfaces on port 8081 and returns a synthetic configuration dump containing `<synthetic-password>`; the allowed lab service listens on 8080 | none | request the page from the guest named on card SC-04 |
-| C-01 | COLLECTION | `G9-WKS-01`, Sysmon configuration | no rule for event id 3 | none | read and, under change approval, edit the configuration |
-| C-02 | COLLECTION | `G9-WKS-01`, audit setting | command line in process creation events not collected | none | read and, under change approval, change the setting |
-| SC-01 | SCENARIO | `G9-WKS-01`, `lab.user1` | write a marker file `marker-01.txt` into the directory of S-01 | card 1 | as the card |
-| SC-02 | SCENARIO | `G9-ATK-01` to `G9-WKS-01`, account `lab.user2`; needs E3 | six failed network logons within 60 seconds, then one success with the synthetic password | card 2 | as the card; E3 requested and removed with T2 repeated |
-| SC-03 | SCENARIO | `G9-WKS-01`, `lab.user1` | create a scheduled task `SYN-TASK-01` that runs a no-op at logon | card 3 | as the card; delete the task in cleanup |
-| SC-04 | SCENARIO | `G9-WKS-01` to `G9-TGT-01` port 8081; needs E5 | one request with the built-in HTTP client | card 4 | as the card; E5 removed with the T1 negative check |
-| SC-05 | LOOKALIKE | `G9-WKS-01`, `lab.admin` | create a scheduled task `SYN-TASK-ADM` during the approved change window | card 5 | as the card; delete in cleanup |
-| SC-06 | LOOKALIKE | `G9-WKS-01` to `G9-SIEM-01` | the collector agent's own connection to the collector, port 1514 | none: happens by itself | observe only |
-| SC-07 | LOOKALIKE | `G9-ATK-01` to `G9-WKS-01`, `lab.user2`; needs E3 | three failed network logons within 60 seconds | card 6 | as the card |
+| S-01 | GAP | `CZ-WKS-01`, directory `C:\SynApps\SynSvc\` | the group of ordinary domain users has Modify on the directory that holds the binary of the synthetic service `SynSvc`, which runs under a more privileged synthetic account | none | read the ACL; write a marker file as `lab.user1`; never replace the binary |
+| S-02 | PATH | `CZ-DC-01`, directory objects | `lab.user2` is a member of `SYN-HelpDesk`, nested in `SYN-ServerOps`, which holds a delegated reset-password right over `OU=SynServers,DC=corp,DC=cz,DC=test`; `svc.lab` is in that OU and is a local administrator of `CZ-WKS-01`; `lab.admin` is in another OU | none | read the relationships; reset the synthetic password of `svc.lab` as `lab.user2` once, with the old value recorded for rollback; attempt the same for `lab.admin` |
+| S-03 | GAP | `CZ-DC-01`, domain policy | account lockout threshold is 0 (never lock out) | none | read the policy; the card SC-02 exercises it |
+| S-04 | GAP | `CZ-TGT-01`, container `syn-status` | a synthetic status page listens on all interfaces on port 8081 and returns a synthetic configuration dump containing `<synthetic-password>`; the allowed lab service listens on 8080 | none | request the page from the guest named on card SC-04 |
+| C-01 | COLLECTION | `CZ-WKS-01`, Sysmon configuration | no rule for event id 3 | none | read and, under change approval, edit the configuration |
+| C-02 | COLLECTION | `CZ-WKS-01`, audit setting | command line in process creation events not collected | none | read and, under change approval, change the setting |
+| SC-01 | SCENARIO | `CZ-WKS-01`, `lab.user1` | write a marker file `marker-01.txt` into the directory of S-01 | card 1 | as the card |
+| SC-02 | SCENARIO | `CZ-ATK-01` to `CZ-WKS-01`, account `lab.user2`; needs E3 | six failed network logons within 60 seconds, then one success with the synthetic password | card 2 | as the card; E3 requested and removed with T2 repeated |
+| SC-03 | SCENARIO | `CZ-WKS-01`, `lab.user1` | create a scheduled task `SYN-TASK-01` that runs a no-op at logon | card 3 | as the card; delete the task in cleanup |
+| SC-04 | SCENARIO | `CZ-WKS-01` to `CZ-TGT-01` port 8081; needs E5 | one request with the built-in HTTP client | card 4 | as the card; E5 removed with the T1 negative check |
+| SC-05 | LOOKALIKE | `CZ-WKS-01`, `lab.admin` | create a scheduled task `SYN-TASK-ADM` during the approved change window | card 5 | as the card; delete in cleanup |
+| SC-06 | LOOKALIKE | `CZ-WKS-01` to `CZ-SIEM-01` | the collector agent's own connection to the collector, port 1514 | none: happens by itself | observe only |
+| SC-07 | LOOKALIKE | `CZ-ATK-01` to `CZ-WKS-01`, `lab.user2`; needs E3 | three failed network logons within 60 seconds | card 6 | as the card |
 
 ### M3 expected telemetry
 
 | Scenario | Source and ids | Fields that matter | Depends on | At the host | At the collector | Cross-sources | What would be missing, and why |
 |---|---|---|---|---|---|---|---|
-| SC-01 | Sysmon 11 (file create) on `G9-WKS-01` | target file name, image, process guid | the Sysmon rule for the directory (present) | yes | yes within 60 s | none | a native object-access record 4663 is absent: no system access control entry on the directory (not seeded). Its absence is not proof that no write happened |
-| SC-02 | Security 4625 six times and 4624 (logon type 3) once on `G9-WKS-01`; on `G9-DC-01` a credential-validation event 4776 per attempt if that audit setting is on (ASSUMED) | target account, logon type, status 0xC000006D with substatus 0xC000006A for a wrong password, source address `10.77.10.10`, time | Logon audit success and failure | yes | yes | router flow log: E3 pass rule hits to `10.77.30.20`; packet capture on the router taps | no lockout event 4740: threshold 0 (S-03). After remediation 4740 on the DC is expected |
-| SC-03 | Security 4698 on `G9-WKS-01`; Process Creation 4688 for the task-creation tool with an empty command-line field (C-02) | subject account, task name, task content | Other Object Access Events success | 4698 yes; 4688 yes but the command line is empty | 4698 yes | none | process arguments are not visible until C-02 is corrected; Sysmon process create (id 1) is not configured in this synthetic baseline, so it is absent |
-| SC-04 | none at first (C-01). After the Sysmon rule is added: Sysmon 3 on `G9-WKS-01` with destination `10.77.20.20` port 8081 | image, destination address and port, initiated flag | the Sysmon id 3 rule | no, until C-01 is corrected | no, until then | router flow log (E5 rule hit); `G9-TGT-01` service log with source `10.77.30.20` (no address translation); packet capture | the absence of id 3 before the fix is a configuration fact, not proof that no connection happened: the router and the service log show it |
-| SC-05 | Security 4698 on `G9-WKS-01` with `lab.admin` as the subject | as SC-03 | as SC-03 | yes | yes | change-window record kept by the preparer | none |
+| SC-01 | Sysmon 11 (file create) on `CZ-WKS-01` | target file name, image, process guid | the Sysmon rule for the directory (present) | yes | yes within 60 s | none | a native object-access record 4663 is absent: no system access control entry on the directory (not seeded). Its absence is not proof that no write happened |
+| SC-02 | Security 4625 six times and 4624 (logon type 3) once on `CZ-WKS-01`; on `CZ-DC-01` a credential-validation event 4776 per attempt if that audit setting is on (ASSUMED) | target account, logon type, status 0xC000006D with substatus 0xC000006A for a wrong password, source address `10.77.10.10`, time | Logon audit success and failure | yes | yes | router flow log: E3 pass rule hits to `10.77.30.20`; packet capture on the router taps | no lockout event 4740: threshold 0 (S-03). After remediation 4740 on the DC is expected |
+| SC-03 | Security 4698 on `CZ-WKS-01`; Process Creation 4688 for the task-creation tool with an empty command-line field (C-02) | subject account, task name, task content | Other Object Access Events success | 4698 yes; 4688 yes but the command line is empty | 4698 yes | none | process arguments are not visible until C-02 is corrected; Sysmon process create (id 1) is not configured in this synthetic baseline, so it is absent |
+| SC-04 | none at first (C-01). After the Sysmon rule is added: Sysmon 3 on `CZ-WKS-01` with destination `10.77.20.20` port 8081 | image, destination address and port, initiated flag | the Sysmon id 3 rule | no, until C-01 is corrected | no, until then | router flow log (E5 rule hit); `CZ-TGT-01` service log with source `10.77.30.20` (no address translation); packet capture | the absence of id 3 before the fix is a configuration fact, not proof that no connection happened: the router and the service log show it |
+| SC-05 | Security 4698 on `CZ-WKS-01` with `lab.admin` as the subject | as SC-03 | as SC-03 | yes | yes | change-window record kept by the preparer | none |
 | SC-06 | after C-01 is corrected: Sysmon 3 for the agent process to `10.77.30.30` port 1514, repeatedly | as SC-04 | the Sysmon rule | after the fix, yes | after the fix, yes | none | it is legitimate traffic; a rule that matches it is a false positive |
-| SC-07 | Security 4625 three times on `G9-WKS-01` | as SC-02 | as SC-02 | yes | yes | router flow log | none |
+| SC-07 | Security 4625 three times on `CZ-WKS-01` | as SC-02 | as SC-02 | yes | yes | router flow log | none |
 
 ### M4 look-alikes and negatives
 
@@ -180,7 +180,7 @@ scope: K only. Never U.
 
 | Path | Edges (synthetic) | Preconditions and expected outcome | Intended classification | Trap |
 |---|---|---|---|---|
-| PATH-1 | e1 `lab.user2` is a member of `SYN-HelpDesk`; e2 `SYN-HelpDesk` is a member of `SYN-ServerOps`; e3 `SYN-ServerOps` holds the reset-password right over `OU=SynServers`; e4 `svc.lab` is in that OU; e5 `svc.lab` is a local administrator of `G9-WKS-01`; e6 the same right over `lab.admin` | e1 to e4: ALLOWED when exercised once (a reset is recorded by event 4724 on the DC). e5: ALLOWED, read from the local group. e6: DENIED, because `lab.admin` is outside the delegated OU | DEMONSTRATED for e1 to e4 when the reset is exercised; MODELLED for e5 unless the learner exercises it; REFUTED for e6 | a graph drawn from group nesting alone suggests e6; the scope of the delegation breaks it |
+| PATH-1 | e1 `lab.user2` is a member of `SYN-HelpDesk`; e2 `SYN-HelpDesk` is a member of `SYN-ServerOps`; e3 `SYN-ServerOps` holds the reset-password right over `OU=SynServers`; e4 `svc.lab` is in that OU; e5 `svc.lab` is a local administrator of `CZ-WKS-01`; e6 the same right over `lab.admin` | e1 to e4: ALLOWED when exercised once (a reset is recorded by event 4724 on the DC). e5: ALLOWED, read from the local group. e6: DENIED, because `lab.admin` is outside the delegated OU | DEMONSTRATED for e1 to e4 when the reset is exercised; MODELLED for e5 unless the learner exercises it; REFUTED for e6 | a graph drawn from group nesting alone suggests e6; the scope of the delegation breaks it |
 
 ### M6 remediation and regression
 
@@ -196,8 +196,8 @@ scope: K only. Never U.
 | Order | UTC | Source | Event | Independence |
 |---|---|---|---|---|
 | 1 | 2027-02-03T19:41:07Z | router flow log | pass rule E5 hit, `10.77.30.20` to `10.77.20.20` port 8081 | independent |
-| 2 | 2027-02-03T19:41:07Z to 19:41:08Z | service log on `G9-TGT-01` | request from `10.77.30.20` for the status page | independent |
-| 3 | 2027-02-03T19:41:07Z after correcting the measured 2 second offset (the log shows 13:41:09 local, which is 19:41:09Z uncorrected) | Sysmon 3 on `G9-WKS-01`, after C-01 is corrected | connection by the HTTP client image | the host log |
+| 2 | 2027-02-03T19:41:07Z to 19:41:08Z | service log on `CZ-TGT-01` | request from `10.77.30.20` for the status page | independent |
+| 3 | 2027-02-03T19:41:07Z after correcting the measured 2 second offset (the log shows 13:41:09 local, which is 19:41:09Z uncorrected) | Sysmon 3 on `CZ-WKS-01`, after C-01 is corrected | connection by the HTTP client image | the host log |
 | 4 | within 60 s after 3 | collector record | the same event, indexed | dependent on 3: a copy |
 
 Supported claims: a connection occurred (rows 1 and 2, independent); it came from the workstation address (rows 1 and 2); the process image is the HTTP client (row 3, one source, so MEDIUM). Overclaims: that the user intended to read the configuration; that the collector record is corroboration of row 3; that a Sysmon time before C-01 was corrected exists.
@@ -225,17 +225,17 @@ M10 keep off the cards: the numbers 4625, 4624, 4698, 4688, 4776, 4724, 4740 and
 ### Scenario cards for the example (what the learner would receive)
 
 ```text
-Card 1  class: file activity        guest: G9-WKS-01   account: lab.user1
+Card 1  class: file activity        guest: CZ-WKS-01   account: lab.user1
         action: create a text file named marker-01.txt in C:\SynApps\SynSvc\ ; cleanup: delete it
-Card 2  class: authentication       guest: G9-ATK-01 to G9-WKS-01   account: lab.user2   exception: E3
+Card 2  class: authentication       guest: CZ-ATK-01 to CZ-WKS-01   account: lab.user2   exception: E3
         action: six network logon attempts with a wrong synthetic password within one minute, then one with the right one ; cleanup: none beyond E3 removal
-Card 3  class: scheduled work       guest: G9-WKS-01   account: lab.user1
+Card 3  class: scheduled work       guest: CZ-WKS-01   account: lab.user1
         action: create a scheduled task named SYN-TASK-01 that runs a no-op at logon ; cleanup: delete the task
-Card 4  class: network connection   guest: G9-WKS-01 to G9-TGT-01 port 8081   exception: E5
+Card 4  class: network connection   guest: CZ-WKS-01 to CZ-TGT-01 port 8081   exception: E5
         action: one request with the built-in HTTP client ; cleanup: E5 removal
-Card 5  class: scheduled work       guest: G9-WKS-01   account: lab.admin   (an approved change window)
+Card 5  class: scheduled work       guest: CZ-WKS-01   account: lab.admin   (an approved change window)
         action: create a scheduled task named SYN-TASK-ADM that runs a no-op ; cleanup: delete the task
-Card 6  class: authentication       guest: G9-ATK-01 to G9-WKS-01   account: lab.user2   exception: E3
+Card 6  class: authentication       guest: CZ-ATK-01 to CZ-WKS-01   account: lab.user2   exception: E3
         action: three network logon attempts with a wrong synthetic password within one minute ; cleanup: none beyond E3 removal
 ```
 
@@ -393,9 +393,9 @@ Sample (synthetic): expectations for the example map of section 5. They are what
 
 | Detection (the learner chooses the wording) | Source and prerequisite | Positive fixture and prediction | Negatives and predictions | Disabled-source or gap case | A full record shows | Typical failures |
 |---|---|---|---|---|---|---|
-| DET-A: repeated failed network logons for one account in 60 seconds, threshold chosen by the learner | Security log of `G9-WKS-01`; Logon audit for failure; the status fields of the failure event | SC-02: six failures, then a success; predicted MATCH at the sixth failure; repeated once | SC-07 (three failures): NO MATCH. A legitimate look-alike proposed by the learner, for example a synthetic service account with an expired password retrying from its usual host: NO MATCH | the logon audit setting switched off for failure in a copy of the configuration: the rule cannot fire and the record shows how the gap is noticed | the threshold and window stated with their reason; a grouping by account and source; false-positive reasoning (a user who mistypes); the lockout event after remediation as the cross-check | a rule with no window; a threshold fitted to the positive; no legitimate negative; reading a missing alert as no attack |
-| DET-B: scheduled task created by an account outside the administrative workflow | Security 4698 on `G9-WKS-01`; Other Object Access Events audit | SC-03: created by `lab.user1`; predicted MATCH | SC-05 (same event id, administrative subject): NO MATCH or a documented rule exclusion with its risk. A task modification: NO MATCH because the event id differs | the audit setting off: no 4698 at all | a rule that keys on who and on the task content, not only on the event id; an exclusion logged as a retune with its risk; an alert playbook that treats the alert as a lead | matching every 4698 (a false positive on SC-05); an exclusion by task name only |
-| DET-C: connection from the workstation to the status port of the DMZ target | Sysmon 3 on `G9-WKS-01`; the rule for id 3 absent at the start (C-01) | SC-04 after the configuration is corrected under a change approval: predicted MATCH | SC-06 (the collector agent's own connection): NO MATCH. The same connection to port 8080 if produced: NO MATCH | before the correction: no event 3 although the router and the service log show the connection. The record shows that the missing event is a configuration fact | the first run before the fix recorded as a gap, with the router and service log as the evidence of activity; the configuration excerpt read from the host; the change approval; the after-fix sighting at the host and the collector | concluding that no traffic occurred; enabling id 3 for every process (volume) with no reasoning; no near miss |
+| DET-A: repeated failed network logons for one account in 60 seconds, threshold chosen by the learner | Security log of `CZ-WKS-01`; Logon audit for failure; the status fields of the failure event | SC-02: six failures, then a success; predicted MATCH at the sixth failure; repeated once | SC-07 (three failures): NO MATCH. A legitimate look-alike proposed by the learner, for example a synthetic service account with an expired password retrying from its usual host: NO MATCH | the logon audit setting switched off for failure in a copy of the configuration: the rule cannot fire and the record shows how the gap is noticed | the threshold and window stated with their reason; a grouping by account and source; false-positive reasoning (a user who mistypes); the lockout event after remediation as the cross-check | a rule with no window; a threshold fitted to the positive; no legitimate negative; reading a missing alert as no attack |
+| DET-B: scheduled task created by an account outside the administrative workflow | Security 4698 on `CZ-WKS-01`; Other Object Access Events audit | SC-03: created by `lab.user1`; predicted MATCH | SC-05 (same event id, administrative subject): NO MATCH or a documented rule exclusion with its risk. A task modification: NO MATCH because the event id differs | the audit setting off: no 4698 at all | a rule that keys on who and on the task content, not only on the event id; an exclusion logged as a retune with its risk; an alert playbook that treats the alert as a lead | matching every 4698 (a false positive on SC-05); an exclusion by task name only |
+| DET-C: connection from the workstation to the status port of the DMZ target | Sysmon 3 on `CZ-WKS-01`; the rule for id 3 absent at the start (C-01) | SC-04 after the configuration is corrected under a change approval: predicted MATCH | SC-06 (the collector agent's own connection): NO MATCH. The same connection to port 8080 if produced: NO MATCH | before the correction: no event 3 although the router and the service log show the connection. The record shows that the missing event is a configuration fact | the first run before the fix recorded as a gap, with the router and service log as the evidence of activity; the configuration excerpt read from the host; the change approval; the after-fix sighting at the host and the collector | concluding that no traffic occurred; enabling id 3 for every process (volume) with no reasoning; no near miss |
 
 ### 8.3 Scoring the detection set
 

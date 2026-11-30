@@ -5,7 +5,7 @@
  */
 import { createClient } from '../ipc/client';
 import type { OperationName } from '../ipc/operations';
-import type { ClientCommandMeta, G9Error } from '../ipc/types';
+import type { ClientCommandMeta, CZError } from '../ipc/types';
 import { createMockTransport, type MockOptions, type MockTransport } from '../ipc/transports/mock';
 import type { Harness } from './render';
 
@@ -59,4 +59,4 @@ export function outcome(result: unknown): unknown {
   return { result, replayed: false };
 }
 
-export const STORAGE_BUSY: G9Error = { category: 'RETRYABLE_STORAGE', code: 'storage.busy', message: 'database is busy' };
+export const STORAGE_BUSY: CZError = { category: 'RETRYABLE_STORAGE', code: 'storage.busy', message: 'database is busy' };

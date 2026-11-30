@@ -4,7 +4,7 @@
  * (spring-forward gap) resolves forward and is flagged `GAP`; an ambiguous local time
  * (fall-back overlap) resolves to the earlier, pre-transition instant and is flagged
  * `OVERLAP`. Used by the mock transport and by the calendar grid for display only; the
- * backend (`g9-calendar`) is authoritative for stored occurrences.
+ * backend (`cz-calendar`) is authoritative for stored occurrences.
  */
 import type { IanaZone, UtcMillis } from '../ipc/types';
 import type { DstAdjustment } from '../ipc/operations';

@@ -92,7 +92,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -186,7 +186,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -280,7 +280,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -374,7 +374,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -468,7 +468,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -562,7 +562,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -656,7 +656,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]
@@ -751,7 +751,7 @@
       ],
       "detection_defense_visibility": "Host telemetry: auth/syslog/journald, process and file auditing (auditd), package and service state; every diagnostic leaves an evidence trail.",
       "safety_boundaries": [
-        "Work only on the isolated lab VM; never run diagnostics on the G9 host without an approved operation",
+        "Work only on the isolated lab VM; never run diagnostics on the CZ-University host without an approved operation",
         "Preserve logs and baselines before changing state",
         "No credentials in notes or fixtures"
       ]

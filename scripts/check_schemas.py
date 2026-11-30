@@ -5,7 +5,7 @@ House rules (CLAUDE.md "Documents and schemas", docs/skills/skill-package-contra
   * parses as JSON and the root is an object
   * `$schema` is exactly https://json-schema.org/draft/2020-12/schema
   * `$id` present, an absolute URI, unique across all scanned schemas
-    (non-`https://g9.local/` ids produce a warning)
+    (non-`https://cz.local/` ids produce a warning)
   * `title` non-empty, `type: "object"`, `additionalProperties: false`,
     explicit `required` array whose names all exist in `properties`
   * no external `$ref` or `$dynamicRef` (only `#...` fragments that resolve inside the document:
@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover
     sys.exit(2)
 
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
-HOUSE_ID_PREFIX = "https://g9.local/"
+HOUSE_ID_PREFIX = "https://cz.local/"
 ABS_URI_RE = re.compile(r"^[a-z][a-z0-9+.-]*://[^\s]+$")
 SKIP_DIRS = {".git", "node_modules", "target", "dist", "build", "__pycache__"}
 
@@ -218,7 +218,7 @@ def collect(roots: list[Path]) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Validate *.schema.json files against Draft 2020-12 and the G9 house rules")
+    ap = argparse.ArgumentParser(description="Validate *.schema.json files against Draft 2020-12 and the CZ-University house rules")
     ap.add_argument("roots", nargs="+", help="directories (or files) to scan")
     ap.add_argument("--json", action="store_true", help="machine-readable JSON output")
     args = ap.parse_args(argv)

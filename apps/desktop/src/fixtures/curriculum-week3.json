@@ -1,9 +1,9 @@
 {
-  "fixture_note": "Week-3 slice copied from data/curriculum/g9-ct9-480.seed.v0.json for the mock transport. PROPOSED_SEED provenance; not canonical. Do not edit by hand without re-copying from the seed.",
+  "fixture_note": "Week-3 slice copied from data/curriculum/cz-ct9-480.seed.v0.json for the mock transport. PROPOSED_SEED provenance; not canonical. Do not edit by hand without re-copying from the seed.",
   "manifest_schema_version": "1.0.0",
-  "curriculum_id": "g9-ct9-480",
-  "curriculum_version_id": "g9-ct9-480:0.1.0-seed",
-  "name": "G9/CT9 480-hour cybersecurity and AI-security program",
+  "curriculum_id": "cz-ct9-480",
+  "curriculum_version_id": "cz-ct9-480:0.1.0-seed",
+  "name": "CZ-University/CT9 480-hour cybersecurity and AI-security program",
   "version": "0.1.0-seed",
   "provenance": "PROPOSED_SEED",
   "structure": {

@@ -1,4 +1,4 @@
-//! `g9 init`: create/open the data directory, run recovery (inside
+//! `cz init`: create/open the data directory, run recovery (inside
 //! `AppContext::builder(..).open()`), print the `RecoveryReport` and
 //! `system.status`. Sessions that recovery moved to `INTERRUPTED` are listed
 //! with their `UNCERTAIN` intervals so that the crash drill is observable.
@@ -33,7 +33,7 @@ pub fn run(boot: &BootOptions) -> Result<Value, CliError> {
 /// credit and interval continuity only).
 fn interrupted_sessions(
     client: &mut Client,
-    report: &g9_app::RecoveryReport,
+    report: &cz_app::RecoveryReport,
 ) -> Result<Vec<Value>, CliError> {
     if report.interrupted_sessions.is_empty() {
         return Ok(Vec::new());
