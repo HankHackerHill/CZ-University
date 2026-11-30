@@ -126,10 +126,15 @@ pub const EMBEDDED_MIGRATIONS: &[Migration] = &[
         name: "0015_program_plan",
         sql: include_str!("migrations/0015_program_plan.sql"),
     },
+    Migration {
+        version: 16,
+        name: "0016_approval_context",
+        sql: include_str!("migrations/0016_approval_context.sql"),
+    },
 ];
 
 /// Highest embedded migration version.
-pub const CURRENT_SCHEMA_VERSION: u32 = 15;
+pub const CURRENT_SCHEMA_VERSION: u32 = 16;
 
 const BOOTSTRAP_SQL: &str = "CREATE TABLE IF NOT EXISTS schema_migrations (
   version     INTEGER PRIMARY KEY NOT NULL CHECK (version >= 1),

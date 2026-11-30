@@ -265,6 +265,9 @@ pub struct ApprovalSummary {
     /// grade an attempt would make final), as one sanitised line. For a record
     /// that does not exist yet it says so. Never taken from the request.
     pub subject: String,
+    /// Backend-derived semantic facts staged with a create/import approval.
+    /// Empty for operations whose stored subject already identifies the change.
+    pub facts: Vec<String>,
     /// What the approval grants, as policy decided it when the request was stored
     /// (`protected record write`, `data delete`, ...). Never taken from the request.
     pub grants: String,
@@ -284,10 +287,16 @@ impl ApprovalSummary {
         let revision = self
             .expected_revision
             .map_or_else(String::new, |r| format!(", revision {r}"));
+        let facts = self
+            .facts
+            .iter()
+            .map(|fact| format!("Fact: {}\n", cz_domain::text::one_line(fact, 320)))
+            .collect::<String>();
         format!(
-            "Approve: {}\nWhat: {}\nGrants: {}\nAsked in: {}\nRecord: {} with the id \"{}\"{}\nFingerprint of the exact values: {}…\n\nRequested {}; the approval expires {}.\nApproval {}",
+            "Approve: {}\nWhat: {}\n{}Grants: {}\nAsked in: {}\nRecord: {} with the id \"{}\"{}\nFingerprint of the exact values: {}…\n\nRequested {}; the approval expires {}.\nApproval {}",
             self.operation,
             self.subject,
+            facts,
             self.grants,
             self.scope,
             self.resource_kind,
@@ -344,7 +353,13 @@ pub fn approval_summary(
     });
     // The grade an approval of `assessment.approve_final` would make final is not a stored
     // decision yet: the application layer derives it, read-only, from the criterion results.
-    let subject = if row.operation.resource.kind == cz_domain::ResourceKind::GradeDecision {
+    let (subject, facts) = if operation == "curriculum.import" {
+        let preview = crate::commands::curriculum::import_approval_preview(
+            &row,
+            &ctx.svc.binding_key,
+        )?;
+        (preview.subject, preview.facts)
+    } else if row.operation.resource.kind == cz_domain::ResourceKind::GradeDecision {
         let preview = crate::commands::assessment::final_grade_preview(
             ctx.db.conn(),
             &cz_storage::repos::ReadScope::from_scope(&row.operation.scope, false),
@@ -352,9 +367,9 @@ pub fn approval_summary(
             &ctx.svc.operator,
             row.requested_at,
         );
-        format!("{subject}; {preview}")
+        (format!("{subject}; {preview}"), Vec::new())
     } else {
-        subject
+        (subject, Vec::new())
     };
     let scope = format!(
         "the {} area, {} mode",
@@ -375,6 +390,7 @@ pub fn approval_summary(
         requested_at: row.requested_at,
         expires_at: row.expires_at,
         subject,
+        facts,
         grants,
         scope,
         // Hexadecimal digits only: a restored snapshot's row is not re-validated when it is read

@@ -229,6 +229,147 @@ fn shown_for(h: &mut Harness, id: &ApprovalId) -> cz_app::ApprovalSummary {
     shown.expect("the operator was asked")
 }
 
+fn shipped_curriculum() -> serde_json::Value {
+    serde_json::from_str(include_str!(
+        "../../../data/curriculum/cz-ct9-480.draft.v1.json"
+    ))
+    .unwrap()
+}
+
+#[test]
+fn a_curriculum_import_confirmation_describes_and_applies_the_same_staged_manifest() {
+    let mut h = Harness::new();
+    let shipped = shipped_curriculum();
+    let mut substituted = shipped.clone();
+    substituted["weeks"][0]["days"][0]["objectives"][0]["text"] =
+        json!("Attacker-selected but structurally valid objective");
+
+    let requested = h
+        .call(
+            "curriculum.import",
+            json!({ "manifest": shipped, "provenance": "PROPOSED_SEED" }),
+        )
+        .unwrap_err();
+    let requested_id = requested.approval_id.unwrap();
+    let substituted_request = h
+        .call(
+            "curriculum.import",
+            json!({ "manifest": substituted.clone(), "provenance": "PROPOSED_SEED" }),
+        )
+        .unwrap_err();
+    let substituted_id = substituted_request.approval_id.unwrap();
+
+    let shown = shown_for(&mut h, &requested_id);
+    let substituted_shown = shown_for(&mut h, &substituted_id);
+    assert_eq!(
+        shown.subject,
+        "a validated curriculum staged by the backend"
+    );
+    assert!(shown.facts.iter().any(|fact| fact.starts_with(
+        "Curriculum name: CZ-University/CT9 480-hour cybersecurity and AI-security program"
+    )));
+    assert!(shown.facts.iter().any(|fact| {
+        fact == "Curriculum ID and version: cz-ct9-480:1.0.0-draft1"
+    }));
+    assert!(shown
+        .facts
+        .iter()
+        .any(|fact| fact == "Provenance: proposed seed"));
+    assert!(shown
+        .facts
+        .iter()
+        .any(|fact| fact == "Structure: 12 weeks, 72 days, 216 objectives"));
+    let checksum_fact = shown
+        .facts
+        .iter()
+        .find(|fact| fact.starts_with("Manifest SHA-256: "))
+        .unwrap();
+    assert_eq!(checksum_fact.len(), "Manifest SHA-256: ".len() + 64);
+    assert!(shown
+        .facts
+        .iter()
+        .any(|fact| fact == "Matches the curriculum shipped with this app: yes"));
+    assert!(substituted_shown
+        .facts
+        .iter()
+        .any(|fact| fact == "Matches the curriculum shipped with this app: no"));
+    assert_ne!(shown.facts, substituted_shown.facts);
+    let dialog_text = shown.text();
+    assert!(
+        dialog_text.contains(&format!("Fact: {checksum_fact}\n")),
+        "{dialog_text}"
+    );
+    assert!(
+        dialog_text.contains(
+            "Fact: Matches the curriculum shipped with this app: yes\n"
+        ),
+        "{dialog_text}"
+    );
+
+    let stored_request = cz_storage::approvals_store::get_request(h.conn(), &requested_id)
+        .unwrap()
+        .unwrap();
+    let substituted_stored =
+        cz_storage::approvals_store::get_request(h.conn(), &substituted_id)
+            .unwrap()
+            .unwrap();
+    assert_ne!(
+        stored_request.operation.parameters_sha256,
+        substituted_stored.operation.parameters_sha256
+    );
+    let context = stored_request.context.as_ref().unwrap();
+    assert_eq!(
+        context.parameters_sha256,
+        stored_request.operation.parameters_sha256
+    );
+    assert_eq!(
+        cz_app::pipeline::parameters_digest(&key(), "curriculum.import", &context.value).unwrap(),
+        stored_request.operation.parameters_sha256
+    );
+    assert_eq!(
+        context.value["manifest"]["weeks"][0]["days"][0]["objectives"][0]["text"],
+        shipped_curriculum()["weeks"][0]["days"][0]["objectives"][0]["text"]
+    );
+    let tamper = h
+        .conn()
+        .execute(
+            "UPDATE approval_requests SET context_json = '{}' WHERE id = ?1",
+            [requested_id.as_str()],
+        )
+        .unwrap_err();
+    assert!(tamper.to_string().contains("IMMUTABLE"), "{tamper}");
+
+    h.decide(requested_id.as_str(), "APPROVE");
+    let mismatch = h
+        .call_with(
+            "curriculum.import",
+            json!({ "manifest": substituted, "provenance": "PROPOSED_SEED" }),
+            &Opts::approval(requested_id.as_str()),
+        )
+        .unwrap_err();
+    assert_eq!(mismatch.code, "approval.operation_mismatch");
+
+    let shipped = shipped_curriculum();
+    let parsed: cz_curriculum::Manifest = serde_json::from_value(shipped.clone()).unwrap();
+    let expected_checksum = cz_curriculum::manifest_checksum(&parsed).unwrap();
+    let imported = h
+        .call_with(
+            "curriculum.import",
+            json!({ "manifest": shipped, "provenance": "PROPOSED_SEED" }),
+            &Opts::approval(requested_id.as_str()),
+        )
+        .unwrap();
+    assert_eq!(
+        imported["result"]["checksum_sha256"],
+        expected_checksum.as_str()
+    );
+    let version_id = cz_domain::CurriculumVersionId::parse("cz-ct9-480:1.0.0-draft1").unwrap();
+    let stored = cz_storage::repos::curriculum::get_version(h.conn(), &version_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.manifest_sha256, expected_checksum.as_str());
+}
+
 fn note(h: &mut Harness, title: &str, classification: &str) -> String {
     h.call(
         "notes.create",
