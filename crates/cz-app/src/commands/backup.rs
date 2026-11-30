@@ -57,6 +57,10 @@
 //! label of backups this process created and is updated only after the command
 //! transaction committed (`Mutation::on_commit`), so a rolled-back command never
 //! leaves it ahead of the database.
+//!
+//! Before a live snapshot starts, any durable `ERASURE_CLEANUP_PENDING` request
+//! must complete WAL truncation. Busy or failed cleanup returns a retryable
+//! storage error and no snapshot is created.
 
 use super::{decode, parse_id, rc, to_value};
 use crate::context::{AppContext, KnownBackup, Services};
@@ -69,7 +73,7 @@ use cz_domain::{
 use cz_storage::backup::{
     self, AttachmentCheck, SnapshotRequest, VerificationReport, VerifyOptions,
 };
-use cz_storage::{attachment_store, BackupManifest};
+use cz_storage::{attachment_store, deletion, BackupManifest};
 use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -207,6 +211,11 @@ pub fn create(
     payload: &Value,
 ) -> Result<CommandOutcome<Value>, CZError> {
     let req: CreateRequest = decode(payload)?;
+    // A live snapshot must not copy the database directory while an erasure's plaintext may
+    // still survive in WAL frames. Busy or failed cleanup is retryable and prevents the backup.
+    if ctx.svc.recovery.write_block_reason().is_none() {
+        deletion::complete_pending_erasure_cleanup(ctx.db.conn_mut())?;
+    }
     let id = BackupId::new_v7();
     let resource = ResourceRef::new(ResourceKind::Backup, id.as_str());
     pipeline::execute(
