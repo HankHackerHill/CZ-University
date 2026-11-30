@@ -1532,6 +1532,11 @@ class FullCorpus(TreeCase):
     def test_the_keys(self) -> None:
         keys = load_json_file(self.root / KEYS_JSON)
         self.assertEqual((keys["keys_schema_version"], keys["curriculum_id"], keys["built_for_version"]), ("1.0.0", "cz-cyber-mastery-480", "2.0.0-draft1"))
+        self.assertIn("PUBLIC_SOURCE_DECLARED", keys["note"])
+        self.assertIn("Exact live keys and concrete fixture maps remain in the external instructor store", keys["note"])
+        answer_key = self.read(ANSWERS)
+        self.assertIn("tracked formative reference is PUBLIC_SOURCE_DECLARED", answer_key)
+        self.assertIn("exact live fixture maps remain in the external instructor store", answer_key)
         self.assertEqual(list(keys["days"]), [f"D{n:02d}" for n in range(1, 61)])
         self.assertEqual(list(keys["exams"]), [f"V2-W{w:02d}-EXAM" for w in range(1, 12)] + ["V2-W12-CAPSTONE"])
         day = keys["days"]["D17"]
