@@ -43,7 +43,7 @@ edition = "2021"
 rust-version = "1.97"
 publish = false
 license = "Apache-2.0"
-repository = "https://github.com/hackytacky/CZ-University"
+repository = "https://github.com/HankHackerHill/CZ-University"
 authors = ["CZ-University / Cyber Team 9"]
 
 [workspace.dependencies]

@@ -5,7 +5,7 @@ version.workspace = true
 edition = "2021"
 rust-version = "1.97"
 license = "Apache-2.0"
-repository = "https://github.com/hackytacky/CZ-University"
+repository = "https://github.com/HankHackerHill/CZ-University"
 publish = false
 
 [lib]
