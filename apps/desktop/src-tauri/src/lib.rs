@@ -775,7 +775,10 @@ mod shell {
     /// Start the desktop shell: one command, and one command-less plugin that
     /// keeps the window on the application.
     pub fn run() {
-        let result = tauri::Builder::default()
+        let builder = tauri::Builder::default();
+        #[cfg(target_os = "linux")]
+        let builder = builder.invoke_system(include_str!("linux-ipc.js"));
+        let result = builder
             .plugin(navigation_guard())
             .manage(AppState::starting())
             .invoke_handler(tauri::generate_handler![cz_command])
@@ -789,6 +792,44 @@ mod shell {
 }
 
 pub use shell::run;
+
+// Run the exact helper linked by the patched GTK backend in the desktop suite.
+#[cfg(test)]
+#[rustfmt::skip]
+#[path = "../../vendor/wry/src/webkitgtk/ingress.rs"]
+mod ingress;
+
+#[cfg(test)]
+#[rustfmt::skip]
+#[path = "../../vendor/wry/src/webkitgtk/head.rs"]
+mod head;
+
+#[cfg(test)]
+#[rustfmt::skip]
+#[path = "../../vendor/wry/src/webkitgtk/envelope.rs"]
+mod envelope;
+
+#[cfg(test)]
+#[test]
+fn native_envelope_has_room_for_supported_operations() {
+    for op in [
+        "evidence.attach_file",
+        "notes.create",
+        "notes.revise",
+        "assessment.submit",
+        "curriculum.import",
+        "curriculum.validate",
+        "curriculum.promote",
+        "mission.get",
+    ] {
+        assert_eq!(
+            envelope::payload_limit(op),
+            cz_app::dispatch::payload_cap(op)
+        );
+        assert!(envelope::payload_limit(op) < ingress::MAX_BODY_BYTES);
+    }
+    assert!(ingress::check_json_shape(br#"{"payload":{}}"#, ingress::MAX_JSON_PUNCTUATION).is_ok());
+}
 
 #[cfg(test)]
 mod navigation_tests {
@@ -1113,7 +1154,10 @@ mod tests {
         );
         assert_schema("export.request", &retry);
         let retry = retry.unwrap();
-        assert_eq!(retry["result"]["state"], "REQUESTED");
+        assert_eq!(retry["result"]["state"], "READY");
+        let location = retry["result"]["location"].as_str().unwrap();
+        let exported = std::path::Path::new(location);
+        assert!(exported.starts_with(dir.path()) && exported.join("manifest.json").is_file());
         assert_eq!(approvals_in(&second, "4", "CONSUMED"), vec![id.clone()]);
         // Single use: a second retry with the consumed approval is refused.
         let again = second
@@ -1202,7 +1246,10 @@ mod tests {
                 export_payload(),
             )
             .unwrap();
-        assert_eq!(ok["result"]["state"], "REQUESTED");
+        assert_eq!(ok["result"]["state"], "READY");
+        let location = ok["result"]["location"].as_str().unwrap();
+        let exported = std::path::Path::new(location);
+        assert!(exported.starts_with(dir.path()) && exported.join("manifest.json").is_file());
         assert_eq!(approvals_in(&state, "7", "CONSUMED"), vec![id]);
     }
 
