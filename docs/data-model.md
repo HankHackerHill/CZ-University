@@ -153,9 +153,15 @@ No blanket cascade: evidentiary and governance rows use RESTRICT; structural chi
 | `criterion_results` | `attempts` | RESTRICT |
 | `criterion_results` | `rubric_criteria` | RESTRICT |
 | `criterion_results` | `criterion_results` | RESTRICT |
+| `assessment_timer_snapshots` | `attempts` | RESTRICT |
+| `assessment_timer_snapshots` | `study_sessions` | RESTRICT |
+| `assessment_timer_snapshots` | `time_intervals` | RESTRICT |
+| `attempt_gate_reviews` | `attempts` | RESTRICT |
+| `attempt_gate_reviews` | `attempt_gate_reviews` | RESTRICT |
 | `grade_decisions` | `attempts` | RESTRICT |
 | `grade_decisions` | `approval_requests` | RESTRICT |
 | `grade_decisions` | `grade_decisions` | RESTRICT |
+| `grade_decisions` | `attempt_gate_reviews` | RESTRICT |
 | `retake_links` | `attempts` | RESTRICT |
 | `retake_links` | `attempts` | RESTRICT |
 | `exposure_log` | `assessment_versions` | RESTRICT |
@@ -244,8 +250,14 @@ No blanket cascade: evidentiary and governance rows use RESTRICT; structural chi
 | `trg_attempts_no_delete` | BEFORE | DELETE | `attempts` |
 | `trg_criterion_results_no_update` | BEFORE | UPDATE | `criterion_results` |
 | `trg_criterion_results_no_delete` | BEFORE | DELETE | `criterion_results` |
+| `trg_assessment_timer_snapshots_no_update` | BEFORE | UPDATE | `assessment_timer_snapshots` |
+| `trg_assessment_timer_snapshots_no_delete` | BEFORE | DELETE | `assessment_timer_snapshots` |
+| `trg_attempt_gate_reviews_no_update` | BEFORE | UPDATE | `attempt_gate_reviews` |
+| `trg_attempt_gate_reviews_no_delete` | BEFORE | DELETE | `attempt_gate_reviews` |
+| `trg_attempt_gate_reviews_linear_history` | BEFORE | INSERT | `attempt_gate_reviews` |
 | `trg_grade_decisions_final_no_update` | BEFORE | UPDATE | `grade_decisions` |
 | `trg_grade_decisions_no_delete` | BEFORE | DELETE | `grade_decisions` |
+| `trg_grade_decisions_require_gate_review` | BEFORE | INSERT | `grade_decisions` |
 | `trg_exposure_log_no_update` | BEFORE | UPDATE | `exposure_log` |
 | `trg_exposure_log_no_delete` | BEFORE | DELETE | `exposure_log` |
 | `trg_review_attempts_no_update` | BEFORE | UPDATE | `review_attempts` |
@@ -277,7 +289,7 @@ No blanket cascade: evidentiary and governance rows use RESTRICT; structural chi
 | Action | Count |
 |---|---|
 | CASCADE | 10 |
-| RESTRICT | 72 |
+| RESTRICT | 78 |
 | SET NULL | 37 |
 
 ## Lifecycle
@@ -296,9 +308,15 @@ Backups: Online Backup API / `VACUUM INTO` → verify on copy → restore test �
 |---|---|
 | 0015_program_plan.sql | adds `program_plan` (STRICT; 6 columns, 1 foreign key): one row per curriculum with `start_monday` (`YYYY-MM-DD`, a Monday; the application checks the weekday, the table checks the format), `day_start_minute` (0 to 1439, default 540 = 09:00), `revision`, `created_at`, `updated_at`. `curriculum_id` is the primary key and references `curricula(id)` ON DELETE RESTRICT (sessions planned from the program refer to it). A mutable row under a revision check, so it has no immutability trigger. Exported with `curricula`. Pinned schema digest of version 15: `6efbccf96d8abcc64991bc4358db816afb3ae2ab9d34c4d153cf67409dd037c6` (454 objects, `migrations::tests::the_schema_at_version_15_is_pinned_too`). The decision is in ADR-0018. |
 
+## Schema version 16 (2026-11-30)
+
+| Migration | Change |
+|---|---|
+| 0016_assessment_gate_records.sql | adds an immutable configured time limit to assessment versions, immutable start/submission snapshots bound to one continuously open monotonic timer interval, and append-only gate reviews containing the three reviewer judgments plus the backend-derived time result. Final grade decisions store the gate-review id and canonical hash; insert triggers require the effective same-attempt review by the deciding reviewer and reject a passing decision when that review contains any failed gate. Existing final decisions remain readable with null gate bindings, while every newly inserted final decision is fail-closed. |
+
 ## Data inventory
 
-One row per table that `crates/cz-storage/src/migrations/*.sql` creates: 81 `CREATE TABLE` statements in 15 migrations (0001 to 0015). There is no `CREATE VIRTUAL TABLE` (no FTS or other virtual table), no `DROP TABLE` and no `ALTER TABLE ... RENAME TO`. `scripts/check_data_inventory.py` fails when a table has no row, a row names no table, or a cell is empty (plan step PRIV-7). Every cell was read from the code or a document named under "Sources" on 2026-11-16 (VERIFIED by reading); no cell comes from running the application.
+One row per table that `crates/cz-storage/src/migrations/*.sql` creates: 83 `CREATE TABLE` statements in 16 migrations (0001 to 0016). There is no `CREATE VIRTUAL TABLE` (no FTS or other virtual table), no `DROP TABLE` and no `ALTER TABLE ... RENAME TO`. `scripts/check_data_inventory.py` fails when a table has no row, a row names no table, or a cell is empty (plan step PRIV-7). Every cell was read from the code or a document named under "Sources" on 2026-11-30 (VERIFIED by reading); no cell comes from running the application.
 
 Terms used in the cells:
 
@@ -370,7 +388,9 @@ Terms used in the cells:
 | `attempts` | row LEARNING | row PRIVATE | no free-text column: submission notes become an erasable note (ADR-0017 decision 5b) | `trg_attempts_final_no_update` (APPROVED_FINAL), `trg_attempts_no_delete` | not erasable: evidentiary | yes: own | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
 | `attempt_evidence` | parent `attempts` | parent `attempts` | no: ids and role | `trg_attempt_evidence_no_update`, `trg_attempt_evidence_no_delete` | not erasable: no subject; append-only | yes: with `attempts` | snapshot | not defined (PROPOSED); kept (no-delete trigger) |
 | `criterion_results` | parent `attempts` | parent `attempts` | no: `rationale` is written NULL (`assessment.grade_provisional`) | `trg_criterion_results_no_update`, `trg_criterion_results_no_delete` | not erasable: no subject; append-only | yes: with `attempts` | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
-| `grade_decisions` | parent `attempts` | parent `attempts` | no: the grading requests carry no free text | `trg_grade_decisions_final_no_update` (`is_final` = 1), `trg_grade_decisions_no_delete` | not erasable: evidentiary | yes: with `attempts` | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
+| `assessment_timer_snapshots` | parent `attempts` | parent `attempts` | no: timer ids, monotonic elapsed and correlation instant | `trg_assessment_timer_snapshots_no_update`, `trg_assessment_timer_snapshots_no_delete` | not erasable: evidentiary timer boundaries | yes: with `attempts`, links `study_sessions` and `time_intervals` | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
+| `attempt_gate_reviews` | parent `attempts` | parent `attempts` | no: constrained booleans, timer evidence and backend-assigned reviewer | `trg_attempt_gate_reviews_no_update`, `trg_attempt_gate_reviews_no_delete`; supersession is append-only | not erasable: evidentiary gate record | yes: with `attempts` | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
+| `grade_decisions` | parent `attempts` | parent `attempts` | no: the grading requests carry no free text | `trg_grade_decisions_final_no_update` (`is_final` = 1), `trg_grade_decisions_no_delete`; final inserts require the effective gate review and cannot pass when that review contains a failure | not erasable: evidentiary | yes: with `attempts`, links `attempt_gate_reviews` | snapshot | indefinite (lifecycle: authoritative evidence); kept (no-delete trigger) |
 | `retake_links` | parent `attempts` (`retake_attempt_id`) | parent `attempts` | no: `reason` is a fixed text of the handler | `trg_retake_links_no_update`, `trg_retake_links_no_delete` | not erasable: no subject | yes: with `attempts` | snapshot | not defined (PROPOSED); kept (no-delete trigger) |
 | `exposure_log` | parent `assessment_versions` | parent `assessment_versions` | no: fixed `reason`; `content_sha256` is the task digest | `trg_exposure_log_no_update`, `trg_exposure_log_no_delete` | not erasable: no subject; append-only | yes: with `assessment_versions`, links `attempts` | snapshot | not defined (PROPOSED); kept (no-delete trigger) |
 | `review_items` | row LEARNING | row INTERNAL | `prompt` (`retention.create_item`); the answer is a separate erasable note (`answer_ref`) | no | not erasable: no subject (the answer note is erasable as a NOTE) | yes: own | snapshot | not defined (PROPOSED); no delete |

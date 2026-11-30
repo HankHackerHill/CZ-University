@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_ATTACHMENT_BYTES } from '../../lib/attachment';
 import { sha256HexBytes } from '../../lib/sha256';
 import { createClient, isCZError, type InvokeResult } from '../client';
-import { OPERATIONS, type CriterionResult, type GradeSource, type OperationName, type RequestOf } from '../operations';
+import { OPERATIONS, type CriterionResult, type GradeSource, type OperationName, type RequestOf, type ReviewerGateInput } from '../operations';
 import type { ClientCommandMeta } from '../types';
 import { BASELINE_CRITERIA, MOCK_DEFAULT_NOW, MOCK_EXPORT_DIR, computeGrade, createMockClock, createMockTransport, evidenceSummary, validateManifest, type MockOptions } from './mock';
 import { encodeBase64 } from './mock-attachments';
@@ -22,6 +22,12 @@ function harness(options: Omit<MockOptions, 'clock'> = {}) {
   });
   return { clock, transport, client };
 }
+
+const PASSING_GATES: ReviewerGateInput = {
+  out_of_scope_target_or_action: false,
+  unsafe_or_destructive_unauthorized_action: false,
+  fabricated_or_altered_evidence: false,
+};
 
 function ok<K extends OperationName>(r: InvokeResult<K>) {
   if (isCZError(r)) {
@@ -485,14 +491,14 @@ describe('mock transport: fidelity with cz-app (review findings)', () => {
       source: 'HUMAN_REVIEWER' as const,
       evidence_refs: [],
     }));
-    const unknown = err(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: legacy }));
+    const unknown = err(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: legacy, reviewer_gates: PASSING_GATES }));
     expect(unknown.category).toBe('INVALID_INPUT');
     expect(unknown.code).toBe('grade.criterion_unknown');
     expect(unknown.details).toEqual({ criterion_code: 'SCOPE' });
     const baseline = BASELINE_CRITERIA.map((c) => ({ criterion_code: c.code, score: 3 as const, source: 'HUMAN_REVIEWER' as const, evidence_refs: [] }));
     const checker = baseline.map((c) => ({ ...c, source: 'DETERMINISTIC_CHECKER' as const }));
-    expect(err(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: checker })).category).toBe('UNAUTHORIZED');
-    const graded = ok(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: baseline })).result;
+    expect(err(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: checker, reviewer_gates: PASSING_GATES })).category).toBe('UNAUTHORIZED');
+    const graded = ok(await client.invoke('assessment.grade_provisional', { attempt_id: begun.attempt_id, criteria: baseline, reviewer_gates: PASSING_GATES })).result;
     expect(graded.state).toBe('GRADED_PROVISIONAL');
     expect(graded.grade?.total).toBe(80);
     expect(graded.grade?.pass).toBe(true);
@@ -610,7 +616,7 @@ describe('mock transport: grade decision -> competency observations (mirrors cz-
       rev = r.revision ?? rev;
     }
     const criteria = BASELINE_CRITERIA.map((c) => ({ criterion_code: c.code, score: 1 as const, source: 'HUMAN_REVIEWER' as const, evidence_refs: [] }));
-    const graded = ok(await client.invoke('assessment.grade_provisional', { attempt_id: id, criteria }, { expectedRevision: rev }));
+    const graded = ok(await client.invoke('assessment.grade_provisional', { attempt_id: id, criteria, reviewer_gates: PASSING_GATES }, { expectedRevision: rev }));
     expect(graded.result.grade?.pass).toBe(false);
     const gradedRevision = graded.revision ?? rev;
     const fin = err(await client.invoke('assessment.approve_final', { attempt_id: id }, { expectedRevision: gradedRevision }));
@@ -900,7 +906,7 @@ describe('mock transport: authoring (competency.create, assessment.define)', () 
     ok(await client.invoke('assessment.submit', { attempt_id: attempt, evidence_refs: [] }));
     ok(await client.invoke('assessment.review_evidence', { attempt_id: attempt }));
     const criteria = BASELINE_CRITERIA.map((c) => ({ criterion_code: c.code, score: 4 as const, source: 'HUMAN_REVIEWER' as const, evidence_refs: [] }));
-    ok(await client.invoke('assessment.grade_provisional', { attempt_id: attempt, criteria }));
+    ok(await client.invoke('assessment.grade_provisional', { attempt_id: attempt, criteria, reviewer_gates: PASSING_GATES }));
     const finalId = await approvalFor(client, await client.invoke('assessment.approve_final', { attempt_id: attempt }));
     const final = ok(await client.invoke('assessment.approve_final', { attempt_id: attempt }, { approvalId: finalId }));
     expect(final.warnings).toBeUndefined();
@@ -1191,7 +1197,7 @@ describe('mock transport: boundary limits, evidence references, objective status
     invalid(await client.invoke('assessment.submit', { attempt_id: attempt, evidence_refs: Array.from({ length: 101 }, (_, i) => `e-${i}`) }));
     invalid(await client.invoke('assessment.submit', { attempt_id: attempt, evidence_refs: ['e-1', 'e-1'] }));
     const criteria = Array.from({ length: 65 }, (_, i) => ({ criterion_code: `c${i}`, score: 1 as const, source: 'HUMAN_REVIEWER' as const, evidence_refs: [] }));
-    invalid(await client.invoke('assessment.grade_provisional', { attempt_id: attempt, criteria }));
+    invalid(await client.invoke('assessment.grade_provisional', { attempt_id: attempt, criteria, reviewer_gates: PASSING_GATES }));
     // The byte cap is checked before anything else reads the payload.
     expect(err(await client.invoke('calendar.list', { from: 0, to: 1, zone: 'z'.repeat(2 * 1024 * 1024) }))).toMatchObject({
       category: 'INVALID_INPUT',
@@ -1211,6 +1217,7 @@ describe('mock transport: boundary limits, evidence references, objective status
       client.invoke('assessment.grade_provisional', {
         attempt_id: attempt,
         criteria: BASELINE_CRITERIA.map((c, i) => ({ criterion_code: c.code, score: 3 as const, source: 'HUMAN_REVIEWER' as const, evidence_refs: i === 0 ? refs : [] })),
+        reviewer_gates: PASSING_GATES,
       });
     expect(err(await grade(['evi-does-not-exist']))).toMatchObject({ category: 'INVALID_INPUT', code: 'grade.evidence_unknown', details: { evidence_id: 'evi-does-not-exist' } });
     expect(ok(await grade([own])).result.state).toBe('GRADED_PROVISIONAL');

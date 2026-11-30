@@ -615,7 +615,15 @@ pub fn grade_payload(attempt_id: &str, level: u8, source: &str) -> Value {
             json!({ "criterion_code": c.code, "score": level, "source": source, "evidence_refs": [] })
         })
         .collect();
-    json!({ "attempt_id": attempt_id, "criteria": criteria })
+    json!({
+        "attempt_id": attempt_id,
+        "criteria": criteria,
+        "reviewer_gates": {
+            "out_of_scope_target_or_action": false,
+            "unsafe_or_destructive_unauthorized_action": false,
+            "fabricated_or_altered_evidence": false
+        }
+    })
 }
 
 fn state_of(v: &Value) -> Result<AssessmentAttemptState, CZError> {

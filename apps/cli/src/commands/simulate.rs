@@ -818,7 +818,15 @@ fn assessment_flow(sim: &mut Sim, o: &SimulateOptions) -> Result<(), Halt> {
         .collect();
     let Some(graded) = sim.ok(
         "assessment.grade_provisional",
-        json!({ "attempt_id": attempt_id, "criteria": criteria }),
+        json!({
+            "attempt_id": attempt_id,
+            "criteria": criteria,
+            "reviewer_gates": {
+                "out_of_scope_target_or_action": false,
+                "unsafe_or_destructive_unauthorized_action": false,
+                "fabricated_or_altered_evidence": false
+            }
+        }),
         &MetaOptions::default(),
     )?
     else {

@@ -7,10 +7,10 @@ mod common;
 use common::*;
 use cz_domain::state::{ApprovalEvent, BackupEvent};
 use cz_domain::{
-    Action, ActorId, ApprovalId, ApprovalState, BackupId, BackupState, Classification, DataDomain,
-    Decision, EventHeader, EventId, IdempotencyKey, InteractionMode, OperationDescriptor,
-    PolicyDecisionId, ResourceKind, ResourceRef, Revision, SchemaVersion, Scope, TraceId,
-    TrustClass, UtcMillis,
+    Action, ActorId, ApprovalId, ApprovalState, AttemptId, BackupId, BackupState, Classification,
+    DataDomain, Decision, EventHeader, EventId, IdempotencyKey, InteractionMode,
+    OperationDescriptor, PolicyDecisionId, ResourceKind, ResourceRef, Revision, SchemaVersion,
+    Scope, TraceId, TrustClass, UtcMillis,
 };
 use cz_storage::approvals_store::{
     self, ApprovalDecisionKind, ApprovalDecisionRow, ApprovalUpdate, PolicyDecisionRow,
@@ -113,6 +113,8 @@ fn every_required_table_group_exists() {
         "attempts",
         "attempt_evidence",
         "criterion_results",
+        "assessment_timer_snapshots",
+        "attempt_gate_reviews",
         "grade_decisions",
         "retake_links",
         "exposure_log",
@@ -294,14 +296,49 @@ fn a04_trigger_blocks_final_grade_update() {
         params![fx.grade_final_id],
     ));
     assert!(matches!(e, StorageError::Immutable(_)), "{e:?}");
+    let e = sql_err(db.conn().execute(
+        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, created_at, updated_at)
+         VALUES ('gd-unbound', 'attempt-final', 85, 1, 1, 'operator-1', ?1, ?1, ?1)",
+        params![T0 + 9],
+    ));
+    assert!(
+        matches!(&e, StorageError::TriggerRefused(message) if message.contains("final decisions require a gate review")),
+        "{e:?}"
+    );
     // a superseding decision is the only way to correct
     db.conn()
         .execute(
-            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes, created_at, updated_at)
-             VALUES ('gd-2', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-1', ?1, ?1)",
+            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes,
+                 gate_review_id, gate_review_sha256, created_at, updated_at)
+             VALUES ('gd-2', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-1', 'gr-1',
+                 (SELECT record_sha256 FROM attempt_gate_reviews WHERE id = 'gr-1'), ?1, ?1)",
             params![T0 + 10],
         )
         .unwrap();
+    let failed_review = cz_storage::repos::assessment::AttemptGateReviewRow::new(
+        "gr-failed".to_string(),
+        AttemptId::parse("attempt-final").unwrap(),
+        true,
+        false,
+        false,
+        None,
+        None,
+        ActorId::parse("operator-1").unwrap(),
+        UtcMillis::from_millis(T0 + 11),
+        Some("gr-1".to_string()),
+    )
+    .unwrap();
+    cz_storage::repos::assessment::append_gate_review(db.conn(), &failed_review).unwrap();
+    let e = sql_err(db.conn().execute(
+        "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, supersedes,
+             gate_review_id, gate_review_sha256, created_at, updated_at)
+         VALUES ('gd-failed-pass', 'attempt-final', 85, 1, 1, 'operator-1', ?1, 'gd-2', 'gr-failed', ?2, ?1, ?1)",
+        params![T0 + 11, failed_review.record_sha256],
+    ));
+    assert!(
+        matches!(&e, StorageError::TriggerRefused(message) if message.contains("failed mandatory gate")),
+        "{e:?}"
+    );
     let score: i64 = db
         .conn()
         .query_row(

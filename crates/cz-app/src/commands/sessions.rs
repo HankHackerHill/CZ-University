@@ -108,6 +108,49 @@ pub(crate) fn ledger_for(
     Ok(ledger)
 }
 
+/// Focused elapsed time at this instant, derived only from the immutable M04 ledger and the
+/// current monotonic reading. Closed VERIFIED intervals and corrections are already represented
+/// by `credited`; a live interval contributes its monotonic delta. Uncertain or cross-process
+/// open evidence is refused instead of being guessed from wall-clock timestamps.
+pub(crate) fn monotonic_elapsed_now(
+    conn: &Connection,
+    svc: &Services,
+    session: &SessionId,
+) -> Result<DurationMs, CZError> {
+    let ledger = ledger_for(conn, svc, session)?;
+    if ledger.has_uncorrected_uncertain(session) {
+        return Err(CZError::precondition_failed(
+            "assessment.timer_uncertain",
+            "the assessment timer has uncertain elapsed time that requires correction",
+        ));
+    }
+    let mut elapsed = ledger.credited(session).total_credited_ms;
+    if let Some(open) = repo::list_intervals(conn, session)?
+        .into_iter()
+        .find(|row| row.record.is_open())
+    {
+        if !svc.epoch_intervals.contains(&open.id) || !svc.monotonic_ok() {
+            return Err(CZError::precondition_failed(
+                "assessment.timer_not_monotonic",
+                "the assessment timer has no comparable monotonic reading",
+            ));
+        }
+        let now = svc.mono();
+        let delta = now.checked_sub(open.record.start_mono_ms).ok_or_else(|| {
+            CZError::precondition_failed(
+                "assessment.timer_not_monotonic",
+                "the assessment timer monotonic reading moved backwards",
+            )
+        })?;
+        let delta = DurationMs::new(i64::try_from(delta).unwrap_or(i64::MAX))
+            .map_err(|_| CZError::internal_redacted("assessment.timer_elapsed"))?;
+        elapsed = elapsed
+            .checked_add(delta)
+            .map_err(|_| CZError::internal_redacted("assessment.timer_elapsed"))?;
+    }
+    Ok(elapsed)
+}
+
 /// `SessionView` (operations.ts) from storage.
 pub(crate) fn session_view(
     conn: &Connection,

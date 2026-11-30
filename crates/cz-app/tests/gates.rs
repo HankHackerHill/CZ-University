@@ -653,7 +653,7 @@ fn grade_payload(attempt: &str, source: &str) -> Value {
         .iter()
         .map(|c| json!({ "criterion_code": c.code, "score": 4, "source": source, "evidence_refs": [] }))
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 #[test]

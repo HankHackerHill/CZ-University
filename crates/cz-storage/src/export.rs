@@ -233,6 +233,11 @@ const TABLES: &[(&str, Scope)] = &[
     ("attempts", own()),
     ("attempt_evidence", child("attempt_id", "attempts")),
     ("criterion_results", child("attempt_id", "attempts")),
+    (
+        "assessment_timer_snapshots",
+        child("attempt_id", "attempts"),
+    ),
+    ("attempt_gate_reviews", child("attempt_id", "attempts")),
     ("grade_decisions", child("attempt_id", "attempts")),
     ("retake_links", child("retake_attempt_id", "attempts")),
     (
@@ -318,6 +323,21 @@ const LINKS: &[(&str, &str, &str)] = &[
     ),
     ("practical_transfer_checks", "attempt_id", "attempts"),
     ("exposure_log", "attempt_id", "attempts"),
+    (
+        "assessment_timer_snapshots",
+        "session_id",
+        "study_sessions",
+    ),
+    (
+        "assessment_timer_snapshots",
+        "interval_id",
+        "time_intervals",
+    ),
+    (
+        "grade_decisions",
+        "gate_review_id",
+        "attempt_gate_reviews",
+    ),
     ("method_experiments", "intervention_id", "interventions"),
     ("calibration_observations", "attempt_id", "attempts"),
     (

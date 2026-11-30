@@ -128,6 +128,8 @@ pub const EMBEDDED_MIGRATIONS: &[Migration] = &[
     },
     Migration {
         version: 16,
+        name: "0016_assessment_gate_records",
+        sql: include_str!("migrations/0016_assessment_gate_records.sql"),
         name: "0016_approval_context",
         sql: include_str!("migrations/0016_approval_context.sql"),
     },
@@ -841,7 +843,7 @@ mod tests {
 
     #[test]
     fn the_schema_at_version_15_is_pinned_too() {
-        // Databases created by this build are at version 15 and are verified against this text.
+        // Historical version 15 remains pinned independently of later migrations.
         let mut text = String::new();
         let schema = expected_schema(15).unwrap();
         for ((kind, name), (table, sql)) in &schema {

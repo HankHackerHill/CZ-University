@@ -1195,6 +1195,7 @@ pub fn invalidate_snapshots(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repos::assessment::{self as assessment_repo, AttemptGateReviewRow};
     use crate::repos::testutil::{assert_immutable, db, learning, operator, operator_id, t};
     use cz_competency::{derive_state, HypothesisKind};
     use cz_domain::EvidenceId;
@@ -1546,10 +1547,29 @@ mod tests {
 
     /// A final decision row for an attempt (the columns the evidence FK needs).
     fn decision(conn: &Connection, id: &str, attempt: &str) {
+        let attempt_id = AttemptId::parse(attempt).unwrap();
+        let previous = assessment_repo::effective_gate_review(conn, &attempt_id)
+            .unwrap()
+            .map(|review| review.id);
+        let review = AttemptGateReviewRow::new(
+            format!("gr-{id}"),
+            attempt_id,
+            false,
+            false,
+            false,
+            None,
+            None,
+            ActorId::parse("op").unwrap(),
+            t(1),
+            previous,
+        )
+        .unwrap();
+        assessment_repo::append_gate_review(conn, &review).unwrap();
         conn.execute(
-            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at, created_at, updated_at)
-             VALUES (?1, ?2, 85, 1, 1, 'op', 1, 1, 1)",
-            params![id, attempt],
+            "INSERT INTO grade_decisions (id, attempt_id, total_score, passed, is_final, decided_by, decided_at,
+                 gate_review_id, gate_review_sha256, created_at, updated_at)
+             VALUES (?1, ?2, 85, 1, 1, 'op', 1, ?3, ?4, 1, 1)",
+            params![id, attempt, review.id, review.record_sha256],
         )
         .unwrap();
     }

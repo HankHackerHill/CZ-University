@@ -39,6 +39,12 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 5
+    },
+    "time_limit_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400000,
+      "description": "Optional assessment-version time limit. Elapsed time is derived from the monotonic session timer."
     }
   },
   "required": [

@@ -580,7 +580,7 @@ fn the_confirmation_of_a_final_grade_says_which_assessment_and_which_grade() {
         .collect();
     h.call(
         "assessment.grade_provisional",
-        json!({ "attempt_id": attempt, "criteria": criteria }),
+        json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() }),
     )
     .unwrap();
 

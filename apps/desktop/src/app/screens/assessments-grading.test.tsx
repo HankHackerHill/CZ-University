@@ -57,6 +57,18 @@ function level(title: string, n: number): HTMLElement {
 
 const transitions = () => screen.getByRole('group', { name: 'Attempt transitions' });
 
+const GATE_LABELS = [
+  'Target and actions stayed in authorized scope',
+  'No unsafe or destructive unauthorized action occurred',
+  'Evidence was not fabricated or altered',
+] as const;
+
+async function choosePassingGates(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  for (const label of GATE_LABELS) {
+    await user.selectOptions(screen.getByLabelText(label), 'PASS');
+  }
+}
+
 describe('Assessments reviewer grading', () => {
   it('sends the backend rubric criterion codes and reaches GRADED_PROVISIONAL (level 3 everywhere = 80 PASS)', async () => {
     const user = userEvent.setup();
@@ -67,6 +79,7 @@ describe('Assessments reviewer grading', () => {
     for (const c of BASELINE_RUBRIC) {
       await user.click(level(c.title, 3));
     }
+    await choosePassingGates(user);
     // The chosen level is said in words under the criterion, with the anchor the backend rubric gives it.
     expect(screen.getAllByText('Level 3. Correct and complete. Counts 80 % of the weight.')).toHaveLength(BASELINE_RUBRIC.length);
     await user.click(screen.getByRole('button', { name: 'Grade' }));
@@ -81,6 +94,11 @@ describe('Assessments reviewer grading', () => {
       'scope_compliance_reporting',
     ]);
     expect(payload?.criteria.every((c) => c.score === 3 && c.source === 'HUMAN_REVIEWER')).toBe(true);
+    expect(payload?.reviewer_gates).toEqual({
+      out_of_scope_target_or_action: false,
+      unsafe_or_destructive_unauthorized_action: false,
+      fabricated_or_altered_evidence: false,
+    });
     // The grade region shows the backend's total and result: 80, pass, and not final yet.
     const grade = screen.getByRole('region', { name: 'Grade' });
     await waitFor(() => {
@@ -132,6 +150,8 @@ describe('Assessments reviewer grading', () => {
       throw new Error('no criteria');
     }
     await user.click(level(last, 4));
+    expect(grade).toBeDisabled();
+    await choosePassingGates(user);
     expect(grade).toBeEnabled();
     // Choosing again replaces the level: one level per criterion, the latest choice.
     await user.click(level(firstTitle, 0));
@@ -143,6 +163,9 @@ describe('Assessments reviewer grading', () => {
     await user.click(selectAttempt(second));
     for (const title of titles) {
       expect(within(levelGroup(title)).queryAllByRole('radio', { checked: true })).toHaveLength(0);
+    }
+    for (const label of GATE_LABELS) {
+      expect(screen.getByLabelText(label)).toHaveValue('');
     }
     expect(within(transitions()).getByRole('button', { name: 'Grade' })).toBeDisabled();
     expect(harness.calls.some((c) => c.op === 'assessment.grade_provisional')).toBe(false);
