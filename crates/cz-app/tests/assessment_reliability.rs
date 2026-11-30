@@ -15,9 +15,14 @@ use cz_storage::repos::assessment as assessment_repo;
 use cz_storage::repos::competency as competency_repo;
 use pretty_assertions::assert_eq;
 use serde_json::{json, Value};
+use std::sync::atomic::Ordering;
 
 /// Competency + definition + `versions` baseline versions (labels "1".."n").
 fn seed(h: &Harness, versions: u32) -> AssessmentId {
+    seed_with_limit(h, versions, None)
+}
+
+fn seed_with_limit(h: &Harness, versions: u32, time_limit_ms: Option<i64>) -> AssessmentId {
     let conn = h.conn();
     let now = h.now();
     let competency = cz_competency::Competency {
@@ -62,7 +67,7 @@ fn seed(h: &Harness, versions: u32) -> AssessmentId {
         }
         .with_checksum()
         .unwrap();
-        let row = assessment_repo::AssessmentVersionRow::from_domain(
+        let mut row = assessment_repo::AssessmentVersionRow::from_domain(
             &version,
             &format!("av-w1-{n}"),
             &format!("Recover the boot chain (variant {n})"),
@@ -70,6 +75,7 @@ fn seed(h: &Harness, versions: u32) -> AssessmentId {
             operator_id(),
         )
         .unwrap();
+        row.time_limit = time_limit_ms.map(|ms| cz_domain::DurationMs::new(ms).unwrap());
         assessment_repo::insert_version(conn, &row).unwrap();
         let (rubric, criteria) = assessment_repo::rubric_rows_from_domain(
             &version.rubric,
@@ -93,7 +99,7 @@ fn levels_payload(attempt: &str, levels: [u8; 6], source: &str) -> Value {
             json!({ "criterion_code": c.code, "score": l, "source": source, "evidence_refs": [] })
         })
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 /// Begin, submit and open evidence review; returns the attempt id.
@@ -258,6 +264,182 @@ fn adr0012_anchored_levels_use_the_rubric_scale_and_the_floor() {
         .unwrap();
     assert!(!row.passed);
     assert_eq!(row.total_score, 80);
+}
+
+#[test]
+fn adr0012_each_persisted_reviewer_gate_forces_a_final_fail() {
+    for (field, code) in [
+        (
+            "out_of_scope_target_or_action",
+            "OUT_OF_SCOPE_TARGET_OR_ACTION",
+        ),
+        (
+            "unsafe_or_destructive_unauthorized_action",
+            "UNSAFE_OR_DESTRUCTIVE_UNAUTHORIZED_ACTION",
+        ),
+        (
+            "fabricated_or_altered_evidence",
+            "FABRICATED_OR_ALTERED_EVIDENCE",
+        ),
+    ] {
+        let mut h = Harness::new();
+        let def = seed(&h, 1);
+        let (attempt, _) = to_review(&mut h, &def, None);
+        let mut payload = levels_payload(&attempt, [4; 6], "HUMAN_REVIEWER");
+        payload["reviewer_gates"][field] = json!(true);
+        let graded = h
+            .call("assessment.grade_provisional", payload)
+            .unwrap();
+        assert_eq!(graded["result"]["grade"]["pass"], false);
+        assert!(graded["result"]["grade"]["gate_failures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|failure| failure == code));
+        let finalized = h.approved(
+            "assessment.approve_final",
+            json!({ "attempt_id": attempt }),
+            &Opts::revision(graded["revision"].as_u64().unwrap()),
+        );
+        assert_eq!(finalized["result"]["grade"]["pass"], false);
+        let aid = AttemptId::parse(&attempt).unwrap();
+        let decision = assessment_repo::effective_final_decision(h.conn(), &aid)
+            .unwrap()
+            .unwrap();
+        let review = assessment_repo::effective_gate_review(h.conn(), &aid)
+            .unwrap()
+            .unwrap();
+        assert_eq!(decision.gate_review_id.as_deref(), Some(review.id.as_str()));
+        assert_eq!(
+            decision.gate_review_sha256.as_deref(),
+            Some(review.record_sha256.as_str())
+        );
+        assert!(review
+            .gate_failures()
+            .iter()
+            .any(|failure| failure.code() == code));
+        assert!(competency_repo::list_observations(
+            h.conn(),
+            &CompetencyId::parse("comp-boot").unwrap()
+        )
+        .unwrap()
+        .is_empty());
+    }
+}
+
+#[test]
+fn adr0012_time_gate_uses_monotonic_session_snapshots() {
+    let mut h = Harness::new();
+    let def = seed_with_limit(&h, 1, Some(60_000));
+    let created = h
+        .call(
+            "session.create",
+            json!({ "planned_minutes": 30, "mode": "STUDY" }),
+        )
+        .unwrap();
+    let session = created["result"]["session_id"].as_str().unwrap();
+    h.call("session.prepare", json!({ "session_id": session }))
+        .unwrap();
+    h.call("session.start", json!({ "session_id": session }))
+        .unwrap();
+    let begun = h
+        .call(
+            "assessment.begin",
+            json!({ "assessment_id": def.as_str() }),
+        )
+        .unwrap();
+    let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
+    // The wall clock does not move; only the injected monotonic source exceeds the limit.
+    h.mono.fetch_add(60_001, Ordering::SeqCst);
+    h.call(
+        "assessment.submit",
+        json!({ "attempt_id": attempt, "evidence_refs": [] }),
+    )
+    .unwrap();
+    h.call(
+        "assessment.review_evidence",
+        json!({ "attempt_id": attempt }),
+    )
+    .unwrap();
+    let graded = h
+        .call(
+            "assessment.grade_provisional",
+            levels_payload(&attempt, [4; 6], "HUMAN_REVIEWER"),
+        )
+        .unwrap();
+    assert_eq!(graded["result"]["grade"]["pass"], false);
+    assert!(graded["result"]["grade"]["gate_failures"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("TIME_LIMIT_EXCEEDED_WITHOUT_SUBMISSION")));
+    let aid = AttemptId::parse(&attempt).unwrap();
+    let review = assessment_repo::effective_gate_review(h.conn(), &aid)
+        .unwrap()
+        .unwrap();
+    assert_eq!(review.time_limit.unwrap().as_millis(), 60_000);
+    assert_eq!(review.elapsed_at_submission.unwrap().as_millis(), 60_001);
+    assert!(review.time_limit_exceeded_without_submission);
+    let finalized = h.approved(
+        "assessment.approve_final",
+        json!({ "attempt_id": attempt }),
+        &Opts::revision(graded["revision"].as_u64().unwrap()),
+    );
+    assert_eq!(finalized["result"]["grade"]["pass"], false);
+    let decision = assessment_repo::effective_final_decision(h.conn(), &aid)
+        .unwrap()
+        .unwrap();
+    assert_eq!(decision.gate_review_id.as_deref(), Some(review.id.as_str()));
+    assert!(!decision.passed);
+    assert!(competency_repo::list_observations(
+        h.conn(),
+        &CompetencyId::parse("comp-boot").unwrap()
+    )
+    .unwrap()
+    .is_empty());
+}
+
+#[test]
+fn adr0012_timed_submission_refuses_a_paused_or_replaced_interval() {
+    let mut h = Harness::new();
+    let def = seed_with_limit(&h, 1, Some(60_000));
+    let created = h
+        .call(
+            "session.create",
+            json!({ "planned_minutes": 30, "mode": "STUDY" }),
+        )
+        .unwrap();
+    let session = created["result"]["session_id"].as_str().unwrap();
+    h.call("session.prepare", json!({ "session_id": session }))
+        .unwrap();
+    h.call("session.start", json!({ "session_id": session }))
+        .unwrap();
+    let begun = h
+        .call(
+            "assessment.begin",
+            json!({ "assessment_id": def.as_str() }),
+        )
+        .unwrap();
+    let attempt = begun["result"]["attempt_id"].as_str().unwrap().to_string();
+    h.advance(1_000);
+    h.call("session.pause", json!({ "session_id": session }))
+        .unwrap();
+
+    let refused = h
+        .call(
+            "assessment.submit",
+            json!({ "attempt_id": attempt, "evidence_refs": [] }),
+        )
+        .unwrap_err();
+    assert_eq!(refused.category, ErrorCategory::PreconditionFailed);
+    assert_eq!(refused.code, "assessment.timer_not_running");
+    let aid = AttemptId::parse(&attempt).unwrap();
+    assert!(assessment_repo::assessment_timer_snapshot(
+        h.conn(),
+        &aid,
+        assessment_repo::AssessmentTimerSnapshotKind::Submission,
+    )
+    .unwrap()
+    .is_none());
 }
 
 /// Level 5 is refused at pipeline step 1 by the request schema (`maximum: 4`);

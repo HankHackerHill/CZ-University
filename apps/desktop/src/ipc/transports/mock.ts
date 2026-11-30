@@ -283,6 +283,14 @@ function int(rec: Rec, key: string, op: string, min = Number.MIN_SAFE_INTEGER): 
   return v;
 }
 
+function bool(rec: Rec, key: string, op: string): boolean {
+  const v = rec[key];
+  if (typeof v !== 'boolean') {
+    throw schemaViolation(key, `${op}: '${key}' must be a boolean`);
+  }
+  return v;
+}
+
 /** Latest `planned_start` the request schema accepts: 2100-01-01T00:00:00Z in epoch milliseconds. */
 const MAX_PLANNED_START_MS = 4_102_444_800_000;
 
@@ -1934,6 +1942,12 @@ class MockState {
       }
       return r as Rec;
     });
+    const reviewerGates = asRecord(rec.reviewer_gates, `${op}.reviewer_gates`);
+    const gateFailures = [
+      bool(reviewerGates, 'out_of_scope_target_or_action', op) ? 'OUT_OF_SCOPE_TARGET_OR_ACTION' : null,
+      bool(reviewerGates, 'unsafe_or_destructive_unauthorized_action', op) ? 'UNSAFE_OR_DESTRUCTIVE_UNAUTHORIZED_ACTION' : null,
+      bool(reviewerGates, 'fabricated_or_altered_evidence', op) ? 'FABRICATED_OR_ALTERED_EVIDENCE' : null,
+    ].filter((gate): gate is string => gate !== null);
     // Same checks and order as cz-app commands/assessment.rs grade_provisional: evidence of
     // this attempt → unknown code → level range → every rubric criterion present →
     // source/actor provenance.
@@ -1972,7 +1986,7 @@ class MockState {
       results.push({ criterion_code: c.code, weight: c.weight, score: int(e, 'score', op, 0), source, evidence_refs: strArray(e, 'evidence_refs', op, true) });
     }
     attempt.state = applyMachine(ASSESSMENT_MACHINE, attempt.state, 'GRADE_PROVISIONAL', 'assessment_attempt');
-    attempt.grade = computeGrade(results);
+    attempt.grade = computeGrade(results, gateFailures);
     attempt.revision += 1;
     return { result: attempt, revision: attempt.revision, resource: { kind: 'GRADE_DECISION', id: attempt.attempt_id } };
   }
@@ -2022,6 +2036,18 @@ class MockState {
    * derived, or `null` when observations were appended.
    */
   private deriveObservations(attempt: AttemptView, grade: GradeView): string | null {
+    if (
+      grade.gate_failures.some((failure) =>
+        [
+          'OUT_OF_SCOPE_TARGET_OR_ACTION',
+          'UNSAFE_OR_DESTRUCTIVE_UNAUTHORIZED_ACTION',
+          'FABRICATED_OR_ALTERED_EVIDENCE',
+          'TIME_LIMIT_EXCEEDED_WITHOUT_SUBMISSION',
+        ].includes(failure),
+      )
+    ) {
+      return 'the final decision failed a mandatory assessment gate';
+    }
     const difficulty = this.declaredDifficulty.get(attempt.assessment_id);
     if (difficulty === undefined) {
       return 'the assessment version declares no difficulty';
@@ -2945,6 +2971,9 @@ class MockState {
     const competencyId = idField(rec, 'competency_id', op);
     boundedStr(rec, 'task_statement', op, 20_000);
     const difficulty = boundedInt(rec, 'difficulty', op, 1, 5) as Difficulty;
+    if (rec.time_limit_ms !== undefined) {
+      boundedInt(rec, 'time_limit_ms', op, 1, 86_400_000);
+    }
     if (!this.knownCompetencies().some((c) => c.id === competencyId)) {
       throw fail('NOT_FOUND', 'competency.not_found', 'competency not found');
     }
@@ -3550,16 +3579,16 @@ function emptyDay(): FixtureDay {
  *    MODEL_ADVISORY results never count;
  *  - PASS iff every criterion has a counted result, each meets the 50 % floor and the weighted
  *    total is >= 80; a criterion without a counted result makes the total 0 (no estimate);
- *  - `gate_failures` lists critical criteria below the floor (or without a counted result);
+ *  - `gate_failures` lists critical criteria below the floor plus explicit mandatory failures;
  *  - the reliability class of an operator-entered provisional grade is SELF_ADJUDICATED
  *    (the MVP operator is the learner, LRN-11).
  */
-export function computeGrade(criteria: CriterionResult[]): GradeView {
+export function computeGrade(criteria: CriterionResult[], mandatoryGateFailures: readonly string[] = []): GradeView {
   let weightedSum: number | null = 0;
   let totalWeight = 0;
   let floorsMet = true;
   let knownFailure = false;
-  const gateFailures: string[] = [];
+  const gateFailures: string[] = [...mandatoryGateFailures];
   for (const def of BASELINE_CRITERIA) {
     totalWeight += def.weight;
     const counted = (source: GradeSource): number | null => {
@@ -3581,7 +3610,7 @@ export function computeGrade(criteria: CriterionResult[]): GradeView {
     weightedSum = weightedSum === null || score === null ? null : weightedSum + def.weight * score;
   }
   const total = weightedSum === null || totalWeight === 0 ? 0 : Math.round((weightedSum / totalWeight) * 100) / 100;
-  const pass = !knownFailure && weightedSum !== null && totalWeight > 0 && weightedSum >= PASS_THRESHOLD * totalWeight && floorsMet;
+  const pass = gateFailures.length === 0 && !knownFailure && weightedSum !== null && totalWeight > 0 && weightedSum >= PASS_THRESHOLD * totalWeight && floorsMet;
   return { total, pass, gate_failures: gateFailures, criteria, reliability_class: 'SELF_ADJUDICATED', final: false };
 }
 

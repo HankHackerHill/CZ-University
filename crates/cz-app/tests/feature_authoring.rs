@@ -14,7 +14,7 @@ fn levels(attempt: &str, level: u8) -> Value {
         .iter()
         .map(|c| json!({ "criterion_code": c.code, "score": level, "source": "HUMAN_REVIEWER", "evidence_refs": [] }))
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 fn competency(h: &mut Harness, code: &str) -> String {

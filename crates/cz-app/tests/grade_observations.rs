@@ -40,7 +40,7 @@ fn levels_payload(attempt: &str, levels: [u8; 6]) -> Value {
             json!({ "criterion_code": c.code, "score": l, "source": "HUMAN_REVIEWER", "evidence_refs": [] })
         })
         .collect();
-    json!({ "attempt_id": attempt, "criteria": criteria })
+    json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() })
 }
 
 /// Begin, submit and open evidence review; returns the attempt id.

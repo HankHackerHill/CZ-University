@@ -100,7 +100,7 @@ fn reasons_labels_and_codes_have_a_length_limit() {
         "assessment.grade_provisional",
         json!({ "attempt_id": "attempt-1", "criteria": [
             { "criterion_code": "c".repeat(65), "score": 1, "source": "HUMAN_REVIEWER", "evidence_refs": [] }
-        ] }),
+        ], "reviewer_gates": reviewer_gates() }),
     );
 }
 
@@ -123,7 +123,7 @@ fn evidence_lists_and_criteria_have_an_item_limit() {
         "assessment.grade_provisional",
         json!({ "attempt_id": "attempt-1", "criteria": [
             { "criterion_code": "c1", "score": 1, "source": "HUMAN_REVIEWER", "evidence_refs": refs }
-        ] }),
+        ], "reviewer_gates": reviewer_gates() }),
     );
     let criteria: Vec<Value> = (0..65)
         .map(|i| json!({ "criterion_code": format!("c{i}"), "score": 1, "source": "HUMAN_REVIEWER", "evidence_refs": [] }))
@@ -131,7 +131,7 @@ fn evidence_lists_and_criteria_have_an_item_limit() {
     assert_payload_invalid(
         &mut h,
         "assessment.grade_provisional",
-        json!({ "attempt_id": "attempt-1", "criteria": criteria }),
+        json!({ "attempt_id": "attempt-1", "criteria": criteria, "reviewer_gates": reviewer_gates() }),
     );
     // The same evidence twice in one list is refused too (it would be linked twice).
     assert_payload_invalid(

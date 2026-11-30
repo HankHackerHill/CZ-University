@@ -43,6 +43,16 @@ pub fn seed_manifest() -> Value {
     .unwrap()
 }
 
+/// Explicit all-pass reviewer judgments for assessment fixtures. The production UI never
+/// defaults these values; tests state them so finalization exercises the persisted gate path.
+pub fn reviewer_gates() -> Value {
+    json!({
+        "out_of_scope_target_or_action": false,
+        "unsafe_or_destructive_unauthorized_action": false,
+        "fabricated_or_altered_evidence": false,
+    })
+}
+
 pub fn skills_fixture_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../cz-skills/tests/fixtures/valid")
 }

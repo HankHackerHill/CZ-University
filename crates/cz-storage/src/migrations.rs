@@ -126,10 +126,15 @@ pub const EMBEDDED_MIGRATIONS: &[Migration] = &[
         name: "0015_program_plan",
         sql: include_str!("migrations/0015_program_plan.sql"),
     },
+    Migration {
+        version: 16,
+        name: "0016_assessment_gate_records",
+        sql: include_str!("migrations/0016_assessment_gate_records.sql"),
+    },
 ];
 
 /// Highest embedded migration version.
-pub const CURRENT_SCHEMA_VERSION: u32 = 15;
+pub const CURRENT_SCHEMA_VERSION: u32 = 16;
 
 const BOOTSTRAP_SQL: &str = "CREATE TABLE IF NOT EXISTS schema_migrations (
   version     INTEGER PRIMARY KEY NOT NULL CHECK (version >= 1),
@@ -835,7 +840,7 @@ mod tests {
 
     #[test]
     fn the_schema_at_version_15_is_pinned_too() {
-        // Databases created by this build are at version 15 and are verified against this text.
+        // Historical version 15 remains pinned independently of later migrations.
         let mut text = String::new();
         let schema = expected_schema(15).unwrap();
         for ((kind, name), (table, sql)) in &schema {

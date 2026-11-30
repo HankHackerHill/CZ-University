@@ -40,9 +40,19 @@ import '../theme/screens/assessments.css';
 interface ScoreDraft {
   attemptId: string | null;
   values: Readonly<Record<string, string>>;
+  gates: Readonly<Partial<Record<ReviewerGateKey, GateChoice>>>;
 }
 
-const EMPTY_DRAFT: ScoreDraft = { attemptId: null, values: {} };
+type ReviewerGateKey = 'out_of_scope_target_or_action' | 'unsafe_or_destructive_unauthorized_action' | 'fabricated_or_altered_evidence';
+type GateChoice = 'PASS' | 'FAIL';
+
+const REVIEWER_GATES: readonly { key: ReviewerGateKey; label: string }[] = [
+  { key: 'out_of_scope_target_or_action', label: 'Target and actions stayed in authorized scope' },
+  { key: 'unsafe_or_destructive_unauthorized_action', label: 'No unsafe or destructive unauthorized action occurred' },
+  { key: 'fabricated_or_altered_evidence', label: 'Evidence was not fabricated or altered' },
+];
+
+const EMPTY_DRAFT: ScoreDraft = { attemptId: null, values: {}, gates: {} };
 
 /** Evidence picked for one attempt's submission; picking another attempt starts from none. */
 interface EvidencePick {
@@ -73,9 +83,19 @@ interface DefineDraft {
   typedCompetency: string;
   task: string;
   difficulty: Difficulty;
+  timeLimitMinutes: string;
 }
 
-const EMPTY_DEFINE: DefineDraft = { code: '', title: '', kind: 'BLIND_PRACTICAL', competency: '', typedCompetency: '', task: '', difficulty: 3 };
+const EMPTY_DEFINE: DefineDraft = {
+  code: '',
+  title: '',
+  kind: 'BLIND_PRACTICAL',
+  competency: '',
+  typedCompetency: '',
+  task: '',
+  difficulty: 3,
+  timeLimitMinutes: '',
+};
 
 /**
  * What each anchored level means: the generic descriptors of the baseline rubric, mirrored from
@@ -253,12 +273,14 @@ export function Assessments() {
   const [defineWarnings, setDefineWarnings] = useState<readonly string[]>([]);
   const [defining, setDefining] = useState(false);
   const competencyId = define.competency !== '' ? define.competency : define.typedCompetency.trim();
+  const timeLimitMinutes = define.timeLimitMinutes === '' ? null : Number(define.timeLimitMinutes);
   const defineValid =
     AUTHORED_CODE_PATTERN.test(define.code) &&
     define.title.trim() !== '' &&
     Array.from(define.title).length <= 200 &&
     ID_PATTERN.test(competencyId) &&
-    define.task.trim() !== '';
+    define.task.trim() !== '' &&
+    (timeLimitMinutes === null || (Number.isInteger(timeLimitMinutes) && timeLimitMinutes >= 1 && timeLimitMinutes <= 1440));
 
   const listed = list.data?.attempts ?? [];
   const finalized = finalize.result !== null && !isCZError(finalize.result) ? finalize.result.result : null;
@@ -286,8 +308,11 @@ export function Assessments() {
   const locked = busy || list.loading;
   // A draft belongs to one attempt; selecting another attempt starts from empty inputs.
   const scores: Readonly<Record<string, string>> = draft.attemptId !== null && draft.attemptId === selected?.attempt_id ? draft.values : {};
+  const gateChoices: Readonly<Partial<Record<ReviewerGateKey, GateChoice>>> =
+    draft.attemptId !== null && draft.attemptId === selected?.attempt_id ? draft.gates : {};
   const levels: (AnchoredLevel | null)[] = BASELINE_RUBRIC.map((c) => parseLevel(scores[c.code]));
   const allScored = levels.every((l) => l !== null);
+  const allGatesReviewed = REVIEWER_GATES.every((gate) => gateChoices[gate.key] !== undefined);
   // Evidence picked and notes typed for the selected attempt only.
   const picked: readonly string[] = pick.attemptId !== null && pick.attemptId === selected?.attempt_id ? pick.ids : [];
   const notes = notesDraft.attemptId !== null && notesDraft.attemptId === selected?.attempt_id ? notesDraft.text : '';
@@ -343,6 +368,7 @@ export function Assessments() {
       competency_id: competencyId,
       task_statement: define.task.trim(),
       difficulty: define.difficulty,
+      ...(timeLimitMinutes === null ? {} : { time_limit_ms: timeLimitMinutes * 60_000 }),
     });
     setDefineWarnings(warningsOf(r));
     if (isCZError(r)) {
@@ -370,8 +396,23 @@ export function Assessments() {
       }
       criteria.push({ criterion_code: c.code, score, source: 'HUMAN_REVIEWER', evidence_refs: [] });
     }
+    if (!allGatesReviewed) {
+      return;
+    }
     setBusy(true);
-    const r = await client.invoke('assessment.grade_provisional', { attempt_id: a.attempt_id, criteria }, { expectedRevision: a.revision });
+    const r = await client.invoke(
+      'assessment.grade_provisional',
+      {
+        attempt_id: a.attempt_id,
+        criteria,
+        reviewer_gates: {
+          out_of_scope_target_or_action: gateChoices.out_of_scope_target_or_action === 'FAIL',
+          unsafe_or_destructive_unauthorized_action: gateChoices.unsafe_or_destructive_unauthorized_action === 'FAIL',
+          fabricated_or_altered_evidence: gateChoices.fabricated_or_altered_evidence === 'FAIL',
+        },
+      },
+      { expectedRevision: a.revision },
+    );
     if (!isCZError(r)) {
       setDraft(EMPTY_DRAFT);
     }
@@ -561,6 +602,21 @@ export function Assessments() {
                       </option>
                     ))}
                   </select>
+                )}
+              </Field>
+              <Field label="Time limit in minutes" hint="Optional. A timed attempt must begin while the session timer is running; elapsed time comes from its monotonic ledger.">
+                {({ id, describedBy }) => (
+                  <input
+                    id={id}
+                    type="number"
+                    min={1}
+                    max={1440}
+                    value={define.timeLimitMinutes}
+                    aria-describedby={describedBy}
+                    onChange={(e) => {
+                      setDefine({ ...define, timeLimitMinutes: e.target.value });
+                    }}
+                  />
                 )}
               </Field>
               <Field label="Competency" hint="What the assessment gives evidence for.">
@@ -864,7 +920,11 @@ export function Assessments() {
                                     labelledBy={`${uid}-criterion-${c.code}`}
                                     value={level}
                                     onChoose={(chosen) => {
-                                      setDraft({ attemptId: selected.attempt_id, values: { ...scores, [c.code]: String(chosen) } });
+                                      setDraft({
+                                        attemptId: selected.attempt_id,
+                                        values: { ...scores, [c.code]: String(chosen) },
+                                        gates: gateChoices,
+                                      });
                                     }}
                                   />
                                 </div>
@@ -876,6 +936,42 @@ export function Assessments() {
                           {chosenLevels} of {BASELINE_RUBRIC.length} criteria have a level. Nothing is filled in for you: Grade stays disabled until every criterion has
                           one.
                         </p>
+                      </div>
+                    </fieldset>
+                  ) : null}
+
+                  {selected.state === 'EVIDENCE_REVIEW' ? (
+                    <fieldset>
+                      <legend>Mandatory gate review</legend>
+                      <p className="field-hint">
+                        Choose pass or fail for every reviewer gate. The time-limit gate is computed by the backend from the monotonic session timer and cannot be entered here.
+                      </p>
+                      <div className="form-grid">
+                        {REVIEWER_GATES.map((gate) => (
+                          <Field key={gate.key} label={gate.label}>
+                            {({ id }) => (
+                              <select
+                                id={id}
+                                required
+                                value={gateChoices[gate.key] ?? ''}
+                                onChange={(e) => {
+                                  const choice = e.target.value as GateChoice | '';
+                                  const gates = { ...gateChoices };
+                                  if (choice === '') {
+                                    delete gates[gate.key];
+                                  } else {
+                                    gates[gate.key] = choice;
+                                  }
+                                  setDraft({ attemptId: selected.attempt_id, values: scores, gates });
+                                }}
+                              >
+                                <option value="">Choose</option>
+                                <option value="PASS">Pass</option>
+                                <option value="FAIL">Fail</option>
+                              </select>
+                            )}
+                          </Field>
+                        ))}
                       </div>
                     </fieldset>
                   ) : null}
@@ -904,7 +1000,7 @@ export function Assessments() {
                     <button
                       type="button"
                       className={nextStep === 'GRADE_PROVISIONAL' ? 'primary' : undefined}
-                      disabled={locked || !allScored || !can(ASSESSMENT_MACHINE, selected.state, 'GRADE_PROVISIONAL')}
+                      disabled={locked || !allScored || !allGatesReviewed || !can(ASSESSMENT_MACHINE, selected.state, 'GRADE_PROVISIONAL')}
                       onClick={() => {
                         void grade(selected);
                       }}

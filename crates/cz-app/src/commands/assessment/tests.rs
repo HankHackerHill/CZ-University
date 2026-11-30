@@ -22,6 +22,14 @@ struct Run {
     evidence: Vec<competency_repo::ObservationEvidenceRow>,
 }
 
+fn reviewer_gates() -> Value {
+    json!({
+        "out_of_scope_target_or_action": false,
+        "unsafe_or_destructive_unauthorized_action": false,
+        "fabricated_or_altered_evidence": false,
+    })
+}
+
 /// Two earlier independent LAB observations, then a blind EXAM attempt graded
 /// at `levels` and finalized by `operator-1` for the learner `learner-1`.
 /// `expose_key` logs the answer key as shown before submission.
@@ -74,7 +82,7 @@ fn run(levels: [u8; 6], expose_key: bool) -> Run {
         .collect();
     h.call(
         "assessment.grade_provisional",
-        json!({ "attempt_id": attempt, "criteria": criteria }),
+        json!({ "attempt_id": attempt, "criteria": criteria, "reviewer_gates": reviewer_gates() }),
     )
     .unwrap();
 
@@ -196,7 +204,7 @@ fn external_review_of_a_retake_on_a_shown_variant_never_validates() {
     let graded = h
         .call(
             "assessment.grade_provisional",
-            json!({ "attempt_id": first, "criteria": criteria([4; 6]) }),
+            json!({ "attempt_id": first, "criteria": criteria([4; 6]), "reviewer_gates": reviewer_gates() }),
         )
         .unwrap();
     h.approved(
@@ -210,7 +218,7 @@ fn external_review_of_a_retake_on_a_shown_variant_never_validates() {
     let second = review(&mut h);
     h.call(
         "assessment.grade_provisional",
-        json!({ "attempt_id": second, "criteria": criteria([4; 6]) }),
+        json!({ "attempt_id": second, "criteria": criteria([4; 6]), "reviewer_gates": reviewer_gates() }),
     )
     .unwrap();
     let attempt_id: AttemptId = second.parse().unwrap();
