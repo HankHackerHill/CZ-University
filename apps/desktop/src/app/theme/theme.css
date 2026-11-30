@@ -1,0 +1,15 @@
+/*
+ * Entry point of the design system ("The Ledger"). Layer order is declared once here; every
+ * other stylesheet, including the per-screen ones, puts its rules in one of these layers, so
+ * order of loading never decides which rule wins.
+ *
+ *   reset < tokens < base < layout < components < screens < skins < utilities
+ */
+@layer reset, tokens, base, layout, components, screens, skins, utilities;
+
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+@import './shell.css';
+@import './components.css';
+@import './skins.css';

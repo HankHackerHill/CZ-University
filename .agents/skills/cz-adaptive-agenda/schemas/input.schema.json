@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-adaptive-agenda/input",
+  "title": "cz-adaptive-agenda input_payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "period",
+    "start_date"
+  ],
+  "properties": {
+    "period": {
+      "type": "string",
+      "description": "DAY or WEEK"
+    },
+    "start_date": {
+      "type": "string",
+      "description": "ISO date"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=CZ-University week 1 toy report service (synthetic)
+After=network.target
+
+[Service]
+Type=simple
+User=svclab
+Group=svclab
+ExecStart=/usr/bin/python3 -I /opt/cztoy/cztoy_reportd.py --config /etc/cztoy/cztoy.conf
+Restart=on-failure
+StateDirectory=cztoy
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

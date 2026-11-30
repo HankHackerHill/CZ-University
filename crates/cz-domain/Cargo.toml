@@ -1,0 +1,25 @@
+[package]
+name = "cz-domain"
+description = "Pure domain vocabulary for CZ-University MENTOR: typed identifiers, time primitives, trust/provenance, privacy domains, command/error envelope, policy types, state machines and curriculum invariants. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+
+[lints]
+workspace = true

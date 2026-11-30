@@ -1,0 +1,2 @@
+# Synthetic lab file. No real accounts.
+labuser4 ALL=(root) NOPASSWD: /usr/bin/systemctl restart cztoy-audit.service, /usr/bin/tee /srv/cztoy-audit/spool/requeue_*

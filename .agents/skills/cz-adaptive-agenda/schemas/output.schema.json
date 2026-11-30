@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-adaptive-agenda/output",
+  "title": "cz-adaptive-agenda result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "blocks",
+    "unplaced",
+    "feasibility"
+  ],
+  "properties": {
+    "blocks": {
+      "type": "array",
+      "description": "Proposed blocks with rationale",
+      "items": {}
+    },
+    "unplaced": {
+      "type": "array",
+      "description": "Unplaced with reasons",
+      "items": {}
+    },
+    "feasibility": {
+      "type": "string",
+      "description": "FEASIBLE or INFEASIBLE"
+    }
+  }
+}

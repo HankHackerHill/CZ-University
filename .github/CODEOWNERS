@@ -1,0 +1,14 @@
+# Review gate for paths that carry trust (defect-register SEC-20). Effective only
+# when branch protection requires code-owner review on the default branch.
+*                              @HankHackerHill
+/.agents/                      @HankHackerHill
+/AGENTS.md                     @HankHackerHill
+/CLAUDE.md                     @HankHackerHill
+/ARCHITECTURE.md               @HankHackerHill
+/docs/threat-model/            @HankHackerHill
+/docs/adr/                     @HankHackerHill
+/schemas/                      @HankHackerHill
+/deny.toml                     @HankHackerHill
+/.github/                      @HankHackerHill
+/apps/desktop/src-tauri/       @HankHackerHill
+/crates/cz-policy/             @HankHackerHill

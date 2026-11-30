@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-data-integrity/output",
+  "title": "cz-data-integrity result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "risks",
+    "test_plan"
+  ],
+  "properties": {
+    "risks": {
+      "type": "array",
+      "description": "Silent-loss risks with table and fix",
+      "items": {}
+    },
+    "backup_findings": {
+      "type": "array",
+      "description": "Backup/restore findings",
+      "items": {}
+    },
+    "test_plan": {
+      "type": "array",
+      "description": "Proposed integrity tests",
+      "items": {}
+    }
+  }
+}

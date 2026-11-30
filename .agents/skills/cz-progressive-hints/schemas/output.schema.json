@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-progressive-hints/output",
+  "title": "cz-progressive-hints result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tier",
+    "hint",
+    "assistance_level"
+  ],
+  "properties": {
+    "tier": {
+      "type": "integer",
+      "description": "Tier delivered"
+    },
+    "hint": {
+      "type": "string",
+      "description": "The hint"
+    },
+    "assistance_level": {
+      "type": "string",
+      "description": "Resulting assistance level"
+    },
+    "next_tier_preview": {
+      "type": "string",
+      "description": "What the next tier reveals"
+    }
+  }
+}

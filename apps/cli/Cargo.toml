@@ -1,0 +1,61 @@
+[package]
+name = "cz-cli"
+description = "Command-line driver for CZ-University MENTOR: a thin client of cz_app::dispatch for end-to-end testing without the GTK/WebKit toolchain and for scripted operation on the CZ-University host."
+version.workspace = true
+edition = "2021"
+rust-version = "1.97"
+license = "Apache-2.0"
+repository = "https://github.com/HankHackerHill/CZ-University"
+publish = false
+
+[lib]
+name = "cz_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cz"
+path = "src/main.rs"
+
+[dependencies]
+# Internal crates (same composition as apps/desktop/src-tauri: the bridge
+# opens the database, provisions the binding key, loads the skill registry and
+# hands everything to cz_app::AppContext::builder; every command goes through
+# cz_app::dispatch). cz-curriculum/cz-calendar give civil-date arithmetic for
+# the simulated week; cz-assessment/cz-competency give the typed rows that the
+# simulated week materializes through the cz-storage repositories where no IPC
+# path exists yet (see src/seed.rs).
+cz-app = { path = "../../crates/cz-app" }
+cz-domain = { path = "../../crates/cz-domain" }
+cz-storage = { path = "../../crates/cz-storage" }
+cz-policy = { path = "../../crates/cz-policy" }
+cz-skills = { path = "../../crates/cz-skills" }
+cz-curriculum = { path = "../../crates/cz-curriculum" }
+cz-calendar = { path = "../../crates/cz-calendar" }
+cz-assessment = { path = "../../crates/cz-assessment" }
+cz-competency = { path = "../../crates/cz-competency" }
+
+# Exact pins (the root Cargo.lock resolves the same versions on 2026-11-07).
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+thiserror = "=2.0.21"
+uuid = { version = "=1.29.0", features = ["v7", "serde"] }
+clap = { version = "=4.6.1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+# The query-plan gate (tests/query_plans.rs) and examples/perf_plans.rs capture
+# the SQL a connection runs (`cz_storage::diagnostics::StatementCapture`, which
+# needs the `statement-trace` feature: rusqlite's `trace`, no new crate). Tests
+# and examples only; the `cz` binary is built without it.
+cz-storage = { path = "../../crates/cz-storage", features = ["statement-trace"] }
+
+# Keep the per-crate build directory small (no debuginfo, no incremental cache).
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

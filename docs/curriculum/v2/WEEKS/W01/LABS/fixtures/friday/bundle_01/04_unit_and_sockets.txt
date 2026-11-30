@@ -1,0 +1,53 @@
+Captured by labanalyst, 2099-01-05T08:47:00Z to 08:50:00Z.
+
+$ systemctl cat cztoy-spool.service
+# /etc/systemd/system/cztoy-spool.service
+[Unit]
+Description=CZ-University week 1 toy spool service (synthetic)
+After=network.target
+
+[Service]
+Type=simple
+User=svcspool
+Group=svcspool
+ExecStart=/usr/bin/python3 -I /opt/cztoy/cztoy_reportd.py --config /etc/cztoy-spool/cztoy.conf
+Restart=on-failure
+StateDirectory=cztoy-spool
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/cztoy-spool.service.d/90-sandbox.conf
+[Service]
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/cztoy-spool /srv/cztoy-spool/scratch
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET
+UMask=0027
+
+$ systemctl show cztoy-spool.service -p ActiveState -p SubState -p UnitFileState -p User -p MainPID -p NoNewPrivileges -p ProtectSystem -p DropInPaths
+MainPID=4412
+User=svcspool
+NoNewPrivileges=yes
+ProtectSystem=strict
+ActiveState=active
+SubState=running
+UnitFileState=enabled
+DropInPaths=/etc/systemd/system/cztoy-spool.service.d/90-sandbox.conf
+
+$ cat /etc/cztoy-spool/cztoy.conf
+# CZ-University week 1 toy service configuration, spool instance (synthetic lab file).
+bind = 127.0.0.1
+port = 8100
+reports_dir = /srv/cztoy-spool/outbox
+state_dir = /var/lib/cztoy-spool
+scratch_dir = /srv/cztoy-spool/scratch
+
+$ ss -ltnp
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+LISTEN 0      5          127.0.0.1:8100      0.0.0.0:*
+LISTEN 0      128        127.0.0.1:22        0.0.0.0:*

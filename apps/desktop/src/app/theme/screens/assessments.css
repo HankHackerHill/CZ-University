@@ -1,0 +1,10 @@
+/* Assessments: screen-only rules. Everything else is the documented classes of components.css. */
+/* The layer order, repeated in every screen stylesheet: whichever stylesheet loads first fixes it. */
+@layer reset, tokens, base, layout, components, screens, skins, utilities;
+
+@layer screens {
+  /* A criterion line carries three lines of text: its level picker sits on the first, beside the title. */
+  .grade-rows > li {
+    align-items: start;
+  }
+}

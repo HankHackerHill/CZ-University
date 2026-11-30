@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/skills/cz-ct9-knowledge-export/output",
+  "title": "cz-ct9-knowledge-export result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest",
+    "excluded"
+  ],
+  "properties": {
+    "manifest": {
+      "type": "array",
+      "description": "Artifacts with license, classification, approval ref, hash",
+      "items": {}
+    },
+    "excluded": {
+      "type": "array",
+      "description": "Excluded artifacts with reasons",
+      "items": {}
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cz.local/schemas/ipc/assessment.submit.request",
+  "title": "assessment.submit request (v1.0)",
+  "description": "Request payload for `assessment.submit`. Validated by cz-app at pipeline step 1 against payload_schema_version 1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "attempt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "Typed identifier `[A-Za-z0-9._:-]{1,128}`."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "description": "Typed identifier `[A-Za-z0-9._:-]{1,128}`."
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "evidence_refs"
+  ]
+}

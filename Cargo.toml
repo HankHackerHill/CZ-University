@@ -1,0 +1,92 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/cz-domain",
+  "crates/cz-policy",
+  "crates/cz-storage",
+  "crates/cz-curriculum",
+  "crates/cz-calendar",
+  "crates/cz-evidence",
+  "crates/cz-competency",
+  "crates/cz-assessment",
+  "crates/cz-retention",
+  "crates/cz-ai-adapter",
+  "crates/cz-skills",
+  "crates/cz-app",
+  "crates/cz-evaluation",
+  "apps/cli",
+  "apps/desktop/src-tauri",
+]
+# The Tauri shell needs webkit2gtk-4.1 + GTK3 system libraries; it is excluded from
+# default builds so that `cargo test --workspace` stays runnable on headless CI hosts.
+# Build it explicitly with `cargo build -p cz-mentor-desktop` on a prepared host.
+default-members = [
+  "crates/cz-domain",
+  "crates/cz-policy",
+  "crates/cz-storage",
+  "crates/cz-curriculum",
+  "crates/cz-calendar",
+  "crates/cz-evidence",
+  "crates/cz-competency",
+  "crates/cz-assessment",
+  "crates/cz-retention",
+  "crates/cz-ai-adapter",
+  "crates/cz-skills",
+  "crates/cz-app",
+  "crates/cz-evaluation",
+  "apps/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97"
+publish = false
+license = "Apache-2.0"
+repository = "https://github.com/HankHackerHill/CZ-University"
+authors = ["CZ-University / Cyber Team 9"]
+
+[workspace.dependencies]
+# ---- pinned on 2026-11-05 (see LICENSES.md and docs/release/dependency-policy.md) ----
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+thiserror = "2.0"
+uuid = { version = "1.29", features = ["v7", "serde"] }
+sha2 = "0.10"
+hex = "0.4"
+hmac = "0.12"
+subtle = "2.6"
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = { version = "0.10.4", features = ["serde"] }
+rusqlite = { version = "0.41.1", features = ["bundled", "backup", "functions", "hooks"] }
+jsonschema = { version = "0.60.2", default-features = false }
+rs-fsrs = { version = "1.2.1", features = ["serde"] }
+tracing = "0.1"
+tempfile = "3"
+proptest = "1"
+pretty_assertions = "1"
+
+# internal
+cz-domain = { path = "crates/cz-domain" }
+cz-policy = { path = "crates/cz-policy" }
+cz-storage = { path = "crates/cz-storage" }
+cz-curriculum = { path = "crates/cz-curriculum" }
+cz-calendar = { path = "crates/cz-calendar" }
+cz-evidence = { path = "crates/cz-evidence" }
+cz-competency = { path = "crates/cz-competency" }
+cz-assessment = { path = "crates/cz-assessment" }
+cz-retention = { path = "crates/cz-retention" }
+cz-ai-adapter = { path = "crates/cz-ai-adapter" }
+cz-skills = { path = "crates/cz-skills" }
+cz-app = { path = "crates/cz-app" }
+cz-evaluation = { path = "crates/cz-evaluation" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

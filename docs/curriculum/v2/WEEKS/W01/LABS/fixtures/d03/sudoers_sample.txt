@@ -1,0 +1,6 @@
+# Synthetic sudoers drop-in for paper analysis. File name: 30-lab-delegation (no dot in the name). No real accounts.
+Cmnd_Alias CZ_STATUS = /usr/bin/systemctl status cztoy.service, /usr/bin/systemctl is-active cztoy.service
+labuser1 ALL=(root) NOPASSWD: CZ_STATUS
+labuser2 ALL=(root) NOPASSWD: /usr/bin/cat /srv/cztoy/reports/*
+%labreaders ALL=(svclab) NOPASSWD: /usr/bin/tee /var/lib/cztoy/*
+labadmin ALL=(ALL:ALL) ALL
